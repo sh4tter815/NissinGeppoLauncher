@@ -657,107 +657,11 @@ fun MainLauncherScreen() {
     }
 
     // 再生中セッションのアートワークを定期取得する（ホームの音楽ウィジェットと同じ方式）
-    LaunchedEffect(matchArtwork, useArtworkBg) {
-        // 歌詞ヘッダー等の表示にも使うため、背景/アクセント連動がオフでも取得は続ける
-        val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-        val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-        var lastArtKey = ""
-        var artMissKey = ""
-        var artMissCount = 0
-        var artPollTick = 0
-        while (true) {
-            try {
-                val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
-                val activeController = controllers?.firstOrNull {
-                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-                } ?: controllers?.firstOrNull()
-                val metadata = activeController?.metadata
-                // 曲が変わったときだけアートワークを取り直す。
-                // 毎回Bitmapを読み直すと別インスタンスになって色抽出と背景ぼかしが
-                // 回り続けて重くなるため、タイトル/アーティスト/アルバムで判定する。
-                // ただし画像がまだ届いていない場合は、届くまで再試行する。
-                // プレイヤーは曲名を先に渡して画像を遅れて渡すことがあり、最初の1回で
-                // nullを掴んだまま固定すると、その曲の間ずっと壁紙のままになっていた。
-                val artKey = listOf(
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: "",
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: "",
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM) ?: ""
-                ).joinToString("|")
-                if (artKey.isBlank()) {
-                    if (lastArtKey.isNotBlank()) {
-                        lastArtKey = ""
-                        sessionAlbumArt = null
-                        sessionArtKey = ""
-                    }
-                    artMissKey = ""
-                    artMissCount = 0
-                } else if (artKey != lastArtKey && (artMissKey != artKey || artMissCount < 10 || artPollTick % 10 == 0)) {
-                    val loaded = withContext(Dispatchers.IO) {
-                        try {
-                            metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
-                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
-                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-                                ?: run {
-                                    val uriStr = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
-                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ART_URI)
-                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
-                                    val uri = uriStr?.let { Uri.parse(it) }
-                                    when {
-                                        uri == null -> null
-                                        uriStr != null && uriStr.startsWith("spotify:image:") -> try {
-                                            java.net.URL("https://i.scdn.co/image/" + uriStr.removePrefix("spotify:image:")).openStream().use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                        uri.scheme == "http" || uri.scheme == "https" -> try {
-                                            java.net.URL(uriStr).openStream().use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                        else -> try {
-                                            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                    }
-                                }
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                    val effectiveLoaded = loaded ?: run {
-                        // セッションから取れなかったときは、メディア通知のジャケットで代用する
-                        val nArt = LauncherMediaListenerService.mediaArtBitmap
-                        val nTitle = LauncherMediaListenerService.mediaArtTitle
-                        val curTitle = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: ""
-                        if (nArt != null && LauncherMediaListenerService.mediaArtPackage == activeController?.packageName &&
-                            (nTitle.isNullOrBlank() || curTitle.isBlank() || nTitle == curTitle)
-                        ) nArt else null
-                    }
-                    if (effectiveLoaded != null) {
-                        lastArtKey = artKey
-                        sessionAlbumArt = effectiveLoaded
-                        sessionArtKey = artKey
-                        artMissKey = ""
-                        artMissCount = 0
-                    } else {
-                        if (artMissKey != artKey) {
-                            // この曲で初めて取りに行って空だった。前の曲の画像は残さない
-                            artMissKey = artKey
-                            artMissCount = 0
-                            sessionAlbumArt = null
-                        }
-                        artMissCount++
-                        // 打ち切らずに、間隔を空けて取り続ける（プレイヤーが遅れて画像を渡すことがある）
-                    }
-                }
-            } catch (e: Exception) {
-                // セッションが読めないときは今の表示を維持する
-            }
-            artPollTick++
-            delay(1500)
-        }
-    }
+    SessionArtPoller(
+        onArtLoaded = { art, key -> sessionAlbumArt = art; sessionArtKey = key },
+        onArtCleared = { sessionAlbumArt = null; sessionArtKey = "" },
+        onArtMissing = { sessionAlbumArt = null }
+    )
     LaunchedEffect(sessionAlbumArt, sessionArtKey, matchArtwork, useArtworkBg) {
         val art = sessionAlbumArt
         val keyForArt = sessionArtKey
@@ -3993,6 +3897,115 @@ private fun hueDistanceOf(a: Color, b: Color): Float {
     android.graphics.Color.RGBToHSV((b.red * 255f).toInt().coerceIn(0, 255), (b.green * 255f).toInt().coerceIn(0, 255), (b.blue * 255f).toInt().coerceIn(0, 255), hb)
     val d = kotlin.math.abs(ha[0] - hb[0])
     return kotlin.math.min(d, 360f - d)
+}
+
+/** 再生中セッションのアートワークを定期取得する（Main の巨大なラムダから切り出したもの） */
+@Composable
+private fun SessionArtPoller(
+    onArtLoaded: (Bitmap, String) -> Unit,
+    onArtCleared: () -> Unit,
+    onArtMissing: () -> Unit
+) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        // 歌詞ヘッダー等の表示にも使うため、背景/アクセント連動がオフでも取得は続ける
+        val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
+        val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
+        var lastArtKey = ""
+        var artMissKey = ""
+        var artMissCount = 0
+        var artPollTick = 0
+        while (true) {
+            try {
+                val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
+                val activeController = controllers?.firstOrNull {
+                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
+                } ?: controllers?.firstOrNull()
+                val metadata = activeController?.metadata
+                // 曲が変わったときだけアートワークを取り直す。
+                // 毎回Bitmapを読み直すと別インスタンスになって色抽出と背景ぼかしが
+                // 回り続けて重くなるため、タイトル/アーティスト/アルバムで判定する。
+                // ただし画像がまだ届いていない場合は、届くまで再試行する。
+                // プレイヤーは曲名を先に渡して画像を遅れて渡すことがあり、最初の1回で
+                // nullを掴んだまま固定すると、その曲の間ずっと壁紙のままになっていた。
+                val artKey = listOf(
+                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: "",
+                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: "",
+                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM) ?: ""
+                ).joinToString("|")
+                if (artKey.isBlank()) {
+                    if (lastArtKey.isNotBlank()) {
+                        lastArtKey = ""
+                        onArtCleared()
+                    }
+                    artMissKey = ""
+                    artMissCount = 0
+                } else if (artKey != lastArtKey && (artMissKey != artKey || artMissCount < 10 || artPollTick % 10 == 0)) {
+                    val loaded = withContext(Dispatchers.IO) {
+                        try {
+                            metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+                                ?: run {
+                                    val uriStr = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
+                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ART_URI)
+                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
+                                    val uri = uriStr?.let { Uri.parse(it) }
+                                    when {
+                                        uri == null -> null
+                                        uriStr != null && uriStr.startsWith("spotify:image:") -> try {
+                                            java.net.URL("https://i.scdn.co/image/" + uriStr.removePrefix("spotify:image:")).openStream().use { BitmapFactory.decodeStream(it) }
+                                        } catch (e: Exception) {
+                                            null
+                                        }
+                                        uri.scheme == "http" || uri.scheme == "https" -> try {
+                                            java.net.URL(uriStr).openStream().use { BitmapFactory.decodeStream(it) }
+                                        } catch (e: Exception) {
+                                            null
+                                        }
+                                        else -> try {
+                                            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                                        } catch (e: Exception) {
+                                            null
+                                        }
+                                    }
+                                }
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    val effectiveLoaded = loaded ?: run {
+                        // セッションから取れなかったときは、メディア通知のジャケットで代用する
+                        val nArt = LauncherMediaListenerService.mediaArtBitmap
+                        val nTitle = LauncherMediaListenerService.mediaArtTitle
+                        val curTitle = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: ""
+                        if (nArt != null && LauncherMediaListenerService.mediaArtPackage == activeController?.packageName &&
+                            (nTitle.isNullOrBlank() || curTitle.isBlank() || nTitle == curTitle)
+                        ) nArt else null
+                    }
+                    if (effectiveLoaded != null) {
+                        lastArtKey = artKey
+                        onArtLoaded(effectiveLoaded, artKey)
+                        artMissKey = ""
+                        artMissCount = 0
+                    } else {
+                        if (artMissKey != artKey) {
+                            // この曲で初めて取りに行って空だった。前の曲の画像は残さない
+                            artMissKey = artKey
+                            artMissCount = 0
+                            onArtMissing()
+                        }
+                        artMissCount++
+                        // 打ち切らずに、間隔を空けて取り続ける（プレイヤーが遅れて画像を渡すことがある）
+                    }
+                }
+            } catch (e: Exception) {
+                // セッションが読めないときは今の表示を維持する
+            }
+            artPollTick++
+            delay(1500)
+        }
+    }
 }
 
 private fun extractArtworkColors(bitmap: Bitmap): ArtworkPalette {
