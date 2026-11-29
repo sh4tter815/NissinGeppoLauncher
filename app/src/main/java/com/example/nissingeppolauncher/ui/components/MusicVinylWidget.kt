@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -428,7 +429,9 @@ fun MusicVinylWidget(
     val curvedTitle = prefManager.isCurvedTitleEnabled()
     val tonearmScale = tonearmScaleOverride ?: prefManager.getTonearmScale()
     val tonearmStylePref = prefManager.getTonearmStyle()
-    val tonearmStyle = if (tonearmStylePref != "auto") tonearmStylePref else when (effectiveDiscStyle(prefManager)) {
+    val discStylePrefNow = effectiveDiscStyle(prefManager)
+    val discStyleResolved = if (discStylePrefNow == "random") randomDiscStyleFor(trackTitle + "|" + trackArtist, prefManager.getDiscRandomPool()) else discStylePrefNow
+    val tonearmStyle = if (tonearmStylePref != "auto") tonearmStylePref else when (discStyleResolved) {
         "clear" -> "acrylic"
         "glow" -> "glow"
         "cd", "md", "umd" -> "laser"
@@ -856,7 +859,7 @@ fun MusicVinylWidget(
                 },
             contentAlignment = Alignment.Center
         ) {
-            val discStyleNow = effectiveDiscStyle(prefManager)
+            val discStyleNow = discStyleResolved
             // 薄い立体感: アートワークの下に暗い円を少しずらして敷き、盤の厚みとして見せる（ケース表示時は背景にしない）
             if (artworkTilt3d && artworkEnabled && albumArtBitmap != null && discStyleNow != "md" && !isCassetteStyle(discStyleNow) && discStyleNow != "clear" && discStyleNow != "reel" && discStyleNow != "floppy" && discStyleNow != "dat" && discStyleNow != "eighttrack" && discStyleNow != "umd") {
                 Box(
@@ -1047,6 +1050,7 @@ fun MusicVinylWidget(
             discRadiusDp = discRadiusDp,
             effAccent = effAccent,
             discStyle = effectiveDiscStyle(prefManager),
+            randomPool = prefManager.getDiscRandomPool(),
             rackTiltXState = rackTiltXState,
             haptic = haptic,
             artAt = { rackArtAt(it) },
@@ -1249,6 +1253,7 @@ private fun RackDiscLayer(
     discRadiusDp: Float,
     effAccent: Color,
     discStyle: String,
+    randomPool: Set<String> = emptySet(),
     rackTiltXState: State<Float>,
     haptic: HapticFeedback,
     artAt: (Int) -> Bitmap?,
@@ -1294,15 +1299,16 @@ private fun RackDiscLayer(
         ) {
             val art = artAt(targetIdx)
             val artImage = remember(art) { art?.asImageBitmap() }
+            val itemStyle = if (discStyle == "random") randomDiscStyleFor(titleAt(targetIdx), randomPool) else discStyle
             val itemAccent = art?.let { synchronized(rackAccentCache) { rackAccentCache.getOrPut(it) { rackAccentOf(it) } } } ?: effAccent
             val itemLineArt = art?.let { synchronized(rackLineArtCache) { rackLineArtCache.getOrPut(it) { extractLineArtBitmap(it)?.asImageBitmap() } } }
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.height / 2f)
                 val outlineColor = if (isFocused) itemAccent else Color.White.copy(alpha = 0.5f)
                 val outlineWidth = if (isFocused) 3f else 1.5f
-                if (discStyle == "md" || isCassetteStyle(discStyle) || (isCaseStyle(discStyle) && !caseCircleClip)) {
+                if (itemStyle == "md" || isCassetteStyle(itemStyle) || (isCaseStyle(itemStyle) && !caseCircleClip)) {
                     val caseW = size.width * 0.92f
-                    val caseH = caseW * (when (discStyle) { "md" -> 0.94f; "floppy" -> 0.96f; "reel" -> 0.92f; "dat" -> 0.72f; "eighttrack" -> 0.78f; "umd" -> 0.97f; else -> 0.64f })
+                    val caseH = caseW * (when (itemStyle) { "md" -> 0.94f; "floppy" -> 0.96f; "reel" -> 0.92f; "dat" -> 0.72f; "eighttrack" -> 0.78f; "umd" -> 0.97f; else -> 0.64f })
                     drawRoundRect(
                         color = outlineColor,
                         topLeft = Offset(center.x - caseW / 2f, center.y - caseH / 2f),
@@ -1319,7 +1325,7 @@ private fun RackDiscLayer(
                     )
                 }
             }
-            when (discStyle) {
+            when (itemStyle) {
                 "md" -> MdCase(
                     boxSizeDp = discRadiusDp * 2f * 0.92f,
                     accentColor = itemAccent,
@@ -1365,7 +1371,7 @@ private fun RackDiscLayer(
                     rotationState = stillSpinState,
                     title = titleAt(targetIdx),
                     artist = "",
-                    shellStyle = cassetteShellOf(discStyle),
+                    shellStyle = cassetteShellOf(itemStyle),
                     lineArtImage = itemLineArt
                 )
                 else -> Box(
@@ -1374,7 +1380,7 @@ private fun RackDiscLayer(
                         .clip(CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    when (discStyle) {
+                    when (itemStyle) {
                         "vinyl" -> {
                             Canvas(Modifier.fillMaxSize()) {
                                 val rMax = size.minDimension / 2f
@@ -1488,6 +1494,16 @@ private fun vividColorOf(c: Color): Color {
     hsv[1] = 1f
     hsv[2] = 1f
     return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private val RANDOM_DISC_STYLES = listOf("digital", "vinyl", "clear", "cd", "glow", "md", "cassette_color", "cassette_clear", "cassette_black", "reel", "floppy", "dat", "eighttrack", "umd")
+
+// ランダムモード: 曲名+アーティストのハッシュで決めるので、同じ曲はいつも同じ種類になる
+private fun randomDiscStyleFor(key: String, pool: Set<String>): String {
+    val candidates = RANDOM_DISC_STYLES.filter { pool.isEmpty() || it in pool }
+    if (candidates.isEmpty()) return "vinyl"
+    if (key.isBlank()) return candidates.first()
+    return candidates[Math.floorMod(key.hashCode(), candidates.size)]
 }
 
 private fun effectiveDiscStyle(prefManager: AppPreferenceManager): String {
@@ -2236,11 +2252,33 @@ private fun FloppyCase(boxSizeDp: Float, accentColor: Color, subColor: Color = a
     }
 }
 
-// UMDカートリッジ: 白パールのシェルの円窓から、印刷されたディスクが回って見える
+// UMDカートリッジの外形: 大きく丸い角と、下辺のグリップ用の緩い波形
+private val UmdShellShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val rT = w * 0.26f
+    val rB = w * 0.16f
+    moveTo(rT, 0f)
+    lineTo(w - rT, 0f)
+    quadraticBezierTo(w, 0f, w, rT)
+    lineTo(w, h - rB)
+    quadraticBezierTo(w, h, w - rB, h)
+    quadraticBezierTo(w * 0.86f, h * 0.90f, w * 0.70f, h * 0.945f)
+    quadraticBezierTo(w * 0.60f, h * 1.0f, w * 0.50f, h * 0.99f)
+    quadraticBezierTo(w * 0.40f, h * 1.0f, w * 0.30f, h * 0.945f)
+    quadraticBezierTo(w * 0.14f, h * 0.90f, rB, h)
+    quadraticBezierTo(0f, h, 0f, h - rB)
+    lineTo(0f, rT)
+    quadraticBezierTo(0f, 0f, rT, 0f)
+    close()
+}
+
+// UMDカートリッジ: 白パールのシェルの円窓からディスクが回って見える。
+// 中央の白い「UMD」部分はケース側なので回らず、回転するのは中のディスクだけ
 @Composable
 private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accentColor, thirdColor: Color = accentColor, rotationState: State<Float>, bitmapImage: ImageBitmap?, title: String, grabRotX: Float = 0f, grabRotY: Float = 0f, titleAlpha: Float = 1f) {
     val caseW = boxSizeDp
-    val caseH = boxSizeDp * 0.97f
+    val caseH = boxSizeDp * 0.98f
     val thickDx = (-kotlin.math.sin(Math.toRadians(grabRotY.toDouble())) * 6.0).toFloat()
     val thickDy = (kotlin.math.sin(Math.toRadians(grabRotX.toDouble())) * 6.0 + 2.0).toFloat().coerceIn(-4f, 9f)
     val edgeColor = Color(0xFF8E959D)
@@ -2250,13 +2288,13 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
             modifier = Modifier
                 .size(caseW.dp, caseH.dp)
                 .offset(x = (thickDx * 0.55f).dp, y = (thickDy * 0.55f).dp)
-                .background(edgeColor, RoundedCornerShape(16))
+                .background(edgeColor, UmdShellShape)
         )
         Box(
             modifier = Modifier
                 .size(caseW.dp, caseH.dp)
                 .offset(x = thickDx.dp, y = thickDy.dp)
-                .background(edgeColor, RoundedCornerShape(16))
+                .background(edgeColor, UmdShellShape)
         )
         // シェル本体（白パール）
         Box(
@@ -2264,32 +2302,35 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 .size(caseW.dp, caseH.dp)
                 .background(
                     brush = Brush.linearGradient(listOf(Color(0xFFF5F6F8), Color(0xFFDFE3E8), Color(0xFFEFF1F4))),
-                    shape = RoundedCornerShape(16)
+                    shape = UmdShellShape
                 )
-                .border(1.dp, Color(0xFFB4BAC1).copy(alpha = 0.7f), RoundedCornerShape(16)),
+                .border(1.dp, Color(0xFFB4BAC1).copy(alpha = 0.7f), UmdShellShape),
             contentAlignment = Alignment.Center
         ) {
             // 上部の小窓ノッチ
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = (caseH * 0.035f).dp)
-                    .size((caseW * 0.16f).dp, (caseH * 0.045f).dp)
+                    .padding(top = (caseH * 0.03f).dp)
+                    .size((caseW * 0.15f).dp, (caseH * 0.04f).dp)
                     .background(Color(0xFF6E757D).copy(alpha = 0.35f), RoundedCornerShape(50))
             )
-            // 円形の窓: 中のディスクが回る
-            val discSize = caseW * 0.76f
+            // 円形の窓: 銀のリング + 回るディスク + 固定の中央ハブ
+            val discSize = caseW * 0.86f
             Box(
                 modifier = Modifier
-                    .size(discSize.dp)
-                    .offset(y = (-caseH * 0.03f).dp)
+                    .size((discSize * 1.03f).dp)
+                    .offset(y = (-caseH * 0.02f).dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF2A2D31)),
+                    .background(Brush.radialGradient(listOf(Color(0xFFE8EBEE), Color(0xFFB4BAC1)))),
                 contentAlignment = Alignment.Center
             ) {
+                // 回転するのはディスクだけ
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .size(discSize.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFC9CDD4))
                         .graphicsLayer { rotationZ = rotationState.value },
                     contentAlignment = Alignment.Center
                 ) {
@@ -2310,27 +2351,25 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                                     )
                                 )
                             )
-                            drawCircle(Color(0xFFD8D8D8).copy(alpha = 0.9f), radius = size.minDimension / 2f * 0.16f, style = Stroke(width = 3f))
                         }
                     }
-                    // 中央ハブ（ディスクへの印刷）
-                    Box(
-                        modifier = Modifier
-                            .size((discSize * 0.52f).dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFF7F8F9)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("UMD", color = Color(0xFF7E97B5), fontSize = (discSize * 0.13f).sp, fontWeight = FontWeight.Bold, letterSpacing = (discSize * 0.02f).sp)
-                            Text("UNIVERSAL MEDIA DISC", color = Color(0xFF9AA5B1), fontSize = (discSize * 0.036f).sp)
-                        }
+                }
+                // 中央の白い部分はケース側（回転しない、軸もない）
+                Box(
+                    modifier = Modifier
+                        .size((discSize * 0.40f).dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFF7F8F9)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("UMD", color = Color(0xFF7E97B5), fontSize = (discSize * 0.105f).sp, fontWeight = FontWeight.Bold, letterSpacing = (discSize * 0.016f).sp)
+                        Text("UNIVERSAL MEDIA DISC", color = Color(0xFF9AA5B1), fontSize = (discSize * 0.030f).sp)
                     }
-                    Box(modifier = Modifier.size((discSize * 0.07f).dp).clip(CircleShape).background(Color(0xFFC9CDD4)))
                 }
             }
             // シェルの印刷: 右下に音符、下部に曲名
-            Text("♪", color = Color(0xFF8A929B), fontSize = (caseW * 0.075f).sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = (caseW * 0.07f).dp, bottom = (caseH * 0.04f).dp))
+            Text("♪", color = Color(0xFF8A929B), fontSize = (caseW * 0.07f).sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = (caseW * 0.06f).dp, bottom = (caseH * 0.035f).dp))
             if (title.isNotBlank()) {
                 Text(
                     title,
@@ -2339,7 +2378,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = (caseH * 0.05f).dp, start = (caseW * 0.08f).dp, end = (caseW * 0.16f).dp)
+                        .padding(bottom = (caseH * 0.045f).dp, start = (caseW * 0.08f).dp, end = (caseW * 0.15f).dp)
                         .graphicsLayer { alpha = titleAlpha }
                 )
             }

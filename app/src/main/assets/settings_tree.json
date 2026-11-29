@@ -1,5 +1,5 @@
 {
- "version": 68,
+ "version": 69,
  "items": {
   "reverse": {
    "label": "スクロール方向の反転",
@@ -1001,6 +1001,11 @@
    "bind": "discStyle",
    "choices": [
     {
+     "v": "random",
+     "label": "ランダム",
+     "illo": "disc_random"
+    },
+    {
      "v": "digital",
      "label": "デジタル",
      "illo": "disc_digital"
@@ -1605,6 +1610,13 @@
    "glyph": "a-large-small",
    "type": "toggle",
    "bind": "indexHideEmpty"
+  },
+  "discRandomPool": {
+   "label": "ランダムに入れるディスク",
+   "desc": "ディスクを「ランダム」にしたとき、候補に入れる種類を選べます",
+   "glyph": "disc",
+   "type": "action",
+   "action": "discRandomPool"
   }
  },
  "tree": [
@@ -1925,6 +1937,9 @@
        "children": [
         {
          "item": "discStyle"
+        },
+        {
+         "item": "discRandomPool"
         },
         {
          "item": "tonearmStyle"
