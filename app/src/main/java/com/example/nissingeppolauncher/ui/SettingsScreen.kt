@@ -446,6 +446,13 @@ fun ChoiceIllustration(kind: String, accentColor: Color, selected: Boolean) {
                 drawRoundRect(color = Color(0xFF26262B), topLeft = Offset(w * 0.20f, h * 0.66f), size = Size(w * 0.60f, h * 0.11f), cornerRadius = CornerRadius(w * 0.02f, w * 0.02f))
                 drawLine(color = Color(0xFF4A3220), start = Offset(w * 0.20f, h * 0.715f), end = Offset(w * 0.80f, h * 0.715f), strokeWidth = w * 0.03f)
             }
+            "disc_umd" -> {
+                drawRoundRect(color = Color(0xFFF2F3F5), topLeft = Offset(w * 0.14f, h * 0.14f), size = Size(w * 0.72f, h * 0.72f), cornerRadius = CornerRadius(w * 0.10f, w * 0.10f))
+                drawCircle(color = Color(0xFF2A2D31), radius = w * 0.27f, center = Offset(w * 0.50f, h * 0.47f))
+                drawCircle(color = accentColor.copy(alpha = 0.75f), radius = w * 0.24f, center = Offset(w * 0.50f, h * 0.47f))
+                drawCircle(color = Color(0xFFF7F8F9), radius = w * 0.135f, center = Offset(w * 0.50f, h * 0.47f))
+                drawCircle(color = Color(0xFFC9CDD4), radius = w * 0.02f, center = Offset(w * 0.50f, h * 0.47f))
+            }
             "cassette_color", "cassette_clear", "cassette_black" -> {
                 val shell = when (kind) {
                     "cassette_color" -> accentColor.copy(alpha = 0.50f)
