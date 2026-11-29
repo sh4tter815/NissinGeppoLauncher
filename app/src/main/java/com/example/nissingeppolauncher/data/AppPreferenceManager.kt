@@ -509,6 +509,13 @@ class AppPreferenceManager(private val context: Context) {
     // テーマ: ディスクの見た目（digital / vinyl / cd）とターンテーブル（none / wood / silver / black）
     fun getDiscStyle(): String = prefs.getString("disc_style", "digital") ?: "digital"
     fun setDiscStyle(v: String) = prefs.edit().putString("disc_style", v).apply()
+    // ランダムモードの候補（CSV保存。未設定なら空＝全種類が候補）
+    fun getDiscRandomPool(): Set<String> {
+        val raw = prefs.getString("disc_random_pool", null)
+        if (raw.isNullOrBlank()) return emptySet()
+        return raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+    fun setDiscRandomPool(pool: Set<String>) = prefs.edit().putString("disc_random_pool", pool.joinToString(",")).apply()
     fun getDeckStyle(): String = prefs.getString("deck_style", "none") ?: "none"
     fun setDeckStyle(v: String) = prefs.edit().putString("deck_style", v).apply()
     fun isDiscDropOnPvEnabled(): Boolean = prefs.getBoolean("disc_drop_on_pv", true)
