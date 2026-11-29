@@ -2275,6 +2275,27 @@ private val UmdShellShape = GenericShape { size, _ ->
     close()
 }
 
+// UMDの窓の形: 円の下部をまっすぐな弦で切り取った形（下帯はシェルが残る）
+private val UmdWindowShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.5f
+    val cy = h * 0.5f
+    val r = w * 0.5f
+    // 弦は中心から 0.78r 下（下の約11%がシェルに隠れる）
+    val chordY = cy + r * 0.78f
+    val dx = (r * kotlin.math.sqrt(1.0 - 0.78 * 0.78)).toFloat()
+    moveTo(cx - dx, chordY)
+    arcTo(
+        rect = androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r),
+        startAngleDegrees = 128.7f,
+        sweepAngleDegrees = 282.6f,
+        forceMoveTo = false
+    )
+    lineTo(cx - dx, chordY)
+    close()
+}
+
 // UMDカートリッジ: 白パールのシェルの円窓からディスクが回って見える。
 // 中央の白い「UMD」部分はケース側なので回らず、回転するのは中のディスクだけ
 @Composable
@@ -2315,7 +2336,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 modifier = Modifier
                     .size((discSize * 1.03f).dp)
                     .offset(y = (-caseH * 0.02f).dp)
-                    .clip(CircleShape)
+                    .clip(UmdWindowShape)
                     .background(Brush.radialGradient(listOf(Color(0xFFE8EBEE), Color(0xFFB4BAC1)))),
                 contentAlignment = Alignment.Center
             ) {
@@ -2323,7 +2344,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 Box(
                     modifier = Modifier
                         .size(discSize.dp)
-                        .clip(CircleShape)
+                        .clip(UmdWindowShape)
                         .background(Color(0xFFC9CDD4))
                         .graphicsLayer { rotationZ = rotationState.value },
                     contentAlignment = Alignment.Center
@@ -2351,7 +2372,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 // 中央の白い部分はケース側（回転しない、軸もない）
                 Box(
                     modifier = Modifier
-                        .size((discSize * 0.37f).dp)
+                        .size((discSize * 0.42f).dp)
                         .clip(CircleShape)
                         .background(Color(0xFFF7F8F9)),
                     contentAlignment = Alignment.Center
@@ -2362,7 +2383,22 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                     }
                 }
             }
-            // シェルの印刷: 右下に音符、下部に曲名
+            // シェルの印刷: 左下にPSP、右下にゲームパッドと音符
+            Text("PSP", color = Color(0xFF8A929B), fontSize = (caseW * 0.05f).sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(start = (caseW * 0.055f).dp, bottom = (caseH * 0.028f).dp))
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = (caseW * 0.05f).dp, bottom = (caseH * 0.055f).dp)
+                    .size((caseW * 0.085f).dp, (caseW * 0.06f).dp)
+            ) {
+                val ink = Color(0xFF8A929B)
+                drawRoundRect(color = ink, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height * 0.45f, size.height * 0.45f))
+                val cut = Color(0xFFF0F1F3)
+                drawLine(cut, androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.32f), androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.68f), strokeWidth = size.height * 0.13f)
+                drawLine(cut, androidx.compose.ui.geometry.Offset(size.width * 0.13f, size.height * 0.5f), androidx.compose.ui.geometry.Offset(size.width * 0.31f, size.height * 0.5f), strokeWidth = size.height * 0.13f)
+                drawCircle(cut, radius = size.height * 0.09f, center = androidx.compose.ui.geometry.Offset(size.width * 0.68f, size.height * 0.38f))
+                drawCircle(cut, radius = size.height * 0.09f, center = androidx.compose.ui.geometry.Offset(size.width * 0.80f, size.height * 0.58f))
+            }
             Text("♪", color = Color(0xFF8A929B), fontSize = (caseW * 0.07f).sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = (caseW * 0.06f).dp, bottom = (caseH * 0.035f).dp))
         }
     }
