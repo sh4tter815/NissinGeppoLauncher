@@ -1146,7 +1146,9 @@ fun PvLyricLine(
     LaunchedEffect(Unit) {
         while (true) {
             camDriftMs.value = System.currentTimeMillis() - PvCamClock.startMs
-            delay(16)
+            // 手ブレは周期の長いゆっくりした動きなので、60fpsで更新し続けると
+            // 大きな文字の影ごと毎フレーム再描画されて重くなる。20fpsに間引く
+            delay(50)
         }
     }
     // 疑似視差用: この行のカメラ平行移動量（スライド＋手ブレ）を状態として共有する。
