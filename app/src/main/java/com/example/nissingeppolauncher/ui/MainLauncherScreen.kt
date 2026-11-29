@@ -191,8 +191,8 @@ fun MainLauncherScreen() {
         onDispose { sm.unregisterListener(listener) }
     }
     var dateDisplayMode by remember { mutableStateOf(repo.prefManager.getDateDisplayMode()) }
-    var sessionAlbumArt by remember { mutableStateOf<Bitmap?>(null) }
-    var sessionArtKey by remember { mutableStateOf("") }
+    // セッション・歌詞・再生位置の状態ホルダー（MusicController.kt）
+    val music = remember { MusicController(context.applicationContext, repo.prefManager) }
     var paletteArtKey by remember { mutableStateOf("") }
     var artworkAccent by remember { mutableStateOf<Color?>(null) }
     var artworkSub by remember { mutableStateOf<Color?>(null) }
@@ -204,15 +204,6 @@ fun MainLauncherScreen() {
     var wallpaperBackground by remember { mutableStateOf<Color?>(null) }
 
     // ホームの時計下に出す同期歌詞（再生中セッションの曲情報に追随する）
-    var sessionTrackTitle by remember { mutableStateOf("") }
-    var sessionIsPlaying by remember { mutableStateOf(false) }
-    var sessionTrackArtist by remember { mutableStateOf("") }
-    var sessionTrackAlbum by remember { mutableStateOf("") }
-    var sessionDurationMs by remember { mutableLongStateOf(0L) }
-    var syncedLyricLines by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
-    var currentLyricLine by remember { mutableStateOf("") }
-    var sessionPositionMs by remember { mutableLongStateOf(0L) }
-    var lyricOffsetMs by remember { mutableLongStateOf(0L) }
     var lyricsDisplayMode by remember { mutableStateOf(repo.prefManager.getLyricsDisplayMode()) }
     // 2026-11-23 追加設定の状態（設定画面の onChanged で読み直す）
     var lyricsEnabled by remember { mutableStateOf(repo.prefManager.isLyricsEnabled()) }
@@ -404,88 +395,23 @@ fun MainLauncherScreen() {
         }
     }
     var lyricsBrowseStartIndex by remember { mutableIntStateOf(0) }
-    var lyricsRefreshTick by remember { mutableIntStateOf(0) }
     var showLyricSearch by remember { mutableStateOf(false) }
-    var lyricsSource by remember { mutableStateOf("") }
     // 歌詞の対訳（洋楽向け）: 歌詞ブラウズ内のボタンでON/OFFする
-    var lyricTranslations by remember { mutableStateOf<List<String>?>(null) }
-    var lyricTranslationsHead by remember { mutableStateOf<List<String>?>(null) }
     var translationEnabled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         translationEnabled = repo.prefManager.isLyricTranslationEnabled()
     }
-    LaunchedEffect(syncedLyricLines, translationEnabled) {
-        lyricTranslations = null
-        lyricTranslationsHead = null
-        if (translationEnabled && syncedLyricLines.isNotEmpty()) {
-            // PV・行表示は文のまとまりの全行に同じ訳を出す。全体歌詞は先頭の行だけ
-            lyricTranslations = LyricsManager.translateToJapanese(
-                context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum, syncedLyricLines,
-                fillChunkLines = true
-            )
-            lyricTranslationsHead = LyricsManager.translateToJapanese(
-                context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum, syncedLyricLines,
-                placeAtGroupEnd = true
-            )
-        }
-    }
-    var lyricsLoading by remember { mutableStateOf(false) }
+    // セッション監視・歌詞読み込み・再生位置同期・対訳読み込みは MusicController 側で回す
+    MusicSessionEffects(music, translationEnabled)
     // 左円のディスクラック表示中は右円と下ダイヤルを隠す
     var vinylRackOpen by remember { mutableStateOf(false) }
-    // 再生中セッションへシークする（対応していないプレイヤーでは何も起きない）
-    fun seekSessionTo(posMs: Long) {
-        try {
-            val msm = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-            val comp = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-            val controllers = msm?.getActiveSessions(comp)
-            val active = controllers?.firstOrNull {
-                it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-            } ?: controllers?.firstOrNull()
-            active?.transportControls?.seekTo(posMs.coerceAtLeast(0L))
-        } catch (e: Exception) {
-            // シークできないセッションでは何もしない
-        }
-    }
-
-    // 再生中セッションの次の曲へ進む（対応していないプレイヤーでは何も起きない）
-    fun skipToNextTrack() {
-        try {
-            val msm = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-            val comp = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-            val controllers = msm?.getActiveSessions(comp)
-            val active = controllers?.firstOrNull {
-                it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-            } ?: controllers?.firstOrNull()
-            active?.transportControls?.skipToNext()
-        } catch (e: Exception) {
-            // 次へ進めないセッションでは何もしない
-        }
-    }
-
-    // 再生中セッションの再生／一時停止を切り替える（右円の空き場所タップ用）
-    fun toggleSessionPlayback() {
-        try {
-            val msm = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-            val comp = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-            val controllers = msm?.getActiveSessions(comp)
-            val active = controllers?.firstOrNull {
-                it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-            } ?: controllers?.firstOrNull()
-            val tc = active?.transportControls ?: return
-            if (active.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) tc.pause() else tc.play()
-        } catch (e: Exception) {
-            // 操作できないセッションでは何もしない
-        }
-    }
-
-    // 「前回のページ」を覚える（起動時に開くページ設定用）
     LaunchedEffect(currentLauncherPage) {
         repo.prefManager.setLastPage(currentLauncherPage)
     }
 
     // 再生中は画面を点けたまま
-    LaunchedEffect(keepScreenOn, sessionIsPlaying) {
-        view.keepScreenOn = keepScreenOn && sessionIsPlaying
+    LaunchedEffect(keepScreenOn, music.isPlaying) {
+        view.keepScreenOn = keepScreenOn && music.isPlaying
     }
 
     // ステータスバー歌詞オーバーレイ: 設定がONで権限があればサービスを起動しておく
@@ -541,130 +467,15 @@ fun MainLauncherScreen() {
         onDispose { overlayLifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // 再生中セッションの曲情報を定期取得する（歌詞の照合用）
-    LaunchedEffect(Unit) {
-        val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-        val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-        while (true) {
-            if (!(context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) {
-                delay(2000)
-                continue
-            }
-            try {
-                val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
-                val activeController = controllers?.firstOrNull {
-                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-                } ?: controllers?.firstOrNull()
-                val metadata = activeController?.metadata
-                sessionTrackTitle = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: ""
-                sessionTrackArtist = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: ""
-                sessionTrackAlbum = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM) ?: ""
-                sessionDurationMs = metadata?.getLong(android.media.MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-                sessionIsPlaying = activeController?.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-            } catch (e: Exception) {
-                sessionTrackTitle = ""
-                sessionTrackArtist = ""
-                sessionTrackAlbum = ""
-                sessionDurationMs = 0L
-                sessionIsPlaying = false
-            }
-            delay(1500)
-        }
-    }
-
-    // 曲が変わったら同期歌詞を取り直す
-    LaunchedEffect(sessionTrackTitle, sessionTrackArtist, lyricsRefreshTick) {
-        // 曲が変わったら前の歌詞を即リセットして、読み込み表示にする（音楽アプリと同じ挙動）
-        syncedLyricLines = emptyList()
-        lyricsSource = ""
-        currentLyricLine = ""
-        if (sessionTrackTitle.isBlank()) {
-            lyricsLoading = false
-            return@LaunchedEffect
-        }
-        lyricsLoading = true
-        delay(600)
-        val lines = LyricsManager.getSyncedLyrics(
-            context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum, sessionDurationMs, null
-        )
-        syncedLyricLines = lines ?: emptyList()
-        lyricsSource = if (lines != null) LyricsManager.lastFetchSource else ""
-        if (lines == null) currentLyricLine = ""
-        lyricOffsetMs = repo.prefManager.getLyricOffsetMs(sessionTrackTitle, sessionTrackArtist)
-        lyricsLoading = false
-    }
-
-    // 再生位置に合わせて現在の歌詞行を更新する
-    LaunchedEffect(syncedLyricLines) {
-        if (syncedLyricLines.isEmpty()) return@LaunchedEffect
-        val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-        val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-        // Spotify などはセッションの再生位置の更新が粗く、位置が止まって見えることがある。
-        // そのため「最後に信じられた位置＋経過時間」で自前でも位置を進め、
-        // セッション側の位置と大きく（3秒超）ズレたらそちらに合わせ直す（シーク追随）
-        var anchorPosMs = -1L
-        var anchorTimeMs = 0L
-        while (true) {
-            if (!(context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isInteractive) {
-                delay(2000)
-                continue
-            }
-            try {
-                val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
-                val activeController = controllers?.firstOrNull {
-                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-                } ?: controllers?.firstOrNull()
-                val ps = activeController?.playbackState
-                if (ps != null) {
-                    val nowMs = android.os.SystemClock.elapsedRealtime()
-                    val playing = ps.state == android.media.session.PlaybackState.STATE_PLAYING
-                    val reportedMs = if (playing) {
-                        ps.position + ((nowMs - ps.lastPositionUpdateTime) * ps.playbackSpeed).toLong()
-                    } else {
-                        ps.position
-                    }
-                    if (anchorPosMs < 0L || !playing) {
-                        anchorPosMs = reportedMs
-                        anchorTimeMs = nowMs
-                    }
-                    var posMs = if (playing) anchorPosMs + (nowMs - anchorTimeMs) else anchorPosMs
-                    if (playing && kotlin.math.abs(reportedMs - posMs) > 3000) {
-                        anchorPosMs = reportedMs
-                        anchorTimeMs = nowMs
-                        posMs = reportedMs
-                    }
-                    sessionPositionMs = posMs
-                    // 間奏（次の行まで間が空いている区間）では歌詞の代わりに音符マークを出す
-                    val curIdx = syncedLyricLines.indexOfLast { it.timeMs <= posMs }
-                    val curLine = syncedLyricLines.getOrNull(curIdx)
-                    val nextLine = syncedLyricLines.getOrNull(curIdx + 1)
-                    val inInterlude = when {
-                        curLine == null -> nextLine != null && (nextLine.timeMs - posMs) > com.example.nissingeppolauncher.ui.lyricInterludeThresholdMs(syncedLyricLines)
-                        nextLine == null -> (posMs - curLine.timeMs) > 15000
-                        else -> (nextLine.timeMs - curLine.timeMs) > com.example.nissingeppolauncher.ui.lyricInterludeThresholdMs(syncedLyricLines) && (posMs - curLine.timeMs) > 10000
-                    }
-                    currentLyricLine = when {
-                        inInterlude -> "♪"
-                        curLine != null -> curLine.text
-                        else -> ""
-                    }
-                }
-            } catch (e: Exception) {
-                // セッションが取れないときは表示を維持する
-            }
-            delay(300)
-        }
-    }
-
     // 再生中セッションのアートワークを定期取得する（ホームの音楽ウィジェットと同じ方式）
     SessionArtPoller(
-        onArtLoaded = { art, key -> sessionAlbumArt = art; sessionArtKey = key },
-        onArtCleared = { sessionAlbumArt = null; sessionArtKey = "" },
-        onArtMissing = { sessionAlbumArt = null }
+        onArtLoaded = { art, key -> music.art = art; music.artKey = key },
+        onArtCleared = { music.art = null; music.artKey = "" },
+        onArtMissing = { music.art = null }
     )
-    LaunchedEffect(sessionAlbumArt, sessionArtKey, matchArtwork, useArtworkBg) {
-        val art = sessionAlbumArt
-        val keyForArt = sessionArtKey
+    LaunchedEffect(music.art, music.artKey, matchArtwork, useArtworkBg) {
+        val art = music.art
+        val keyForArt = music.artKey
         if ((matchArtwork || useArtworkBg) && art != null) {
             val (fg, sub, third, bg) = withContext(Dispatchers.Default) { extractArtworkColors(art) }
             artworkAccent = fg
@@ -1158,7 +969,7 @@ fun MainLauncherScreen() {
     // ホーム画面では設定により「アートワーク側（左円）を大きく」レイアウトを選べる
     // 大きめレイアウトの寸法は音楽プレーヤーのホーム画面に合わせる（左円: 半径165・中心X=15）
     // レイアウト設定「自動」: 再生中だけ大きめレイアウトに切り替える（日付表示の自動と同じ考え方）
-    val isBigDiscLayout = (homeDiscLayout == "artwork" || (homeDiscLayout == "auto" && sessionIsPlaying)) && currentLauncherPage == 1
+    val isBigDiscLayout = (homeDiscLayout == "artwork" || (homeDiscLayout == "auto" && music.isPlaying)) && currentLauncherPage == 1
     val disc1RadiusDp = 165f
     val disc1CenterX = (if (isBigDiscLayout) 15f else -80f) + discOffsetX
     val disc1CenterY = screenHeightDp * 0.50f + discOffsetY
@@ -1169,7 +980,7 @@ fun MainLauncherScreen() {
 
     // 歌詞のPV／複数行モードでは、音楽アプリと同じように円を下へ逃がす
     val lyricsDiscDrop by animateFloatAsState(
-        targetValue = if (discDropOnPv && currentLauncherPage == 1 && lyricsEnabled && !isLyricsBrowsing && syncedLyricLines.isNotEmpty()) {
+        targetValue = if (discDropOnPv && currentLauncherPage == 1 && lyricsEnabled && !isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
             when (lyricsDisplayMode) {
                 "video" -> if (pvEnabled) 80f else 0f
                 "multi" -> 120f
@@ -1182,7 +993,7 @@ fun MainLauncherScreen() {
 
     // 歌詞表示中は円周テキストを下半分に寄せて、上の歌詞と被らないようにする
     val lyricsTextAngle by animateFloatAsState(
-        targetValue = if ((lyricsDisplayMode == "video" || lyricsDisplayMode == "multi") && syncedLyricLines.isNotEmpty()) 0f else -90f,
+        targetValue = if ((lyricsDisplayMode == "video" || lyricsDisplayMode == "multi") && music.lyricLines.isNotEmpty()) 0f else -90f,
         animationSpec = tween(durationMillis = 350),
         label = "lyricsTextAngle"
     )
@@ -1312,7 +1123,7 @@ fun MainLauncherScreen() {
                     customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
                     updateKey = backgroundUpdateKey,
                     isHome = (currentLauncherPage == 1),
-                    currentAlbumArt = if (matchArtwork || useArtworkBg) sessionAlbumArt else null,
+                    currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
                     dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
                     artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
                     liquidEnabled = liquidBackground,
@@ -1337,7 +1148,7 @@ fun MainLauncherScreen() {
             }
 
             // ===== 歌詞の読み込み中表示 =====
-            if (lyricsLoading && currentLauncherPage == 1) {
+            if (music.lyricsLoading && currentLauncherPage == 1) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -1359,19 +1170,19 @@ fun MainLauncherScreen() {
             }
 
             // リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
-            if (lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && syncedLyricLines.isNotEmpty()) {
+            if (lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
               Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
                 LyricsPvLayer(
                     pvTilt3d = disc3d,
-                    lines = syncedLyricLines,
-                    positionMs = sessionPositionMs,
-                    lyricOffsetMs = lyricOffsetMs,
+                    lines = music.lyricLines,
+                    positionMs = music.positionMs,
+                    music.lyricOffsetMs = music.lyricOffsetMs,
                     bold = lyricsBold,
                     fontFamily = pvFontFamily,
                     accentColor = effectiveAccent,
                     screenWidthDp = pvEffWidth,
                     translationEnabled = translationEnabled,
-                    translations = lyricTranslations,
+                    translations = music.translations,
                     pvFontScale = pvFontScale * (pvEffHeight / 200f),
                     pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
                     pvRuby = pvRuby,
@@ -1385,8 +1196,8 @@ fun MainLauncherScreen() {
                     tiltX = discTiltX,
                     tiltY = discTiltY,
                     onAccentFlash = { pvFlashColor = it },
-                    onSeek = { pos -> seekSessionTo(pos) },
-                    onNextTrack = { skipToNextTrack() },
+                    onSeek = { pos -> music.seekTo(pos) },
+                    onNextTrack = { music.skipToNext() },
                     onLineChange = { pvLineIndex = it }
                 )
               }
@@ -1414,7 +1225,7 @@ fun MainLauncherScreen() {
                     placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
                     appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
                     layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
-                    pvActive = lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && syncedLyricLines.isNotEmpty(),
+                    pvActive = lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
                     pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
                     pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
                 )
@@ -1555,11 +1366,11 @@ fun MainLauncherScreen() {
                                 lyricsLine = "",
                                 translationText = "",
                                 karaokeLine = null,
-                                karaokePositionMs = sessionPositionMs + lyricOffsetMs,
+                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
                                 karaokeSungColor = accentColor,
                                 lyricFontFamily = lyricsFontFamily,
                                 lyricEnFontFamily = lyricsEnFontArg,
-                                dateMode = if (lyricsDisplayMode == "video" && syncedLyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
                                 rainbowGlow = dopagakiMode
                             )
@@ -1577,7 +1388,7 @@ fun MainLauncherScreen() {
 
 
                     // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-                    if (lyricsEnabled && lyricsDisplayMode == "line" && (currentLyricLine.isNotBlank() || layoutEditMode)) {
+                    if (lyricsEnabled && lyricsDisplayMode == "line" && (music.currentLineText.isNotBlank() || layoutEditMode)) {
                         LayoutClockPart(
                             offsetX = lyricsLineOffsetX,
                             offsetY = lyricsLineOffsetY,
@@ -1592,10 +1403,10 @@ fun MainLauncherScreen() {
                             topPaddingDp = topPaddingDp
                         ) {
                             LyricsLineView(
-                                lyricsLine = if (currentLyricLine.isNotBlank()) currentLyricLine else "現在の行のサンプル",
-                                translationText = if (translationEnabled && currentLyricLine.isNotBlank()) lyricTranslations?.getOrNull(syncedLyricLines.indexOfLast { it.timeMs <= sessionPositionMs + lyricOffsetMs }) ?: "" else "",
-                                karaokeLine = if (currentLyricLine.isNotBlank()) syncedLyricLines.lastOrNull { it.timeMs <= sessionPositionMs + lyricOffsetMs } else null,
-                                karaokePositionMs = sessionPositionMs + lyricOffsetMs,
+                                lyricsLine = if (music.currentLineText.isNotBlank()) music.currentLineText else "現在の行のサンプル",
+                                translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
+                                karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
+                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
                                 karaokeSungColor = accentColor,
                                 lyricFontFamily = lyricsFontFamily,
                                 lyricEnFontFamily = lyricsEnFontArg,
@@ -1632,7 +1443,7 @@ fun MainLauncherScreen() {
                                         cameraDistance = 6.5f * density
                                     }
                                 },
-                                dateMode = if (lyricsDisplayMode == "video" && syncedLyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
                                 rainbowGlow = dopagakiMode
                             )
@@ -1666,7 +1477,7 @@ fun MainLauncherScreen() {
                                         cameraDistance = 6.5f * density
                                     }
                                 },
-                                dateMode = if (lyricsDisplayMode == "video" && syncedLyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
                                 rainbowGlow = dopagakiMode
                             )
@@ -1702,7 +1513,7 @@ fun MainLauncherScreen() {
                                         cameraDistance = 6.5f * density
                                     }
                                 },
-                                dateMode = if (lyricsDisplayMode == "video" && syncedLyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
                                 rainbowGlow = dopagakiMode
                             )
@@ -1710,7 +1521,7 @@ fun MainLauncherScreen() {
                         }
 
                     // 複数行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-                    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (syncedLyricLines.isNotEmpty() || layoutEditMode)) {
+                    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (music.lyricLines.isNotEmpty() || layoutEditMode)) {
                         LayoutClockPart(
                             offsetX = lyricsMultiOffsetX,
                             offsetY = lyricsMultiOffsetY,
@@ -1725,15 +1536,15 @@ fun MainLauncherScreen() {
                             topPaddingDp = topPaddingDp
                         ) {
                             LauncherMultiLineLyrics(
-                                lines = if (syncedLyricLines.isNotEmpty()) syncedLyricLines else listOf(
+                                lines = if (music.lyricLines.isNotEmpty()) music.lyricLines else listOf(
                                     LyricLine(timeMs = 0L, text = "前の行のサンプル"),
                                     LyricLine(timeMs = 1000L, text = "今の行のサンプル"),
                                     LyricLine(timeMs = 2000L, text = "次の行のサンプル")
                                 ),
-                                positionMs = if (syncedLyricLines.isNotEmpty()) sessionPositionMs else 1000L,
-                                lyricOffsetMs = lyricOffsetMs,
+                                positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
+                                music.lyricOffsetMs = music.lyricOffsetMs,
                                 translationEnabled = translationEnabled,
-                                translations = lyricTranslations,
+                                translations = music.translations,
                                 fontFamily = pvFontFamily,
                                 enFontFamily = lyricsEnFontArg,
                                 lyricWeight = lyricWeight,
@@ -3292,7 +3103,7 @@ fun MainLauncherScreen() {
         }
 
         // 歌詞ボタン: 時計と同じ高さ、画面右側。タップで歌詞全文表示（歌詞が無いときはタグ検索）、長押しで歌詞を再取得
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && sessionTrackTitle.isNotBlank()) {
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -3303,22 +3114,22 @@ fun MainLauncherScreen() {
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
-                            if (syncedLyricLines.isEmpty()) {
+                            if (music.lyricLines.isEmpty()) {
                                 // 歌詞が取得できていないときは、タグを指定して手動検索できるようにする
                                 showLyricSearch = true
                             } else {
-                                lyricsBrowseStartIndex = syncedLyricLines.indexOfLast {
-                                    it.timeMs <= sessionPositionMs + lyricOffsetMs
+                                lyricsBrowseStartIndex = music.lyricLines.indexOfLast {
+                                    it.timeMs <= music.positionMs + music.lyricOffsetMs
                                 }.coerceAtLeast(0)
                                 isLyricsBrowsing = true
                             }
                         },
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            LyricsManager.invalidateCache(context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum)
-                            syncedLyricLines = emptyList()
-                            currentLyricLine = ""
-                            lyricsRefreshTick++
+                            LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+                            music.lyricLines = emptyList()
+                            music.currentLineText = ""
+                            music.refreshLyrics()
                         }
                     ),
                 contentAlignment = Alignment.Center
@@ -3340,18 +3151,18 @@ fun MainLauncherScreen() {
         // タグ指定で歌詞を検索するダイアログ
         if (showLyricSearch) {
             LyricTagSearchDialog(
-                currentTitle = sessionTrackTitle,
-                currentArtist = sessionTrackArtist,
-                currentAlbum = sessionTrackAlbum,
-                currentLines = syncedLyricLines,
+                currentTitle = music.trackTitle,
+                currentArtist = music.trackArtist,
+                currentAlbum = music.trackAlbum,
+                currentLines = music.lyricLines,
                 onApply = { applied, source ->
-                    syncedLyricLines = applied
-                    lyricsSource = source
+                    music.lyricLines = applied
+                    music.lyricsSource = source
                 },
                 onCleared = {
-                    syncedLyricLines = emptyList()
-                    lyricsSource = ""
-                    lyricsRefreshTick++
+                    music.lyricLines = emptyList()
+                    music.lyricsSource = ""
+                    music.refreshLyrics()
                 },
                 onDismiss = { showLyricSearch = false }
             )
@@ -3369,7 +3180,7 @@ fun MainLauncherScreen() {
         }
 
         // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && sessionTrackTitle.isNotBlank()) {
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -3389,13 +3200,13 @@ fun MainLauncherScreen() {
         }
 
         // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && syncedLyricLines.isNotEmpty()) {
-            val skipPosMs = sessionPositionMs + lyricOffsetMs
-            val skipIdx = syncedLyricLines.indexOfLast { it.timeMs <= skipPosMs }
-            val skipCur = syncedLyricLines.getOrNull(skipIdx)
-            val skipNext = syncedLyricLines.getOrNull(skipIdx + 1)
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
+            val skipPosMs = music.positionMs + music.lyricOffsetMs
+            val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
+            val skipCur = music.lyricLines.getOrNull(skipIdx)
+            val skipNext = music.lyricLines.getOrNull(skipIdx + 1)
             val skipInterlude = when {
-                skipCur == null -> skipIdx < 0 && (syncedLyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
+                skipCur == null -> skipIdx < 0 && (music.lyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
                 skipNext == null -> (skipPosMs - skipCur.timeMs) > 8000
                 else -> (skipNext.timeMs - skipCur.timeMs) > 15000 && (skipPosMs - skipCur.timeMs) > 5000
             }
@@ -3405,7 +3216,7 @@ fun MainLauncherScreen() {
                     skipNext != null -> "間奏をスキップ▷"
                     else -> "次の曲へ▷"
                 }
-                val skipTarget = skipNext?.let { (it.timeMs - lyricOffsetMs - 300L).coerceAtLeast(0L) }
+                val skipTarget = skipNext?.let { (it.timeMs - music.lyricOffsetMs - 300L).coerceAtLeast(0L) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3423,7 +3234,7 @@ fun MainLauncherScreen() {
                             .pressScale()
                             .clickable {
                                 android.widget.Toast.makeText(context, if (skipLabel.contains("次の曲")) "次の曲へ" else if (skipLabel.contains("前奏")) "前奏をスキップ" else "間奏をスキップ", android.widget.Toast.LENGTH_SHORT).show()
-                                if (skipTarget != null) seekSessionTo(skipTarget) else skipToNextTrack()
+                                if (skipTarget != null) music.seekTo(skipTarget) else music.skipToNext()
                             }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     )
@@ -3434,18 +3245,18 @@ fun MainLauncherScreen() {
         }
 
         // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
-        if (isLyricsBrowsing && syncedLyricLines.isNotEmpty()) {
+        if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
             LyricsBrowseOverlay(
-                artwork = sessionAlbumArt,
-                trackTitle = sessionTrackTitle,
-                trackArtist = sessionTrackArtist,
-                lines = syncedLyricLines,
+                artwork = music.art,
+                trackTitle = music.trackTitle,
+                trackArtist = music.trackArtist,
+                lines = music.lyricLines,
                 startIndex = lyricsBrowseStartIndex,
-                positionMs = sessionPositionMs,
-                lyricOffsetMs = lyricOffsetMs,
+                positionMs = music.positionMs,
+                music.lyricOffsetMs = music.lyricOffsetMs,
                 onOffsetChange = { newOffset ->
-                    lyricOffsetMs = newOffset
-                    repo.prefManager.setLyricOffsetMs(sessionTrackTitle, sessionTrackArtist, newOffset)
+                    music.lyricOffsetMs = newOffset
+                    repo.prefManager.setLyricOffsetMs(music.trackTitle, music.trackArtist, newOffset)
                 },
                 fontFamily = lyricsFontFamily,
                 enFontFamily = lyricsEnFontArg,
@@ -3454,32 +3265,32 @@ fun MainLauncherScreen() {
                 accentColor = accentColor,
                 accentGlow = true,
                 topPaddingDp = topPaddingDp,
-                source = lyricsSource,
+                source = music.lyricsSource,
                 translationEnabled = translationEnabled,
-                translations = lyricTranslationsHead,
+                translations = music.translationsHead,
                 onToggleTranslation = {
                     translationEnabled = !translationEnabled
                     repo.prefManager.setLyricTranslationEnabled(translationEnabled)
                 },
                 reverseScroll = repo.prefManager.isReverseScroll(),
-                onSeek = { pos -> seekSessionTo(pos) },
+                onSeek = { pos -> music.seekTo(pos) },
                 onRefresh = {
-                    LyricsManager.invalidateCache(context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum)
-                    syncedLyricLines = emptyList()
-                    currentLyricLine = ""
-                    lyricsRefreshTick++
+                    LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+                    music.lyricLines = emptyList()
+                    music.currentLineText = ""
+                    music.refreshLyrics()
                     isLyricsBrowsing = false
                 },
                 onOpenSearch = { showLyricSearch = true },
                 onSaveEditedLyrics = { editedText ->
-                    LyricsManager.saveEditedLyrics(context, sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum, editedText)
-                    lyricsRefreshTick++
+                    LyricsManager.saveEditedLyrics(context, music.trackTitle, music.trackArtist, music.trackAlbum, editedText)
+                    music.refreshLyrics()
                 },
                 onPublishLyrics = { lrcText, report ->
                     coroutineScope.launch {
                         val err = LyricsManager.publishToLrclib(
-                            sessionTrackTitle, sessionTrackArtist, sessionTrackAlbum,
-                            (sessionDurationMs / 1000).toInt(), lrcText
+                            music.trackTitle, music.trackArtist, music.trackAlbum,
+                            (music.durationMs / 1000).toInt(), lrcText
                         )
                         report(if (err == null) "OK" else err)
                     }
@@ -3510,21 +3321,21 @@ fun MainLauncherScreen() {
         if (pvFullscreen && currentLauncherPage == 1) {
             LyricsFullscreenOverlay(
                 pvTilt3d = disc3d,
-                lines = syncedLyricLines,
-                positionMs = sessionPositionMs,
-                lyricOffsetMs = lyricOffsetMs,
+                lines = music.lyricLines,
+                positionMs = music.positionMs,
+                music.lyricOffsetMs = music.lyricOffsetMs,
                 displayMode = lyricsDisplayMode,
                 bold = lyricsBold,
                 fontFamily = pvFontFamily,
                 enFontFamily = lyricsEnFontArg,
                 lyricWeight = lyricWeight,
                 accentColor = effectiveAccent,
-                artwork = sessionAlbumArt,
+                artwork = music.art,
                 artworkBackground = artworkBackground,
                 liquidEnabled = liquidBackground,
-                title = sessionTrackTitle,
-                artist = sessionTrackArtist,
-                album = sessionTrackAlbum,
+                title = music.trackTitle,
+                artist = music.trackArtist,
+                album = music.trackAlbum,
                 partsEntry = pvPartsEntry,
                 dopagaki = dopagakiMode,
                 tiltX = discTiltX,
@@ -3536,8 +3347,8 @@ fun MainLauncherScreen() {
                 liquidSpeed = liquidSpeed,
                 liquidAlphaMul = liquidAlpha,
                 onClose = { pvFullscreen = false },
-                onSeek = { pos -> seekSessionTo(pos) },
-                onNextTrack = { skipToNextTrack() }
+                onSeek = { pos -> music.seekTo(pos) },
+                onNextTrack = { music.skipToNext() }
             )
         }
 
@@ -3752,154 +3563,6 @@ fun MainLauncherScreen() {
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
-private fun contrastRatio(a: Color, b: Color): Float {
-    fun luminance(c: Color): Float {
-        fun lin(v: Float): Float = if (v <= 0.03928f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
-        return 0.2126f * lin(c.red) + 0.7152f * lin(c.green) + 0.0722f * lin(c.blue)
-    }
-    val l1 = luminance(a)
-    val l2 = luminance(b)
-    return (max(l1, l2) + 0.05f) / (min(l1, l2) + 0.05f)
-}
-
-/** 無彩色画像用: 元の色味を保ったまま、明度だけを指定値にしたグレー階調を作る */
-private fun grayToneOf(color: Color, value: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (color.red * 255f).toInt().coerceIn(0, 255),
-        (color.green * 255f).toInt().coerceIn(0, 255),
-        (color.blue * 255f).toInt().coerceIn(0, 255),
-        hsv
-    )
-    hsv[2] = value
-    val c = android.graphics.Color.HSVToColor(hsv)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** サブ色が一次色と似すぎている場合に、色相を補色寄り（+150度）へ逃がして区別できる色にする。
- *  無彩色同士は色相が意味を持たないため対象外（明度差で区別する） */
-private fun ensureSubDistinct(accent: Color, sub: Color): Color {
-    val a = FloatArray(3)
-    val s = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (accent.red * 255f).toInt().coerceIn(0, 255),
-        (accent.green * 255f).toInt().coerceIn(0, 255),
-        (accent.blue * 255f).toInt().coerceIn(0, 255),
-        a
-    )
-    android.graphics.Color.RGBToHSV(
-        (sub.red * 255f).toInt().coerceIn(0, 255),
-        (sub.green * 255f).toInt().coerceIn(0, 255),
-        (sub.blue * 255f).toInt().coerceIn(0, 255),
-        s
-    )
-    if (a[1] < 0.08f || s[1] < 0.08f) return sub
-    val hueDist = kotlin.math.min(kotlin.math.abs(a[0] - s[0]), 360f - kotlin.math.abs(a[0] - s[0]))
-    val tooSimilar = hueDist < 50f || (hueDist < 90f && kotlin.math.abs(a[1] - s[1]) < 0.15f && kotlin.math.abs(a[2] - s[2]) < 0.15f)
-    if (!tooSimilar) return sub
-    s[0] = (a[0] + 150f) % 360f
-    val c = android.graphics.Color.HSVToColor(s)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** 色相だけを回した色を返す（サブ色のフォールバック生成用） */
-private fun rotateHueColor(color: Color, hueDelta: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (color.red * 255f).toInt().coerceIn(0, 255),
-        (color.green * 255f).toInt().coerceIn(0, 255),
-        (color.blue * 255f).toInt().coerceIn(0, 255),
-        hsv
-    )
-    hsv[0] = (hsv[0] + hueDelta + 360f) % 360f
-    val c = android.graphics.Color.HSVToColor(hsv)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** 同じ色相・彩度のまま、明度だけを下限まで上げる（白へ混ぜると彩度が落ちるため HSV で持ち上げる） */
-private fun raiseBrightnessKeepingHue(color: Color, minValue: Float): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (color.red * 255f).toInt().coerceIn(0, 255),
-        (color.green * 255f).toInt().coerceIn(0, 255),
-        (color.blue * 255f).toInt().coerceIn(0, 255),
-        hsv
-    )
-    if (hsv[2] >= minValue) return color
-    hsv[2] = minValue
-    val c = android.graphics.Color.HSVToColor(hsv)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** 同じ色相・彩度のまま明度を少しだけ上げる（コントラスト調整のステップ用） */
-private fun brightenStepKeepingHue(color: Color): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (color.red * 255f).toInt().coerceIn(0, 255),
-        (color.green * 255f).toInt().coerceIn(0, 255),
-        (color.blue * 255f).toInt().coerceIn(0, 255),
-        hsv
-    )
-    hsv[2] = (hsv[2] + 0.07f).coerceAtMost(1f)
-    val c = android.graphics.Color.HSVToColor(hsv)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** アクセント用に彩度と明度を保証する: 黒・白・灰に寄った色は色味のある範囲へ寄せる。
- *  ほぼ無彩色（彩度0.08未満）の場合は色相が定まらないためそのまま返す */
-private fun vividAccentColor(color: Color): Color {
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(
-        (color.red * 255f).toInt().coerceIn(0, 255),
-        (color.green * 255f).toInt().coerceIn(0, 255),
-        (color.blue * 255f).toInt().coerceIn(0, 255),
-        hsv
-    )
-    if (hsv[1] < 0.08f) return color
-    hsv[1] = maxOf(hsv[1], 0.38f)
-    hsv[2] = hsv[2].coerceIn(0.62f, 0.95f)
-    val c = android.graphics.Color.HSVToColor(hsv)
-    return Color(
-        red = android.graphics.Color.red(c),
-        green = android.graphics.Color.green(c),
-        blue = android.graphics.Color.blue(c)
-    )
-}
-
-/** アートワーク／壁紙から抽出したパレット（一次色・サブ・第3色・背景） */
-private data class ArtworkPalette(val primary: Color, val secondary: Color, val third: Color, val background: Color)
-
-/** 2色の色相距離（0〜180度） */
-private fun hueDistanceOf(a: Color, b: Color): Float {
-    val ha = FloatArray(3)
-    val hb = FloatArray(3)
-    android.graphics.Color.RGBToHSV((a.red * 255f).toInt().coerceIn(0, 255), (a.green * 255f).toInt().coerceIn(0, 255), (a.blue * 255f).toInt().coerceIn(0, 255), ha)
-    android.graphics.Color.RGBToHSV((b.red * 255f).toInt().coerceIn(0, 255), (b.green * 255f).toInt().coerceIn(0, 255), (b.blue * 255f).toInt().coerceIn(0, 255), hb)
-    val d = kotlin.math.abs(ha[0] - hb[0])
-    return kotlin.math.min(d, 360f - d)
-}
-
-/** 再生中セッションのアートワークを定期取得する（Main の巨大なラムダから切り出したもの） */
 @Composable
 private fun SessionArtPoller(
     onArtLoaded: (Bitmap, String) -> Unit,
@@ -4008,302 +3671,6 @@ private fun SessionArtPoller(
     }
 }
 
-private fun extractArtworkColors(bitmap: Bitmap): ArtworkPalette {
-    val size = 48
-    val scaled = if (bitmap.width == size && bitmap.height == size) bitmap
-        else Bitmap.createScaledBitmap(bitmap, size, size, true)
-    val bucketCount = 12
-    val counts = IntArray(bucketCount)
-    val satSums = FloatArray(bucketCount)
-    val rSums = LongArray(bucketCount)
-    val gSums = LongArray(bucketCount)
-    val bSums = LongArray(bucketCount)
-    val hsv = FloatArray(3)
-    var darkCount = 0
-    var darkR = 0L; var darkG = 0L; var darkB = 0L
-    var totalR = 0L; var totalG = 0L; var totalB = 0L
-    val totalPx = size * size
-    for (y in 0 until size) {
-        for (x in 0 until size) {
-            val px = scaled.getPixel(x, y)
-            val r = android.graphics.Color.red(px)
-            val g = android.graphics.Color.green(px)
-            val b = android.graphics.Color.blue(px)
-            totalR += r; totalG += g; totalB += b
-            android.graphics.Color.RGBToHSV(r, g, b, hsv)
-            if (hsv[1] > 0.22f && hsv[2] > 0.22f) {
-                val bucket = (hsv[0] / 30f).toInt().coerceIn(0, bucketCount - 1)
-                counts[bucket]++
-                satSums[bucket] += hsv[1]
-                rSums[bucket] += r; gSums[bucket] += g; bSums[bucket] += b
-            }
-            val lum = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-            if (lum < 0.35f) {
-                darkCount++; darkR += r; darkG += g; darkB += b
-            }
-        }
-    }
-    if (scaled !== bitmap) scaled.recycle()
-
-    var bestBucket = -1
-    var bestScore = -1f
-    for (i in 0 until bucketCount) {
-        if (counts[i] == 0) continue
-        val score = counts[i] * (satSums[i] / counts[i])
-        if (score > bestScore) {
-            bestScore = score
-            bestBucket = i
-        }
-    }
-    if (bestBucket < 0) {
-        // 救済パス: 白基調で色の要素が細いアートワークは、48pxへの縮小で色が薄まって消えてしまう。
-        // 元画像を縮小せず等間隔にサンプリングして、もう一度だけバケット集計する
-        // （bestBucket < 0 のとき集計配列は全て 0 なので、そのまま追記できる）
-        val stepPx = maxOf(1, minOf(bitmap.width, bitmap.height) / 160)
-        var sy = 0
-        while (sy < bitmap.height) {
-            var sx = 0
-            while (sx < bitmap.width) {
-                val px = bitmap.getPixel(sx, sy)
-                val r = android.graphics.Color.red(px)
-                val g = android.graphics.Color.green(px)
-                val b = android.graphics.Color.blue(px)
-                android.graphics.Color.RGBToHSV(r, g, b, hsv)
-                if (hsv[1] > 0.22f && hsv[2] > 0.22f) {
-                    val bucket = (hsv[0] / 30f).toInt().coerceIn(0, bucketCount - 1)
-                    counts[bucket]++
-                    satSums[bucket] += hsv[1]
-                    rSums[bucket] += r
-                    gSums[bucket] += g
-                    bSums[bucket] += b
-                }
-                sx += stepPx
-            }
-            sy += stepPx
-        }
-        for (i in 0 until bucketCount) {
-            if (counts[i] == 0) continue
-            val score = counts[i] * (satSums[i] / counts[i])
-            if (score > bestScore) {
-                bestScore = score
-                bestBucket = i
-            }
-        }
-    }
-    var accent = if (bestBucket >= 0) {
-        Color(
-            red = (rSums[bestBucket] / counts[bestBucket]).toInt(),
-            green = (gSums[bestBucket] / counts[bestBucket]).toInt(),
-            blue = (bSums[bestBucket] / counts[bestBucket]).toInt()
-        )
-    } else {
-        // 無彩色寄りのアートワークでは全体の平均色を使う
-        Color(
-            red = (totalR / totalPx).toInt(),
-            green = (totalG / totalPx).toInt(),
-            blue = (totalB / totalPx).toInt()
-        )
-    }
-    // 暗すぎるアクセントは、白へ混ぜずに同じ色相・彩度のまま明度だけを上げて視認性を確保する
-    val accentLum = 0.299f * accent.red + 0.587f * accent.green + 0.114f * accent.blue
-    if (accentLum < 0.22f) {
-        accent = raiseBrightnessKeepingHue(accent, 0.65f)
-    }
-
-    accent = vividAccentColor(accent)
-
-    // サブカラー: 一次色と色相が離れた（60度以上）バケットのうち最も強いもの。
-    // 候補が弱い・無い場合は一次色の色相を40度回して作る
-    var secondary = accent
-    var third = accent
-    var subBucket = -1
-    if (bestBucket >= 0) {
-        var subScore = -1f
-        for (i in 0 until bucketCount) {
-            if (counts[i] == 0) continue
-            val dist = kotlin.math.min(kotlin.math.abs(i - bestBucket), bucketCount - kotlin.math.abs(i - bestBucket))
-            if (dist < 2) continue
-            val score = counts[i] * (satSums[i] / counts[i])
-            if (score > subScore) { subScore = score; subBucket = i }
-        }
-        secondary = if (subBucket >= 0 && subScore > bestScore * 0.18f) {
-            Color(
-                red = (rSums[subBucket] / counts[subBucket]).toInt(),
-                green = (gSums[subBucket] / counts[subBucket]).toInt(),
-                blue = (bSums[subBucket] / counts[subBucket]).toInt()
-            )
-        } else {
-            rotateHueColor(accent, 40f)
-        }
-        val subLum = 0.299f * secondary.red + 0.587f * secondary.green + 0.114f * secondary.blue
-        if (subLum < 0.22f) {
-            secondary = raiseBrightnessKeepingHue(secondary, 0.65f)
-        }
-        // 第3色（装飾専用）: 一次色・サブの両方から色相が離れたバケットのうち最も強いもの。
-        // 無ければトライアド（120度/240度）のうちサブから遠い方で作る
-        var thirdBucket = -1
-        var thirdScore = -1f
-        for (i in 0 until bucketCount) {
-            if (counts[i] == 0) continue
-            val dAcc = kotlin.math.min(kotlin.math.abs(i - bestBucket), bucketCount - kotlin.math.abs(i - bestBucket))
-            if (dAcc < 2) continue
-            if (subBucket >= 0) {
-                val dSub = kotlin.math.min(kotlin.math.abs(i - subBucket), bucketCount - kotlin.math.abs(i - subBucket))
-                if (dSub < 2) continue
-            }
-            val score = counts[i] * (satSums[i] / counts[i])
-            if (score > thirdScore) { thirdScore = score; thirdBucket = i }
-        }
-        third = if (thirdBucket >= 0 && thirdScore > bestScore * 0.12f) {
-            val rawThird = Color(
-                red = (rSums[thirdBucket] / counts[thirdBucket]).toInt(),
-                green = (gSums[thirdBucket] / counts[thirdBucket]).toInt(),
-                blue = (bSums[thirdBucket] / counts[thirdBucket]).toInt()
-            )
-            val thirdLum = 0.299f * rawThird.red + 0.587f * rawThird.green + 0.114f * rawThird.blue
-            if (thirdLum < 0.22f) raiseBrightnessKeepingHue(rawThird, 0.65f) else rawThird
-        } else {
-            val t120 = rotateHueColor(accent, 120f)
-            val t240 = rotateHueColor(accent, 240f)
-            if (hueDistanceOf(t120, secondary) >= hueDistanceOf(t240, secondary)) t120 else t240
-        }
-    }
-
-    secondary = vividAccentColor(secondary)
-    secondary = ensureSubDistinct(accent, secondary)
-    third = vividAccentColor(third)
-    if (hueDistanceOf(third, secondary) < 50f && hueDistanceOf(third, accent) >= 50f) {
-        third = rotateHueColor(third, 90f)
-    }
-
-    var background = if (darkCount > 0) {
-        Color(
-            red = (darkR / darkCount).toInt(),
-            green = (darkG / darkCount).toInt(),
-            blue = (darkB / darkCount).toInt()
-        )
-    } else {
-        Color(
-            red = (totalR / totalPx).toInt(),
-            green = (totalG / totalPx).toInt(),
-            blue = (totalB / totalPx).toInt()
-        )
-    }
-    // 背景が明るすぎる場合は文字が読める明るさまで落とす
-    val bgLum = 0.299f * background.red + 0.587f * background.green + 0.114f * background.blue
-    if (bgLum > 0.16f) {
-        val f = 0.16f / bgLum
-        background = Color(red = background.red * f, green = background.green * f, blue = background.blue * f)
-    }
-    if (bestBucket < 0) {
-        // 無彩色（グレー系）の画像: 色味が取れないため、明るさの階調でパレットを作る。
-        // 明るいグレーはアクセントとして使えるので、一次色は明るく、サブは一段暗くする
-        val base = accent
-        accent = grayToneOf(base, 0.85f)
-        secondary = grayToneOf(base, 0.60f)
-        third = grayToneOf(base, 0.45f)
-    }
-    return ArtworkPalette(accent, secondary, third, background)
-}
-
-// 複数行モードの歌詞表示（VerifyError 回避のため MainLauncherScreen から切り出したトップレベル関数）
-@Composable
-private fun LauncherMultiLineLyrics(
-    lines: List<LyricLine>,
-    positionMs: Long,
-    lyricOffsetMs: Long,
-    translationEnabled: Boolean,
-    translations: List<String>?,
-    fontFamily: FontFamily?,
-    enFontFamily: FontFamily? = null,
-    lyricWeight: FontWeight,
-    accentColor: Color,
-    screenWidthDp: Float,
-    topPaddingDp: Dp,
-    dopagaki: Boolean = false,
-    inLayoutPart: Boolean = false
-) {
-    val multiLines = lines
-    // ドパガキ中もサイズは通常のまま。今の行にだけ虹色グローをかける
-    val curBase = 30f
-    val sideBase = 18f
-    val curShadow = if (dopagaki) Shadow(color = dopaRainbowColor(seed = 17).copy(alpha = 0.9f), blurRadius = 26f) else Shadow(color = accentColor.copy(alpha = 0.8f), blurRadius = 16f)
-    val mPos = positionMs + lyricOffsetMs
-    val mRaw = multiLines.indexOfLast { it.timeMs <= mPos }
-    val mCur = multiLines.getOrNull(mRaw)
-    val mNext = multiLines.getOrNull(mRaw + 1)
-    val mInterlude = when {
-        mCur == null -> true
-        mNext == null -> (mPos - mCur.timeMs) > 8000
-        else -> (mNext.timeMs - mCur.timeMs) > 15000 && (mPos - mCur.timeMs) > 5000
-    }
-    Crossfade(targetState = mRaw, animationSpec = tween(250), label = "multiLyrics") { rawIdx ->
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = if (inLayoutPart) 0.dp else 28.dp, end = 24.dp, top = if (inLayoutPart) 0.dp else topPaddingDp + 165.dp)
-        ) {
-            val prevText = multiLines.getOrNull(rawIdx - 1)?.text
-            val curText = multiLines.getOrNull(rawIdx)?.text
-            val nextText = multiLines.getOrNull(rawIdx + 1)?.text
-            if (prevText != null) {
-                Text(lyricMixedFontText(prevText, enFontFamily), color = Color.White.copy(alpha = 0.45f), fontSize = sideBase.sp, style = LocalTextStyle.current.copy(fontFamily = fontFamily), modifier = Modifier.padding(start = 0.dp))
-                if (translationEnabled) {
-                    val trP = translations?.getOrNull(rawIdx - 1)
-                    if (!trP.isNullOrBlank()) {
-                        Text(trP, color = Color.White.copy(alpha = 0.35f), fontSize = 10.sp, style = LocalTextStyle.current.copy(fontFamily = fontFamily))
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(24.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            val curLineObj = multiLines.getOrNull(rawIdx)
-            if (!mInterlude && curLineObj != null && curLineObj.words.isNotEmpty()) {
-                KaraokeLyricText(
-                    line = curLineObj,
-                    positionMs = positionMs + lyricOffsetMs,
-                    sungColor = accentColor,
-                    baseColor = Color.White,
-                    fontSize = curBase.sp,
-                    fontWeight = lyricWeight,
-                    fontFamily = fontFamily,
-                    enFontFamily = enFontFamily,
-                    maxLines = Int.MAX_VALUE,
-                    shadow = curShadow,
-                    modifier = Modifier.padding(start = 28.dp)
-                )
-            } else {
-                Text(
-                    text = lyricMixedFontText(if (mInterlude) "♪" else (curText ?: ""), enFontFamily),
-                    color = Color.White,
-                    fontSize = curBase.sp,
-                    fontWeight = lyricWeight,
-                    style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = curShadow),
-                    modifier = Modifier.padding(start = 28.dp)
-                )
-            }
-            if (translationEnabled && !mInterlude) {
-                val trC = translations?.getOrNull(rawIdx)
-                if (!trC.isNullOrBlank()) {
-                    Text(trC, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, style = LocalTextStyle.current.copy(fontFamily = fontFamily), modifier = Modifier.padding(start = 28.dp, top = 4.dp))
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            if (nextText != null) {
-                Text(lyricMixedFontText(nextText, enFontFamily), color = Color.White.copy(alpha = 0.45f), fontSize = sideBase.sp, style = LocalTextStyle.current.copy(fontFamily = fontFamily), modifier = Modifier.padding(start = 56.dp))
-                if (translationEnabled) {
-                    val trN = translations?.getOrNull(rawIdx + 1)
-                    if (!trN.isNullOrBlank()) {
-                        Text(trN, color = Color.White.copy(alpha = 0.35f), fontSize = 10.sp, style = LocalTextStyle.current.copy(fontFamily = fontFamily), modifier = Modifier.padding(start = 56.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-
 // アプリの並び順用: 使用統計（よく使う順=総使用時間、最近順=最終使用時刻）。
 // 使用状況へのアクセス許可が無い場合は空が返り、名前順のままになる
 private fun loadUsageStats(context: android.content.Context, mode: String): Map<String, Long> {
@@ -4337,493 +3704,6 @@ private fun loadUsageStats(context: android.content.Context, mode: String): Map<
 }
 
 /** レイアウト編集対応の時計パーツ土台（位置決め＋拡縮＋枠＋移動/拡縮ハンドル）。中身は呼び出し側が渡す */
-@Composable
-private fun LayoutClockPart(
-    offsetX: Float,
-    offsetY: Float,
-    onOffsetChange: (Float, Float) -> Unit,
-    onOffsetSave: () -> Unit,
-    scale: Float,
-    onScaleChange: (Float) -> Unit,
-    onScaleSave: () -> Unit,
-    layoutEditMode: Boolean,
-    onEnterLayoutEdit: () -> Unit,
-    accentColor: Color,
-    topPaddingDp: Dp,
-    content: @Composable () -> Unit
-) {
-    val latestScale by rememberUpdatedState(scale)
-    Box(
-        modifier = Modifier
-            .padding(start = 28.dp, top = topPaddingDp + 48.dp)
-            .offset(x = offsetX.dp, y = offsetY.dp)
-            .zIndex(10f)
-    ) {
-        var partSize by remember { mutableStateOf(IntSize.Zero) }
-        val partDensity = LocalDensity.current.density
-        Box(
-            modifier = Modifier
-                .graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
-                .onSizeChanged { partSize = it }
-                .pointerInput(layoutEditMode) {
-                    if (layoutEditMode) {
-                        detectDragGestures(
-                            onDragEnd = { onOffsetSave() },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onOffsetChange(drag.x / density * latestScale, drag.y / density * latestScale)
-                            }
-                        )
-                    } else {
-                        detectTapGestures(onLongPress = { onEnterLayoutEdit() })
-                    }
-                }
-        ) {
-            content()
-        }
-        if (layoutEditMode && partSize != IntSize.Zero) {
-            Box(
-                modifier = Modifier
-                    .size(width = (partSize.width * scale / partDensity).dp, height = (partSize.height * scale / partDensity).dp)
-                    .border(1.dp, accentColor.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
-            )
-            MoveHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .offset(x = -12.dp, y = -12.dp)
-                    .zIndex(20f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = { onOffsetSave() },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onOffsetChange(drag.x / density, drag.y / density)
-                            }
-                        )
-                    }
-            )
-            ResizeHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .offset(x = (partSize.width * scale / partDensity).dp - 12.dp, y = (partSize.height * scale / partDensity).dp - 12.dp)
-                    .zIndex(20f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = { onScaleSave() },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onScaleChange((drag.x + drag.y) / 2f / density / 150f)
-                            }
-                        )
-                    }
-            )
-        }
-    }
-}
-
-/** レイアウト編集モード用: 右下の拡縮ハンドル（アクセント色の丸＋白の斜め両矢印） */
-@Composable
-private fun ResizeHandle(modifier: Modifier = Modifier, color: Color) {
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .background(color, CircleShape)
-            .border(2.dp, Color.White, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(13.dp)) {
-            val sw = 1.8.dp.toPx()
-            val c = Color.White
-            val a = Offset(size.width * 0.14f, size.height * 0.86f)
-            val b = Offset(size.width * 0.86f, size.height * 0.14f)
-            drawLine(c, a, b, strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, b, Offset(size.width * 0.48f, size.height * 0.14f), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, b, Offset(size.width * 0.86f, size.height * 0.48f), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, a, Offset(size.width * 0.52f, size.height * 0.86f), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, a, Offset(size.width * 0.14f, size.height * 0.52f), strokeWidth = sw, cap = StrokeCap.Round)
-        }
-    }
-}
-
-/** レイアウト編集モード用: 移動ハンドル（アクセント色の丸＋白の十字両矢印） */
-@Composable
-private fun MoveHandle(modifier: Modifier = Modifier, color: Color) {
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .background(color, CircleShape)
-            .border(2.dp, Color.White, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(14.dp)) {
-            val sw = 1.8.dp.toPx()
-            val c = Color.White
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val l = size.width * 0.10f
-            val r = size.width * 0.90f
-            val tp = size.height * 0.10f
-            val bt = size.height * 0.90f
-            val ah = size.width * 0.20f
-            drawLine(c, Offset(l, cy), Offset(r, cy), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(cx, tp), Offset(cx, bt), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(l, cy), Offset(l + ah, cy - ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(l, cy), Offset(l + ah, cy + ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(r, cy), Offset(r - ah, cy - ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(r, cy), Offset(r - ah, cy + ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(cx, tp), Offset(cx - ah, tp + ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(cx, tp), Offset(cx + ah, tp + ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(cx, bt), Offset(cx - ah, bt - ah), strokeWidth = sw, cap = StrokeCap.Round)
-            drawLine(c, Offset(cx, bt), Offset(cx + ah, bt - ah), strokeWidth = sw, cap = StrokeCap.Round)
-        }
-    }
-}
-
-
-@Composable
-private fun LayoutEditHandles(
-    repo: AppRepository, accentColor: Color, layoutEditMode: Boolean, currentPage: Int,
-    topPaddingDp: Dp, headerTopDp: Dp, screenWidthDp: Float,
-    pvOffset: State<Float>, onPvOffsetChange: (Float) -> Unit,
-    pvTop: State<Float>, onPvTopChange: (Float) -> Unit,
-    pvWidth: State<Float>, onPvWidthChange: (Float) -> Unit,
-    pvHeight: State<Float>, onPvHeightChange: (Float) -> Unit,
-    pvEffWidth: Float, pvEffHeight: Float,
-    disc1CenterX: Float, disc1CenterY: Float, disc2CenterX: Float, disc2CenterY: Float,
-    discOffsetY: State<Float>, onDiscOffsetYChange: (Float) -> Unit,
-    animatedDisc1CenterX: Float, disc1RadiusDp: Float, lyricsDiscDrop: Float,
-    tonearmScale: State<Float>, onTonearmScaleChange: (Float) -> Unit,
-    headerOffsetY: State<Float>, onHeaderOffsetYChange: (Float) -> Unit
-) {
-    // レイアウト編集モード: PVの表示範囲を大きな四角で囲む（ホームのみ）
-    if (layoutEditMode && currentPage == 1) {
-        Box(
-            modifier = Modifier
-                .padding(start = (28f + pvOffset.value).coerceAtLeast(0f).dp, top = (topPaddingDp.value + 150f + pvTop.value).coerceAtLeast(0f).dp, end = 28.dp)
-                .width(pvEffWidth.dp)
-                .height(pvEffHeight.dp)
-                .zIndex(190f)
-                .drawBehind {
-                    drawRoundRect(color = Color.Black.copy(alpha = 0.06f), cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()))
-                    drawRoundRect(
-                        color = accentColor.copy(alpha = 0.6f),
-                        cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
-                        style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f), 0f))
-                    )
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = {
-                            repo.prefManager.setPvOffsetX(pvOffset.value)
-                            repo.prefManager.setPvTopOffsetDp(pvTop.value)
-                        },
-                        onDrag = { change, drag ->
-                            change.consume()
-                            onPvOffsetChange((pvOffset.value + drag.x / density).coerceAtLeast(-28f))
-                            onPvTopChange((pvTop.value + drag.y / density).coerceAtLeast(-(topPaddingDp.value + 150f)))
-                        }
-                    )
-                }
-        ) {
-            Text(
-                text = "PV",
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 30.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)
-            )
-            MoveHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = -6.dp, y = -6.dp)
-                    .zIndex(5f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                repo.prefManager.setPvOffsetX(pvOffset.value)
-                                repo.prefManager.setPvTopOffsetDp(pvTop.value)
-                            },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onPvOffsetChange((pvOffset.value + drag.x / density).coerceAtLeast(-28f))
-                                onPvTopChange((pvTop.value + drag.y / density).coerceAtLeast(-(topPaddingDp.value + 150f)))
-                            }
-                        )
-                    }
-            )
-            ResizeHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 6.dp, y = 6.dp)
-                    .zIndex(5f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                repo.prefManager.setPvWidth(pvWidth.value)
-                                repo.prefManager.setPvHeight(pvHeight.value)
-                            },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                val curW = if (pvWidth.value.isNaN()) screenWidthDp - 56f else pvWidth.value
-                                val curH = if (pvHeight.value.isNaN()) 200f else pvHeight.value
-                                onPvWidthChange((curW + drag.x / density).coerceIn(120f, 800f))
-                                onPvHeightChange((curH + drag.y / density).coerceIn(80f, 800f))
-                            }
-                        )
-                    }
-            )
-        }
-    }
-
-    // レイアウト編集モード: 円盤の位置ハンドル（ホームは左円=アートワークのみ、他ページは左右）
-    if (layoutEditMode) {
-        for ((discCx, discCy) in if (currentPage == 1) listOf(disc1CenterX to disc1CenterY) else listOf(disc1CenterX to disc1CenterY, disc2CenterX to disc2CenterY)) {
-            Box(
-                modifier = Modifier
-                    .offset(x = (discCx - 165f).dp, y = (discCy - 165f).dp)
-                    .size(330.dp)
-                    .zIndex(190f)
-                    .border(2.dp, accentColor.copy(alpha = 0.9f), CircleShape)
-                    .background(Color.Black.copy(alpha = 0.15f), CircleShape)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = { repo.prefManager.setDiscOffset(0f, discOffsetY.value) },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onDiscOffsetYChange(discOffsetY.value + drag.y / density)
-                            }
-                        )
-                    }
-            )
-        }
-        Box(
-            modifier = Modifier
-                .offset(x = ((if (currentPage == 1) disc1CenterX else disc2CenterX) - 30f).dp, y = ((if (currentPage == 1) disc1CenterY else disc2CenterY) - 185f).dp)
-                .zIndex(191f)
-                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 8.dp, vertical = 3.dp)
-        ) {
-            Text(text = "円盤", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-
-    // レイアウト編集モード: レコード針の大きさハンドル（ホームのみ、針の軸の位置）
-    if (layoutEditMode && currentPage == 1 && repo.prefManager.getTonearmStyle() != "none") {
-        val pivotX = animatedDisc1CenterX + disc1RadiusDp * 1.02f
-        val pivotY = disc1CenterY + lyricsDiscDrop - disc1RadiusDp * 1.02f
-        Box(modifier = Modifier.fillMaxSize().zIndex(195f)) {
-            ResizeHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .padding(start = (pivotX - 12f).dp.coerceAtLeast(0.dp), top = (pivotY - 12f).dp.coerceAtLeast(0.dp))
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = { repo.prefManager.setTonearmScale(tonearmScale.value) },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onTonearmScaleChange((tonearmScale.value + (drag.x + drag.y) / 2f / density / 150f).coerceIn(0.5f, 2f))
-                            }
-                        )
-                    }
-            )
-        }
-    }
-
-    // レイアウト編集モード: ヘッダーの位置ハンドル（設定・アプリ一覧・フォルダ）
-    if (layoutEditMode && (currentPage == 0 || currentPage == 2 || currentPage == 3)) {
-        Box(
-            modifier = Modifier
-                .padding(top = headerTopDp + 4.dp, start = 16.dp, end = 16.dp)
-                .fillMaxWidth()
-                .height(118.dp)
-                .zIndex(189f)
-                .border(2.dp, accentColor.copy(alpha = 0.9f), RoundedCornerShape(10.dp))
-                .background(Color.Black.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = { repo.prefManager.setHeaderOffsetY(headerOffsetY.value) },
-                        onDrag = { change, drag ->
-                            change.consume()
-                            onHeaderOffsetYChange((headerOffsetY.value + drag.y / density).coerceIn(-30f, 150f))
-                        }
-                    )
-                }
-        ) {
-            Text(
-                text = "ヘッダー",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(8.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeWidgetsLayer(
-    placements: State<List<WidgetPlacement>>, onPlacementsChange: (List<WidgetPlacement>) -> Unit,
-    appWidgetManager: android.appwidget.AppWidgetManager, appWidgetHost: android.appwidget.AppWidgetHost,
-    layoutEditMode: Boolean, accentColor: Color, repo: AppRepository,
-    pvActive: Boolean, pvLeft: Float, pvTop: Float, pvEffWidth: Float, pvEffHeight: Float
-) {
-    val coroutineScope = rememberCoroutineScope()
-        placements.value.forEach { placement ->
-            val info = appWidgetManager.getAppWidgetInfo(placement.id)
-            // PV表示中は、PVの場所（レイアウト編集のPV枠の範囲）に重なるウィジェットを隠す。再生が止まってPVが消えれば自動で戻る
-            val hiddenByPv = !layoutEditMode && pvActive &&
-                placement.x < pvLeft + pvEffWidth && placement.x + placement.w > pvLeft &&
-                placement.y < pvTop + pvEffHeight && placement.y + placement.h > pvTop
-            if (info != null && !hiddenByPv) {
-                androidx.compose.runtime.key(placement.id) {
-                    Box(
-                        modifier = Modifier
-                            .offset(x = placement.x.dp, y = placement.y.dp)
-                            .size(placement.w.dp, placement.h.dp)
-                            .zIndex(if (layoutEditMode) 200f else 30f)
-                    ) {
-                        androidx.compose.ui.viewinterop.AndroidView(
-                            factory = { ctx ->
-                                try { appWidgetHost.createView(ctx, placement.id, info) }
-                                catch (_: Exception) { android.view.View(ctx) }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        if (layoutEditMode) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .border(2.dp, accentColor, RoundedCornerShape(12.dp))
-                                    .pointerInput(placement.id) {
-                                        detectDragGestures(
-                                            onDragEnd = { repo.prefManager.setWidgetPlacements(placements.value) },
-                                            onDrag = { change, drag ->
-                                                change.consume()
-                                                onPlacementsChange(placements.value.map {
-                                                    if (it.id == placement.id) it.copy(x = it.x + drag.x / density, y = it.y + drag.y / density) else it
-                                                })
-                                            }
-                                        )
-                                    }
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 6.dp, y = (-6).dp)
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFE5484D))
-                                    .pressScale()
-                                    .clickable {
-                                        val removedId = placement.id
-                                        val next = placements.value.filter { it.id != removedId }
-                                        onPlacementsChange(next)
-                                        repo.prefManager.setWidgetPlacements(next)
-                                        coroutineScope.launch {
-                                            kotlinx.coroutines.delay(80)
-                                            try { appWidgetHost.deleteAppWidgetId(removedId) } catch (_: Exception) { }
-                                        }
-                                    }
-                                    .zIndex(5f),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(text = "×", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            }
-                            MoveHandle(
-                                color = accentColor,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .offset(x = -6.dp, y = -6.dp)
-                                    .zIndex(5f)
-                                    .pointerInput(placement.id) {
-                                        detectDragGestures(
-                                            onDragEnd = { repo.prefManager.setWidgetPlacements(placements.value) },
-                                            onDrag = { change, drag ->
-                                                change.consume()
-                                                onPlacementsChange(placements.value.map {
-                                                    if (it.id == placement.id) it.copy(x = it.x + drag.x / density, y = it.y + drag.y / density) else it
-                                                })
-                                            }
-                                        )
-                                    }
-                            )
-                            ResizeHandle(
-                                color = accentColor,
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .offset(x = 6.dp, y = 6.dp)
-                                    .pointerInput(placement.id) {
-                                        detectDragGestures(
-                                            onDragEnd = { repo.prefManager.setWidgetPlacements(placements.value) },
-                                            onDrag = { change, drag ->
-                                                change.consume()
-                                                onPlacementsChange(placements.value.map {
-                                                    if (it.id == placement.id) it.copy(
-                                                        w = (it.w + drag.x / density).coerceIn(80f, 360f),
-                                                        h = (it.h + drag.y / density).coerceIn(60f, 400f)
-                                                    ) else it
-                                                })
-                                            }
-                                        )
-                                    }
-                                    .zIndex(5f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-}
-
-@Composable
-private fun LayoutEditFinishBar(accentColor: Color, topPaddingDp: Dp, currentPage: Int, layoutEditMode: Boolean, onFinish: () -> Unit, onAddWidget: () -> Unit) {
-    // レイアウト編集モード: 完了ボタンとヒント（全ページ共通）
-    if (layoutEditMode) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(top = topPaddingDp + 6.dp).zIndex(195f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(accentColor)
-                        .pressScale()
-                        .clickable { onFinish() }
-                        .padding(horizontal = 22.dp, vertical = 9.dp)
-                ) {
-                    Text(text = "完了", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-                if (currentPage == 1) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color.White.copy(alpha = 0.92f))
-                            .pressScale()
-                            .clickable { onAddWidget() }
-                            .padding(horizontal = 18.dp, vertical = 9.dp)
-                    ) {
-                        Text(text = "＋ ウィジェット", color = Color(0xFF222222), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        Box(
-            modifier = Modifier.fillMaxSize().padding(bottom = 108.dp).zIndex(195f),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Text(
-                text = if (currentPage == 1) "時計・日付・秒・バッテリー・PV・円盤の枠をドラッグで移動、左上の矢印で移動、右下の矢印で大きさ変更（＋でウィジェット追加）" else "円盤とヘッダーの枠をドラッグで移動できます",
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-/** ホーム右円の混合項目（アプリとフォルダを1つの並びで扱う） */
 private sealed class HomeEntry {
     data class App(val app: AppInfo, val item: DiscItem) : HomeEntry()
     data class Folder(val folder: FolderDiscEntry.Folder) : HomeEntry()
