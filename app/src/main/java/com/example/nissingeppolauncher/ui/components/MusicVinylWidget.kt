@@ -153,6 +153,7 @@ fun MusicVinylWidget(
         val queueUris = sessionQueue.mapNotNull { it.description?.iconUri?.toString() }.toSet()
         if (queueArtCache.keys.any { it !in queueUris }) {
             queueArtCache = queueArtCache.filterKeys { it in queueUris }
+            VinylRuntimeStats.queueArtCount = queueArtCache.size
         }
         if (queueArtFailTimes.keys.any { it !in queueUris }) {
             queueArtFailTimes = queueArtFailTimes.filterKeys { it in queueUris }
@@ -180,6 +181,7 @@ fun MusicVinylWidget(
                     nextArt = nextArt.filterKeys { it !in dropKeys }
                 }
                 queueArtCache = nextArt
+                VinylRuntimeStats.queueArtCount = queueArtCache.size
             } else {
                 queueArtFailTimes = queueArtFailTimes + (uriStr to System.currentTimeMillis())
             }
@@ -1528,6 +1530,16 @@ private fun cassetteShellOf(style: String): String = when (style) {
 
 private val rackAccentCache = object : LinkedHashMap<Bitmap, Color>(32, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Bitmap, Color>): Boolean = size > 64
+}
+
+// 診断表示用: ランタイム統計（設定のキャッシュダイアログから読む）
+object VinylRuntimeStats {
+    @Volatile var queueArtCount: Int = 0
+    fun rackCacheCounts(): Pair<Int, Int> {
+        val a = synchronized(rackAccentCache) { rackAccentCache.size }
+        val l = synchronized(rackLineArtCache) { rackLineArtCache.size }
+        return a to l
+    }
 }
 
 private val rackLineArtCache = object : LinkedHashMap<Bitmap, ImageBitmap?>(32, 0.75f, true) {

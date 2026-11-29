@@ -71,6 +71,7 @@ import com.example.nissingeppolauncher.data.SettingItemDef
 import com.example.nissingeppolauncher.data.SettingNodeDef
 import com.example.nissingeppolauncher.ui.components.DiscInfoChip
 import com.example.nissingeppolauncher.ui.components.BlurDialog
+import com.example.nissingeppolauncher.ui.components.VinylRuntimeStats
 import com.example.nissingeppolauncher.ui.components.BlurDialogButtonRow
 import com.example.nissingeppolauncher.ui.components.DiscValueWheel
 import com.example.nissingeppolauncher.ui.components.DiscGlyph
@@ -2152,6 +2153,23 @@ key("disc-choices-${currentItem.id}") {
                         Text("一時キャッシュ: ${cs?.let { formatBytes(it.second) } ?: "…"}", color = Color.LightGray, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("合計: ${cs?.let { formatBytes(it.first + it.second) } ?: "…"}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        val rt = Runtime.getRuntime()
+                        val heapUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
+                        val heapMaxMb = rt.maxMemory() / (1024 * 1024)
+                        val pssMb = try {
+                            val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                            am.getProcessMemoryInfo(intArrayOf(android.os.Process.myPid()))[0].totalPss / 1024
+                        } catch (e: Exception) { -1 }
+                        val procUpMin = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) / 60000L
+                        } else -1L
+                        val rackCounts = VinylRuntimeStats.rackCacheCounts()
+                        Text("プロセスメモリ: PSS ${pssMb} MB / ヒープ ${heapUsedMb} / ${heapMaxMb} MB", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("起動してから: ${if (procUpMin >= 0) "${procUpMin / 60}時間${procUpMin % 60}分" else "不明"}", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("アイコン ${AppRepository.iconCacheEntryCount()}件 / ラック色 ${rackCounts.first}件 / 線画 ${rackCounts.second}件 / キュー画像 ${VinylRuntimeStats.queueArtCount}件", color = Color.LightGray, fontSize = 13.sp)
                     }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = {
