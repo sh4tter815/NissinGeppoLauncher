@@ -794,7 +794,7 @@ fun KaraokeLyricText(
                         }
                     }
                 }
-                clipPath(path) { drawContent() }
+                clipPath(path) { this@drawWithContent.drawContent() }
             }
         ) {
             if (sungUnderlay) {
