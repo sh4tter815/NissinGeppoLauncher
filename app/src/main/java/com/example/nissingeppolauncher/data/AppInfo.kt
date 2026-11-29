@@ -49,6 +49,9 @@ class AppRepository(private val context: Context) {
         private var needsDiffCheck: Boolean = true
         private val iconCache = LruCache<String, Bitmap>(200)
 
+        /** 診断表示用: アイコンキャッシュの件数 */
+        fun iconCacheEntryCount(): Int = iconCache.size()
+
         /** 一覧の再構築と差分チェックを要求する（パッケージ変更の検知時など） */
         fun invalidateCache() {
             cachedApps = null
