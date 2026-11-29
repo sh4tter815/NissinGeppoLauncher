@@ -141,11 +141,11 @@ enum class DiscSide { LEFT, RIGHT }
 
 // 長いラベル用のティッカー表示: 収まりきらない時だけ、少し待ってからゆっくり流して繰り返す
 // 幅は TextMeasurer で測り、移動はレイアウトオフセット(整数px)で行う(レイヤー経由だと文字がにじむため)
-@Composable
 /** ハイライト文字のグロー: 同色の影をぼかして重ね、背景と色が同化しても読めるようにする */
 fun highlightGlowStyle(color: Color): TextStyle =
     TextStyle(shadow = Shadow(color = color.copy(alpha = 0.85f), offset = Offset.Zero, blurRadius = 14f))
 
+@Composable
 fun MarqueeText(
     text: String,
     color: Color,
