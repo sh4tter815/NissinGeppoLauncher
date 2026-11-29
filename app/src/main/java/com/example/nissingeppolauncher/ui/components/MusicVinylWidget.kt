@@ -430,7 +430,7 @@ fun MusicVinylWidget(
     val tonearmScale = tonearmScaleOverride ?: prefManager.getTonearmScale()
     val tonearmStylePref = prefManager.getTonearmStyle()
     val discStylePrefNow = effectiveDiscStyle(prefManager)
-    val discStyleResolved = if (discStylePrefNow == "random") randomDiscStyleFor(trackTitle + "|" + trackArtist, prefManager.getDiscRandomPool()) else discStylePrefNow
+    val discStyleResolved = if (discStylePrefNow == "random") randomDiscStyleFor(trackTitle, prefManager.getDiscRandomPool()) else discStylePrefNow
     val tonearmStyle = if (tonearmStylePref != "auto") tonearmStylePref else when (discStyleResolved) {
         "clear" -> "acrylic"
         "glow" -> "glow"
@@ -1498,7 +1498,7 @@ private fun vividColorOf(c: Color): Color {
 
 private val RANDOM_DISC_STYLES = listOf("digital", "vinyl", "clear", "cd", "glow", "md", "cassette_color", "cassette_clear", "cassette_black", "reel", "floppy", "dat", "eighttrack", "umd")
 
-// ランダムモード: 曲名+アーティストのハッシュで決めるので、同じ曲はいつも同じ種類になる
+// ランダムモード: 曲名のハッシュで決めるので、同じ曲はいつも同じ種類になる（ホームとラックでキーを揃える）
 private fun randomDiscStyleFor(key: String, pool: Set<String>): String {
     val candidates = RANDOM_DISC_STYLES.filter { pool.isEmpty() || it in pool }
     if (candidates.isEmpty()) return "vinyl"
