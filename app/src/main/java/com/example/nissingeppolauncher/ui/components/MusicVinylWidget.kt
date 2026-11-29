@@ -644,6 +644,26 @@ fun MusicVinylWidget(
     Box(
         modifier = modifier.fillMaxSize()
     ) {
+        // 円の輪郭は 3D 回転に引っ付かせず、固定の円として描く
+        if (artworkOutline) {
+            Box(
+                modifier = Modifier
+                    .offset(x = (discCenterXDp - discRadiusDp).dp, y = (discCenterYDp - discRadiusDp).dp)
+                    .size((discRadiusDp * 2f).dp)
+                    .graphicsLayer { alpha = if (rackShow) 0f else 1f }
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val outerRadius = size.width / 2f
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.85f),
+                        radius = outerRadius,
+                        center = center,
+                        style = Stroke(width = 1.5f)
+                    )
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .offset(x = (discCenterXDp - discRadiusDp).dp, y = (discCenterYDp - discRadiusDp).dp)
@@ -836,21 +856,6 @@ fun MusicVinylWidget(
                 },
             contentAlignment = Alignment.Center
         ) {
-            if (artworkOutline) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val outerRadius = size.width / 2f
-
-                // 外周の白い円盤輪郭
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.85f),
-                    radius = outerRadius,
-                    center = center,
-                    style = Stroke(width = 1.5f)
-                )
-            }
-            }
-
             val discStyleNow = effectiveDiscStyle(prefManager)
             // 薄い立体感: アートワークの下に暗い円を少しずらして敷き、盤の厚みとして見せる（ケース表示時は背景にしない）
             if (artworkTilt3d && artworkEnabled && albumArtBitmap != null && discStyleNow != "md" && !isCassetteStyle(discStyleNow) && discStyleNow != "clear" && discStyleNow != "reel" && discStyleNow != "floppy" && discStyleNow != "dat" && discStyleNow != "eighttrack") {
