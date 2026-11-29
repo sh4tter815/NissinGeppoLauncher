@@ -73,7 +73,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -141,9 +140,27 @@ enum class DiscSide { LEFT, RIGHT }
 
 // 長いラベル用のティッカー表示: 収まりきらない時だけ、少し待ってからゆっくり流して繰り返す
 // 幅は TextMeasurer で測り、移動はレイアウトオフセット(整数px)で行う(レイヤー経由だと文字がにじむため)
-/** ハイライト文字のグロー: 同色の影をぼかして重ね、背景と色が同化しても読めるようにする */
-fun highlightGlowStyle(color: Color): TextStyle =
-    TextStyle(shadow = Shadow(color = color.copy(alpha = 0.85f), offset = Offset.Zero, blurRadius = 14f))
+/** 文字色が暗いときは、同じ色相・彩度のまま明るさだけを段階的に上げて読めるようにする（無彩色はそのまま） */
+fun brightTextColor(color: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.RGBToHSV(
+        (color.red * 255).toInt().coerceIn(0, 255),
+        (color.green * 255).toInt().coerceIn(0, 255),
+        (color.blue * 255).toInt().coerceIn(0, 255),
+        hsv
+    )
+    if (hsv[1] < 0.08f) return color
+    var result = color
+    var guard = 0
+    while (guard < 10) {
+        val lum = 0.299f * result.red + 0.587f * result.green + 0.114f * result.blue
+        if (lum >= 0.35f) break
+        hsv[2] = (hsv[2] + 0.06f).coerceAtMost(0.95f)
+        result = Color(android.graphics.Color.HSVToColor(hsv))
+        guard++
+    }
+    return result
+}
 
 @Composable
 fun MarqueeText(
@@ -153,13 +170,12 @@ fun MarqueeText(
     alignEnd: Boolean,
     modifier: Modifier = Modifier,
     fontSizeSp: Float = 15f,
-    letterSpacingSp: Float = 0f,
-    glowColor: Color? = null
+    letterSpacingSp: Float = 0f
 ) {
     val density = LocalDensity.current
     val viewportPx = with(density) { 128.dp.toPx() }
     val textMeasurer = rememberTextMeasurer()
-    val style = LocalTextStyle.current.copy(color = color, fontSize = fontSizeSp.sp, fontWeight = fontWeight, letterSpacing = letterSpacingSp.sp, shadow = if (glowColor != null) Shadow(color = glowColor.copy(alpha = 0.85f), offset = Offset.Zero, blurRadius = 14f) else null)
+    val style = LocalTextStyle.current.copy(color = color, fontSize = fontSizeSp.sp, fontWeight = fontWeight, letterSpacing = letterSpacingSp.sp)
     val textWidthPx = remember(text, style) {
         textMeasurer.measure(text, style, softWrap = false).size.width.toFloat()
     }
@@ -189,7 +205,6 @@ fun MarqueeText(
             fontSize = fontSizeSp.sp,
             letterSpacing = letterSpacingSp.sp,
             fontWeight = fontWeight,
-            style = if (glowColor != null) highlightGlowStyle(glowColor) else TextStyle.Default,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
@@ -299,11 +314,10 @@ fun DiscWheel(
                     ) {
                         Text(
                             entry.label,
-                            color = if (isSelected) accentColor else Color.White.copy(alpha = 0.9f),
+                            color = if (isSelected) brightTextColor(accentColor) else Color.White.copy(alpha = 0.9f),
                             fontSize = textSizeSp.sp,
                             letterSpacing = letterSpacingSp.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            style = if (isSelected) highlightGlowStyle(accentColor) else TextStyle.Default,
                             modifier = Modifier.graphicsLayer { this.alpha = labelAlpha }
                         )
                     }
@@ -363,21 +377,19 @@ fun DiscWheel(
                     if (isSelected) {
                         MarqueeText(
                             text = entry.label + if (entry.checked) "  ✓" else "",
-                            color = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) accentColor else Color.White.copy(alpha = 0.9f),
+                            color = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) brightTextColor(accentColor) else Color.White.copy(alpha = 0.9f),
                             fontWeight = if (isSelected || entry.checked) FontWeight.Bold else FontWeight.Medium,
                             alignEnd = side == DiscSide.RIGHT,
                             fontSizeSp = textSizeSp,
-                            letterSpacingSp = letterSpacingSp,
-                            glowColor = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) accentColor else null
+                            letterSpacingSp = letterSpacingSp
                         )
                     } else {
                         Text(
                             text = entry.label + if (entry.checked) "  ✓" else "",
-                            color = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) accentColor else Color.White.copy(alpha = 0.9f),
+                            color = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) brightTextColor(accentColor) else Color.White.copy(alpha = 0.9f),
                             fontSize = textSizeSp.sp,
                             letterSpacing = letterSpacingSp.sp,
                             fontWeight = if (isSelected || entry.checked) FontWeight.Bold else FontWeight.Medium,
-                            style = if (entry.checked) highlightGlowStyle(accentColor) else TextStyle.Default,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = 150.dp)
@@ -388,7 +400,7 @@ fun DiscWheel(
                         DiscMiniSwitch(entry.toggleState, accentColor)
                     } else if ((side == DiscSide.RIGHT || showValues) && entry.valueText != null) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(entry.valueText, color = accentColor.copy(alpha = 0.75f), fontSize = 10.sp, maxLines = 1, style = highlightGlowStyle(accentColor))
+                        Text(entry.valueText, color = brightTextColor(accentColor).copy(alpha = 0.75f), fontSize = 10.sp, maxLines = 1)
                     }
                 }
             }
@@ -414,11 +426,10 @@ fun DiscWheel(
                 ) {
                     Text(
                         labelText,
-                        color = accentColor,
+                        color = brightTextColor(accentColor),
                         fontSize = if (singleChar) (textSizeSp * 2.2f).sp else textSizeSp.sp,
                         letterSpacing = letterSpacingSp.sp,
                         fontWeight = FontWeight.Bold,
-                        style = highlightGlowStyle(accentColor),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1439,8 +1450,7 @@ fun DiscAppItem(
             ) {
                 Text(
                     text = item.char,
-                    color = effSub.copy(alpha = labelAlpha),
-                    style = highlightGlowStyle(effSub),
+                    color = brightTextColor(effSub).copy(alpha = labelAlpha),
                     fontSize = textSizeSp.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = letterSpacingSp.sp,
@@ -1527,8 +1537,8 @@ fun DiscAppItem(
             val isChecked = selectedPackages?.contains(app.packageName) == true
             val displayText = if (isChecked) "${app.label}  ✓" else app.label
             val textColor = when {
-                isChecked -> effAccent
-                isFocused -> effAccent.copy(alpha = labelAlpha)
+                isChecked -> brightTextColor(effAccent)
+                isFocused -> brightTextColor(effAccent).copy(alpha = labelAlpha)
                 else -> Color.White.copy(alpha = 0.9f * labelAlpha)
             }
             val textWeight = if (isChecked || isFocused) FontWeight.Bold else FontWeight.Medium
@@ -1556,7 +1566,6 @@ fun DiscAppItem(
                         text = displayText,
                         modifier = Modifier.widthIn(max = 140.dp),
                         color = textColor,
-                        style = if (isChecked || isFocused) highlightGlowStyle(effAccent) else TextStyle.Default,
                         fontSize = textSizeSp.sp,
                         fontWeight = textWeight,
                         letterSpacing = letterSpacingSp.sp,
@@ -1737,8 +1746,7 @@ fun DiscFolderItem(
             Text(
                 text = label,
                 modifier = Modifier.widthIn(max = 140.dp),
-                color = if (isFocused) accentColor.copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
-                style = if (isFocused) highlightGlowStyle(accentColor) else TextStyle.Default,
+                color = if (isFocused) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
                 fontSize = textSizeSp.sp,
                 fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                 letterSpacing = letterSpacingSp.sp,
