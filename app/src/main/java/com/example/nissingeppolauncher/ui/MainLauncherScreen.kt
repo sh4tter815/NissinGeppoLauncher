@@ -192,6 +192,8 @@ fun MainLauncherScreen() {
     }
     var dateDisplayMode by remember { mutableStateOf(repo.prefManager.getDateDisplayMode()) }
     var sessionAlbumArt by remember { mutableStateOf<Bitmap?>(null) }
+    var sessionArtKey by remember { mutableStateOf("") }
+    var paletteArtKey by remember { mutableStateOf("") }
     var artworkAccent by remember { mutableStateOf<Color?>(null) }
     var artworkSub by remember { mutableStateOf<Color?>(null) }
     var artworkThird by remember { mutableStateOf<Color?>(null) }
@@ -685,6 +687,7 @@ fun MainLauncherScreen() {
                     if (lastArtKey.isNotBlank()) {
                         lastArtKey = ""
                         sessionAlbumArt = null
+                        sessionArtKey = ""
                     }
                     artMissKey = ""
                     artMissCount = 0
@@ -734,6 +737,7 @@ fun MainLauncherScreen() {
                     if (effectiveLoaded != null) {
                         lastArtKey = artKey
                         sessionAlbumArt = effectiveLoaded
+                        sessionArtKey = artKey
                         artMissKey = ""
                         artMissCount = 0
                     } else {
@@ -754,19 +758,22 @@ fun MainLauncherScreen() {
             delay(1500)
         }
     }
-    LaunchedEffect(sessionAlbumArt, matchArtwork, useArtworkBg) {
+    LaunchedEffect(sessionAlbumArt, sessionArtKey, matchArtwork, useArtworkBg) {
         val art = sessionAlbumArt
+        val keyForArt = sessionArtKey
         if ((matchArtwork || useArtworkBg) && art != null) {
             val (fg, sub, third, bg) = withContext(Dispatchers.Default) { extractArtworkColors(art) }
             artworkAccent = fg
             artworkSub = sub
             artworkThird = third
             artworkBackground = bg
+            paletteArtKey = keyForArt
         } else {
             artworkAccent = null
             artworkSub = null
             artworkThird = null
             artworkBackground = null
+            paletteArtKey = keyForArt
         }
     }
     // 配色の優先順位: アクセントカラーが「自動」のときは、再生中はアートワーク、普段は壁紙（各設定がオンのとき）。
@@ -2025,6 +2032,7 @@ fun MainLauncherScreen() {
                             accentColor = accentColor,
                             subColor = subColor,
                             thirdColor = thirdColor,
+                            paletteArtKey = paletteArtKey,
                             rainbowGlow = dopagakiMode,
                             textStartAngle = lyricsTextAngle,
                             artworkTilt3d = disc3d,
