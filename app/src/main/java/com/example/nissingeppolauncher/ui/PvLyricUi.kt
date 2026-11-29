@@ -689,6 +689,7 @@ fun KaraokeLyricText(
     maxLines: Int = 1,
     textAlign: TextAlign = TextAlign.Start,
     shadow: Shadow? = null,
+    sungBackdrop: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (line.words.isEmpty()) {
@@ -723,31 +724,95 @@ fun KaraokeLyricText(
         if (line.text[idx] !in ' '..'~') false
         else (idx > 0 && line.text[idx - 1] in ' '..'~') || (idx < line.text.length - 1 && line.text[idx + 1] in ' '..'~')
     }
-    val annotated = buildAnnotatedString {
+    // 歌唱済みテキスト（英字フォントだけ span で切り替え、色は Text 側で一括指定）
+    val sungAnnotated = buildAnnotatedString {
         var ci = 0
         for (ch in line.text) {
-            val t = timings.getOrNull(ci)
-            val col = when {
-                t == null -> baseColor
-                positionMs >= t.second -> sungColor
-                positionMs <= t.first -> baseColor
-                else -> lerp(baseColor, sungColor, ((positionMs - t.first).toFloat() / (t.second - t.first).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f))
-            }
-            withStyle(SpanStyle(color = col, fontFamily = if (enFontFamily != null && enCharFlags.getOrElse(ci) { false }) enFontFamily else null)) { append(ch) }
+            withStyle(SpanStyle(fontFamily = if (enFontFamily != null && enCharFlags.getOrElse(ci) { false }) enFontFamily else null)) { append(ch) }
             ci++
         }
     }
-    Text(
-        text = annotated,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        letterSpacing = letterSpacing,
-        textAlign = textAlign,
-        maxLines = maxLines,
-        overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-        style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
-        modifier = modifier
-    )
+    var layoutResult by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
+    Box(modifier = modifier) {
+        // ベース（未歌唱色）
+        Text(
+            text = lyricMixedFontText(line.text, enFontFamily),
+            color = baseColor,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
+            onTextLayout = { layoutResult = it }
+        )
+        // 歌唱済み（カラオケ式ワイプ: 境界のx座標で切り取って重ねる）
+        Text(
+            text = sungAnnotated,
+            color = sungColor,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
+            modifier = Modifier.drawWithContent {
+                val lr = layoutResult ?: return@drawWithContent
+                // 歌唱境界（文字単位の小数）: 文字タイミングから補間する
+                var boundary = 0f
+                for (i in timings.indices) {
+                    val st = timings[i].first
+                    val en = timings[i].second
+                    if (positionMs >= en) {
+                        boundary = (i + 1).toFloat()
+                    } else if (positionMs > st) {
+                        boundary = i + (positionMs - st).toFloat() / (en - st).coerceAtLeast(1L).toFloat()
+                        break
+                    } else {
+                        break
+                    }
+                }
+                if (boundary <= 0f) return@drawWithContent
+                val path = androidx.compose.ui.graphics.Path()
+                if (boundary >= line.text.length.toFloat()) {
+                    path.addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
+                } else {
+                    val bi = boundary.toInt().coerceIn(0, line.text.length - 1)
+                    val frac = (boundary - bi).coerceIn(0f, 1f)
+                    val cbox = lr.getBoundingBox(bi)
+                    val wipeX = cbox.left + cbox.width * frac
+                    for (l in 0 until lr.lineCount) {
+                        val top = lr.getLineTop(l)
+                        val bottom = lr.getLineBottom(l)
+                        if (bottom <= cbox.top + 1f) {
+                            path.addRect(androidx.compose.ui.geometry.Rect(0f, top, lr.getLineRight(l), bottom))
+                        } else if (top < cbox.bottom - 1f) {
+                            path.addRect(androidx.compose.ui.geometry.Rect(0f, top, wipeX, bottom))
+                            break
+                        } else {
+                            break
+                        }
+                    }
+                }
+                if (sungBackdrop) {
+                    // 塗られた部分の後ろに白っぽい帯を敷いて読みやすくする
+                    val padX = 6.dp.toPx()
+                    val padY = 3.dp.toPx()
+                    clipPath(path) {
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.30f),
+                            topLeft = androidx.compose.ui.geometry.Offset(-padX, -padY),
+                            size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, size.height + padY * 2f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(padY * 2f, padY * 2f)
+                        )
+                    }
+                }
+                clipPath(path) { drawContent() }
+            }
+        )
+    }
 }
 
 /** PVでカタカナ語の下に小さく添える英単語（歌詞でよく出る語だけの内蔵対応表） */
@@ -3829,7 +3894,8 @@ fun LyricsBrowseOverlay(
                         enFontFamily = enFontFamily,
                         letterSpacing = 1.0.sp,
                         textAlign = TextAlign.Start,
-                        shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f)
+                        shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
+                        sungBackdrop = true
                     )
                 } else {
                     Text(
@@ -4486,6 +4552,7 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 3.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
+                                    sungBackdrop = true,
                                     modifier = Modifier.padding(start = 28.dp)
                                 )
                             } else {
@@ -4523,7 +4590,8 @@ fun LyricsFullscreenOverlay(
                                     fontFamily = fontFamily,
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 2.sp,
-                                    shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f)
+                                    shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
+                                    sungBackdrop = true
                                 )
                             } else {
                                 Text(
