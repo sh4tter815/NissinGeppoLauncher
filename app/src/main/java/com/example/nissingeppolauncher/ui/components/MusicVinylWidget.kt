@@ -1274,6 +1274,7 @@ private fun RackDiscLayer(
     val lastIdx = minOf(rackSize - 1, ceil(virtualPos + 6f).toInt())
     for (targetIdx in firstIdx..lastIdx) {
         val isFocused = targetIdx == rackFocusedIndex
+        val itemStyle = if (discStyle == "random") randomDiscStyleFor(titleAt(targetIdx), randomPool) else discStyle
         Box(
             modifier = Modifier
                 .offset {
@@ -1294,12 +1295,11 @@ private fun RackDiscLayer(
                     cameraDistance = 12f * density
                     alpha = (1f - (abs(relPos) - 4.2f) / 2f).coerceIn(0f, 1f)
                 }
-                .then(if (discStyle == "md" || isCassetteStyle(discStyle) || (isCaseStyle(discStyle) && !caseCircleClip)) Modifier else Modifier.clip(CircleShape)),
+                .then(if (itemStyle == "md" || isCassetteStyle(itemStyle) || (isCaseStyle(itemStyle) && !caseCircleClip)) Modifier else Modifier.clip(CircleShape)),
             contentAlignment = Alignment.Center
         ) {
             val art = artAt(targetIdx)
             val artImage = remember(art) { art?.asImageBitmap() }
-            val itemStyle = if (discStyle == "random") randomDiscStyleFor(titleAt(targetIdx), randomPool) else discStyle
             val itemAccent = art?.let { synchronized(rackAccentCache) { rackAccentCache.getOrPut(it) { rackAccentOf(it) } } } ?: effAccent
             val itemLineArt = art?.let { synchronized(rackLineArtCache) { rackLineArtCache.getOrPut(it) { extractLineArtBitmap(it)?.asImageBitmap() } } }
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -2252,24 +2252,30 @@ private fun FloppyCase(boxSizeDp: Float, accentColor: Color, subColor: Color = a
     }
 }
 
-// UMDカートリッジの外形: 大きく丸い角と、下辺のグリップ用の緩い波形
+// UMDカートリッジの外形: ディスクの円に沿った弧が主体で、下部だけが2本の弦で切り取られた形
 private val UmdShellShape = GenericShape { size, _ ->
     val w = size.width
     val h = size.height
-    val rT = w * 0.26f
-    val rB = w * 0.16f
-    moveTo(rT, 0f)
-    lineTo(w - rT, 0f)
-    quadraticBezierTo(w, 0f, w, rT)
-    lineTo(w, h - rB)
-    quadraticBezierTo(w, h, w - rB, h)
-    quadraticBezierTo(w * 0.86f, h * 0.90f, w * 0.70f, h * 0.945f)
-    quadraticBezierTo(w * 0.60f, h * 1.0f, w * 0.50f, h * 0.99f)
-    quadraticBezierTo(w * 0.40f, h * 1.0f, w * 0.30f, h * 0.945f)
-    quadraticBezierTo(w * 0.14f, h * 0.90f, rB, h)
-    quadraticBezierTo(0f, h, 0f, h - rB)
-    lineTo(0f, rT)
-    quadraticBezierTo(0f, 0f, rT, 0f)
+    val cx = w * 0.5f
+    val cy = h * 0.46f
+    val r = w * 0.495f
+    fun pt(deg: Double): Pair<Float, Float> {
+        val rad = Math.toRadians(deg)
+        return Pair(cx + (r * kotlin.math.cos(rad)).toFloat(), cy + (r * kotlin.math.sin(rad)).toFloat())
+    }
+    val (sx, sy) = pt(40.0)
+    val (ex, ey) = pt(140.0)
+    moveTo(sx, sy)
+    arcTo(
+        rect = androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r),
+        startAngleDegrees = 40f,
+        sweepAngleDegrees = -260f,
+        forceMoveTo = false
+    )
+    // 下部: 左の弦 → 中央の小さな丸み → 右の弦
+    lineTo(w * 0.42f, h * 0.94f)
+    quadraticBezierTo(w * 0.50f, h * 1.0f, w * 0.58f, h * 0.94f)
+    lineTo(sx, sy)
     close()
 }
 
@@ -2316,7 +2322,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                     .background(Color(0xFF6E757D).copy(alpha = 0.35f), RoundedCornerShape(50))
             )
             // 円形の窓: 銀のリング + 回るディスク + 固定の中央ハブ
-            val discSize = caseW * 0.86f
+            val discSize = caseW * 0.90f
             Box(
                 modifier = Modifier
                     .size((discSize * 1.03f).dp)
@@ -2357,7 +2363,7 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 // 中央の白い部分はケース側（回転しない、軸もない）
                 Box(
                     modifier = Modifier
-                        .size((discSize * 0.40f).dp)
+                        .size((discSize * 0.37f).dp)
                         .clip(CircleShape)
                         .background(Color(0xFFF7F8F9)),
                     contentAlignment = Alignment.Center
@@ -2370,18 +2376,6 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
             }
             // シェルの印刷: 右下に音符、下部に曲名
             Text("♪", color = Color(0xFF8A929B), fontSize = (caseW * 0.07f).sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = (caseW * 0.06f).dp, bottom = (caseH * 0.035f).dp))
-            if (title.isNotBlank()) {
-                Text(
-                    title,
-                    color = Color(0xFF5A6169),
-                    fontSize = (caseW * 0.042f).sp,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = (caseH * 0.045f).dp, start = (caseW * 0.08f).dp, end = (caseW * 0.15f).dp)
-                        .graphicsLayer { alpha = titleAlpha }
-                )
-            }
         }
     }
 }
