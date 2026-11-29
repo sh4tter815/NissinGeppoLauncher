@@ -1170,7 +1170,7 @@ fun MainLauncherScreen() {
             }
 
             // リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
-            if (lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
+            if (lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
               Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
                 LyricsPvLayer(
                     pvTilt3d = disc3d,
