@@ -73,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -141,6 +142,10 @@ enum class DiscSide { LEFT, RIGHT }
 // 長いラベル用のティッカー表示: 収まりきらない時だけ、少し待ってからゆっくり流して繰り返す
 // 幅は TextMeasurer で測り、移動はレイアウトオフセット(整数px)で行う(レイヤー経由だと文字がにじむため)
 @Composable
+/** ハイライト文字のグロー: 同色の影をぼかして重ね、背景と色が同化しても読めるようにする */
+fun highlightGlowStyle(color: Color): TextStyle =
+    TextStyle(shadow = Shadow(color = color.copy(alpha = 0.85f), offset = Offset.Zero, blurRadius = 14f))
+
 fun MarqueeText(
     text: String,
     color: Color,
@@ -148,12 +153,13 @@ fun MarqueeText(
     alignEnd: Boolean,
     modifier: Modifier = Modifier,
     fontSizeSp: Float = 15f,
-    letterSpacingSp: Float = 0f
+    letterSpacingSp: Float = 0f,
+    glowColor: Color? = null
 ) {
     val density = LocalDensity.current
     val viewportPx = with(density) { 128.dp.toPx() }
     val textMeasurer = rememberTextMeasurer()
-    val style = LocalTextStyle.current.copy(color = color, fontSize = fontSizeSp.sp, fontWeight = fontWeight, letterSpacing = letterSpacingSp.sp)
+    val style = LocalTextStyle.current.copy(color = color, fontSize = fontSizeSp.sp, fontWeight = fontWeight, letterSpacing = letterSpacingSp.sp, shadow = if (glowColor != null) Shadow(color = glowColor.copy(alpha = 0.85f), offset = Offset.Zero, blurRadius = 14f) else null)
     val textWidthPx = remember(text, style) {
         textMeasurer.measure(text, style, softWrap = false).size.width.toFloat()
     }
@@ -183,6 +189,7 @@ fun MarqueeText(
             fontSize = fontSizeSp.sp,
             letterSpacing = letterSpacingSp.sp,
             fontWeight = fontWeight,
+            style = if (glowColor != null) highlightGlowStyle(glowColor) else TextStyle.Default,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
@@ -296,6 +303,7 @@ fun DiscWheel(
                             fontSize = textSizeSp.sp,
                             letterSpacing = letterSpacingSp.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            style = if (isSelected) highlightGlowStyle(accentColor) else TextStyle.Default,
                             modifier = Modifier.graphicsLayer { this.alpha = labelAlpha }
                         )
                     }
@@ -359,7 +367,8 @@ fun DiscWheel(
                             fontWeight = if (isSelected || entry.checked) FontWeight.Bold else FontWeight.Medium,
                             alignEnd = side == DiscSide.RIGHT,
                             fontSizeSp = textSizeSp,
-                            letterSpacingSp = letterSpacingSp
+                            letterSpacingSp = letterSpacingSp,
+                            glowColor = if (entry.checked || ((focusedLabelOnly || accentSelectedLabel) && isSelected)) accentColor else null
                         )
                     } else {
                         Text(
@@ -368,6 +377,7 @@ fun DiscWheel(
                             fontSize = textSizeSp.sp,
                             letterSpacing = letterSpacingSp.sp,
                             fontWeight = if (isSelected || entry.checked) FontWeight.Bold else FontWeight.Medium,
+                            style = if (entry.checked) highlightGlowStyle(accentColor) else TextStyle.Default,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = 150.dp)
@@ -378,7 +388,7 @@ fun DiscWheel(
                         DiscMiniSwitch(entry.toggleState, accentColor)
                     } else if ((side == DiscSide.RIGHT || showValues) && entry.valueText != null) {
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(entry.valueText, color = accentColor.copy(alpha = 0.75f), fontSize = 10.sp, maxLines = 1)
+                        Text(entry.valueText, color = accentColor.copy(alpha = 0.75f), fontSize = 10.sp, maxLines = 1, style = highlightGlowStyle(accentColor))
                     }
                 }
             }
@@ -408,6 +418,7 @@ fun DiscWheel(
                         fontSize = if (singleChar) (textSizeSp * 2.2f).sp else textSizeSp.sp,
                         letterSpacing = letterSpacingSp.sp,
                         fontWeight = FontWeight.Bold,
+                        style = highlightGlowStyle(accentColor),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1429,6 +1440,7 @@ fun DiscAppItem(
                 Text(
                     text = item.char,
                     color = effSub.copy(alpha = labelAlpha),
+                    style = highlightGlowStyle(effSub),
                     fontSize = textSizeSp.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = letterSpacingSp.sp,
@@ -1544,6 +1556,7 @@ fun DiscAppItem(
                         text = displayText,
                         modifier = Modifier.widthIn(max = 140.dp),
                         color = textColor,
+                        style = if (isChecked || isFocused) highlightGlowStyle(effAccent) else TextStyle.Default,
                         fontSize = textSizeSp.sp,
                         fontWeight = textWeight,
                         letterSpacing = letterSpacingSp.sp,
@@ -1725,6 +1738,7 @@ fun DiscFolderItem(
                 text = label,
                 modifier = Modifier.widthIn(max = 140.dp),
                 color = if (isFocused) accentColor.copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
+                style = if (isFocused) highlightGlowStyle(accentColor) else TextStyle.Default,
                 fontSize = textSizeSp.sp,
                 fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                 letterSpacing = letterSpacingSp.sp,
