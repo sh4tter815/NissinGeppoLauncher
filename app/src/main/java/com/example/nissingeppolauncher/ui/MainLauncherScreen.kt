@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.TransformOrigin
 import android.content.Context
 import android.hardware.Sensor
@@ -1963,6 +1964,7 @@ fun MainLauncherScreen() {
                                         Text(
                                             text = "並び替え",
                                             color = if (isSelected) accentColor.copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
+                                            style = if (isSelected) highlightGlowStyle(accentColor) else TextStyle.Default,
                                             fontSize = appDiscTextSize.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             letterSpacing = appDiscLetterSpacing.sp,
@@ -2920,7 +2922,8 @@ fun MainLauncherScreen() {
                             text = if (appSortDescending) "降順" else "昇順",
                             color = accentColor,
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            style = highlightGlowStyle(accentColor)
                         )
                     }
                 }
@@ -4032,6 +4035,41 @@ private fun extractArtworkColors(bitmap: Bitmap): ArtworkPalette {
         if (score > bestScore) {
             bestScore = score
             bestBucket = i
+        }
+    }
+    if (bestBucket < 0) {
+        // 救済パス: 白基調で色の要素が細いアートワークは、48pxへの縮小で色が薄まって消えてしまう。
+        // 元画像を縮小せず等間隔にサンプリングして、もう一度だけバケット集計する
+        // （bestBucket < 0 のとき集計配列は全て 0 なので、そのまま追記できる）
+        val stepPx = maxOf(1, minOf(bitmap.width, bitmap.height) / 160)
+        var sy = 0
+        while (sy < bitmap.height) {
+            var sx = 0
+            while (sx < bitmap.width) {
+                val px = bitmap.getPixel(sx, sy)
+                val r = android.graphics.Color.red(px)
+                val g = android.graphics.Color.green(px)
+                val b = android.graphics.Color.blue(px)
+                android.graphics.Color.RGBToHSV(r, g, b, hsv)
+                if (hsv[1] > 0.22f && hsv[2] > 0.22f) {
+                    val bucket = (hsv[0] / 30f).toInt().coerceIn(0, bucketCount - 1)
+                    counts[bucket]++
+                    satSums[bucket] += hsv[1]
+                    rSums[bucket] += r
+                    gSums[bucket] += g
+                    bSums[bucket] += b
+                }
+                sx += stepPx
+            }
+            sy += stepPx
+        }
+        for (i in 0 until bucketCount) {
+            if (counts[i] == 0) continue
+            val score = counts[i] * (satSums[i] / counts[i])
+            if (score > bestScore) {
+                bestScore = score
+                bestBucket = i
+            }
         }
     }
     var accent = if (bestBucket >= 0) {
