@@ -2945,7 +2945,12 @@ fun MainLauncherScreen() {
                                         }
                                         is HomeEntry.Folder -> {
                                             Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                                                Text("★", color = accentColor, fontSize = 16.sp)
+                                                FilledFolderIcon(size = 32.dp, color = monoBgResolved.copy(alpha = 0.30f))
+                                                if (entry.folder.iconKind.isNotBlank()) {
+                                                    Box(modifier = Modifier.offset(y = 3.dp)) {
+                                                        DiscGlyph(entry.folder.iconKind, monoFgResolved, sizeDp = 13f)
+                                                    }
+                                                }
                                             }
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Text(entry.folder.name, color = Color.White, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
