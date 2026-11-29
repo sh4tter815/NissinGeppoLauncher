@@ -94,7 +94,8 @@ fun MusicVinylWidget(
     dopagaki: Boolean = false,
     rainbowGlow: Boolean = false,
     tonearmScaleOverride: Float? = null,
-    spinFrozen: Boolean = false
+    spinFrozen: Boolean = false,
+    paletteArtKey: String = ""
 ) {
     val context = LocalContext.current
     val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 13) else accentColor
@@ -111,6 +112,30 @@ fun MusicVinylWidget(
     var trackTitle by remember { mutableStateOf("") }
     var trackArtist by remember { mutableStateOf("") }
     var trackAlbum by remember { mutableStateOf("") }
+    // 表示用の曲名: 色（パレット）が新しい曲に追いついてから切り替える（色とロゴが先、曲名が後）。
+    // パレットのキーが自分の曲と一致したら即切り替え、来なければ少し待って諦める
+    var shownTrackTitle by remember { mutableStateOf("") }
+    var shownTrackArtist by remember { mutableStateOf("") }
+    var shownTrackAlbum by remember { mutableStateOf("") }
+    LaunchedEffect(trackTitle, trackArtist, trackAlbum, paletteArtKey) {
+        val myKey = "$trackTitle|$trackArtist|$trackAlbum"
+        if (trackTitle.isNotBlank() && paletteArtKey != myKey) {
+            delay(1200)
+        }
+        shownTrackTitle = trackTitle
+        shownTrackArtist = trackArtist
+        shownTrackAlbum = trackAlbum
+    }
+    // 曲名のフェード: 切り替わった瞬間に一瞬フェードインさせて、切替わりを自然に見せる
+    val titleAlpha = remember { Animatable(1f) }
+    LaunchedEffect(shownTrackTitle, shownTrackArtist, shownTrackAlbum) {
+        if (shownTrackTitle.isBlank()) {
+            titleAlpha.snapTo(1f)
+        } else {
+            titleAlpha.snapTo(0f)
+            titleAlpha.animateTo(1f, tween(350))
+        }
+    }
     var activePackageName by remember { mutableStateOf<String?>(null) }
     var sessionController by remember { mutableStateOf<MediaController?>(null) }
     var showPermissionDialog by remember { mutableStateOf(false) }
@@ -847,12 +872,12 @@ fun MusicVinylWidget(
                     contentAlignment = Alignment.Center
                 ) {
                     when {
-                        discStyleNow == "md" -> MdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, bitmapImage = caseBitmapImage, lineArtImage = lineArtImage, title = trackTitle, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY)
-                        discStyleNow == "reel" -> ReelCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = trackTitle)
-                        discStyleNow == "floppy" -> FloppyCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = trackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
-                        discStyleNow == "dat" -> DatCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = trackTitle, subColor = effSub, thirdColor = effThird)
-                        discStyleNow == "eighttrack" -> EightTrackCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = trackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
-                        else -> CassetteCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = trackTitle, artist = trackArtist, shellStyle = cassetteShellOf(discStyleNow), lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY)
+                        discStyleNow == "md" -> MdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, bitmapImage = caseBitmapImage, lineArtImage = lineArtImage, title = shownTrackTitle, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
+                        discStyleNow == "reel" -> ReelCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle)
+                        discStyleNow == "floppy" -> FloppyCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
+                        discStyleNow == "dat" -> DatCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle, subColor = effSub, thirdColor = effThird)
+                        discStyleNow == "eighttrack" -> EightTrackCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
+                        else -> CassetteCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle, artist = shownTrackArtist, shellStyle = cassetteShellOf(discStyleNow), lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
                     }
                 }
             } else {
@@ -1021,11 +1046,11 @@ fun MusicVinylWidget(
 
     // --- 円の右側（画面内）の円周に沿って湾曲描画する曲情報 ---
     val noMusicText = "音楽を再生するとここに曲名が表示されます  —  No Music Playing  —  "
-    val displayInfo = remember(trackTitle, trackArtist, trackAlbum, isPlaying, noMusicText) {
+    val displayInfo = remember(shownTrackTitle, shownTrackArtist, shownTrackAlbum, isPlaying, noMusicText) {
         val raw = listOfNotNull(
-            trackTitle.ifBlank { null },
-            trackArtist.ifBlank { null },
-            trackAlbum.ifBlank { null }
+            shownTrackTitle.ifBlank { null },
+            shownTrackArtist.ifBlank { null },
+            shownTrackAlbum.ifBlank { null }
         ).joinToString("  —  ")
         if (raw.isNotBlank()) raw else noMusicText
     }
@@ -1111,6 +1136,7 @@ fun MusicVinylWidget(
             val textW = paint.measureText(displayInfo)
             val centerPos = (35f - textStartAngle) / 180f * arcLen
             val hOff = (centerPos - textW / 2f).coerceIn(0f, maxOf(0f, arcLen - textW))
+            paint.alpha = (titleAlpha.value * 255).toInt().coerceIn(0, 255)
             drawContext.canvas.nativeCanvas.drawTextOnPath(displayInfo, textPath, hOff, 0f, paint)
         }
         }
@@ -1652,7 +1678,7 @@ private fun extractLineArtBitmap(src: Bitmap?): Bitmap? {
 }
 
 @Composable
-private fun MdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accentColor, thirdColor: Color = accentColor, rotationState: State<Float>, bitmapImage: ImageBitmap?, lineArtImage: ImageBitmap?, title: String, grabRotX: Float = 0f, grabRotY: Float = 0f) {
+private fun MdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accentColor, thirdColor: Color = accentColor, rotationState: State<Float>, bitmapImage: ImageBitmap?, lineArtImage: ImageBitmap?, title: String, grabRotX: Float = 0f, grabRotY: Float = 0f, titleAlpha: Float = 1f) {
     val caseW = boxSizeDp
     val caseH = boxSizeDp * 0.94f
     // ケースの色は少し深めにする（色味が分かるように）。ケース自体は単色でしっかり塗り、中のディスクはグラデーションのまま
@@ -1730,6 +1756,7 @@ private fun MdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accen
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.Center)
+                    .graphicsLayer { alpha = titleAlpha }
                     .offset(y = (-boxSizeDp * 0.27f).dp)
                     .width((boxSizeDp * 0.50f).dp)
             )
@@ -2182,7 +2209,7 @@ private fun FloppyCase(boxSizeDp: Float, accentColor: Color, subColor: Color = a
 }
 
 @Composable
-private fun CassetteCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accentColor, thirdColor: Color = accentColor, rotationState: State<Float>, title: String, artist: String, shellStyle: String = "clear", lineArtImage: ImageBitmap? = null, grabRotX: Float = 0f, grabRotY: Float = 0f) {
+private fun CassetteCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accentColor, thirdColor: Color = accentColor, rotationState: State<Float>, title: String, artist: String, shellStyle: String = "clear", lineArtImage: ImageBitmap? = null, grabRotX: Float = 0f, grabRotY: Float = 0f, titleAlpha: Float = 1f) {
     val caseW = boxSizeDp
     val caseH = boxSizeDp * 0.64f
     val packR = caseH * 0.30f
@@ -2274,7 +2301,7 @@ private fun CassetteCase(boxSizeDp: Float, accentColor: Color, subColor: Color =
                 Box(modifier = Modifier.weight(0.45f).fillMaxHeight().background(thirdColor))
             }
             Column(
-                modifier = Modifier.align(Alignment.Center).padding(start = 10.dp, end = if (lineArtImage != null) (caseH * 0.30f).dp else 10.dp),
+                modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = titleAlpha }.padding(start = 10.dp, end = if (lineArtImage != null) (caseH * 0.30f).dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
