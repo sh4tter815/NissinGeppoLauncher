@@ -1172,18 +1172,8 @@ fun PvLyricLine(
     }
     // 装飾エフェクト（親から渡される。前の行と被らないランダム）:
     // 0=下線スイープ / 1=波紋 / 2=白スワイプ / 3=点滅 / 4=グリッチ / 5=枠線 / 6=粒子バースト / 7=波打ち登場
-    val dreamTransition = rememberInfiniteTransition(label = "dreamBubble")
-    val dreamPhase by dreamTransition.animateFloat(
-        initialValue = 0f, targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 3400, easing = LinearEasing), RepeatMode.Restart),
-        label = "dreamPhase"
-    )
-    val waveTransition = rememberInfiniteTransition(label = "waveBg")
-    val wavePhase by waveTransition.animateFloat(
-        initialValue = 0f, targetValue = 6.2832f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "wavePhase"
-    )
+    // 夢フレームの位相は共有時計（camDriftMs、10fps）から導く。以前は行ごとに
+    // InfiniteTransition を2つ常時回していて、使われない wavePhase 含め無駄に重かった
     // カメラワーク: 全行に、入場と退場がつながるカメラの流れを付ける。
     // camFlow: 0=右へ流れる（退場は右へ・入場は左から） 1=左へ 2=上へ 3=下へ 4=押し込む（ズームイン系） 5=引く（ズームアウト系） 6=回転（傾いて入ってまっすぐに戻る。退場は同じ向きに回転し続けて抜ける）
     // -1 のときは baseSeed から決める。入場はイーズアウト、退場はイーズインで、退場と次の入場が同じ流れを共有する
@@ -1332,6 +1322,7 @@ fun PvLyricLine(
         if (dreamLine) {
             // 「夢・思い出」の行は、行全体をもくもくした雲のフレームで囲う（しっぽなどのアイコンは付けない）
             Canvas(modifier = Modifier.matchParentSize()) {
+                val dreamPhase = ((camDriftMs.value % 3400L) / 3400f) * 6.2832f
                 val fadeA = if (exiting) 1f - exitProgress.value else 1f
                 val col = Color.White.copy(alpha = 0.6f * fadeA)
                 val W = size.width
