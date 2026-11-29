@@ -71,6 +71,7 @@ import com.example.nissingeppolauncher.data.SettingItemDef
 import com.example.nissingeppolauncher.data.SettingNodeDef
 import com.example.nissingeppolauncher.ui.components.DiscInfoChip
 import com.example.nissingeppolauncher.ui.components.BlurDialog
+import com.example.nissingeppolauncher.ui.components.BlurDialogButtonRow
 import com.example.nissingeppolauncher.ui.components.DiscValueWheel
 import com.example.nissingeppolauncher.ui.components.DiscGlyph
 import com.example.nissingeppolauncher.ui.components.WhiteSearchIcon
