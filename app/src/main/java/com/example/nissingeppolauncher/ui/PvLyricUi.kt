@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PathEffect
@@ -675,6 +676,13 @@ fun lyricMixedFontText(text: String, enFontFamily: FontFamily?): androidx.compos
     }
 }
 
+// 歌唱色が白に近いときは、第2/第3カラーのうち白とのコントラストが強い方に差し替える
+private fun sungColorWithFallback(accent: Color, sub: Color, third: Color): Color {
+    fun lum(c: Color): Float = 0.299f * c.red + 0.587f * c.green + 0.114f * c.blue
+    if (lum(accent) < 0.82f) return accent
+    return if (contrastRatio(sub, Color.White) >= contrastRatio(third, Color.White)) sub else third
+}
+
 @Composable
 fun KaraokeLyricText(
     line: LyricLine,
@@ -689,7 +697,7 @@ fun KaraokeLyricText(
     maxLines: Int = 1,
     textAlign: TextAlign = TextAlign.Start,
     shadow: Shadow? = null,
-    sungBackdrop: Boolean = false,
+    sungUnderlay: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (line.words.isEmpty()) {
@@ -744,8 +752,7 @@ fun KaraokeLyricText(
             textAlign = textAlign,
             maxLines = maxLines,
             overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
-            onTextLayout = { layoutResult = it }
+            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow)
         )
         // 歌唱済み（カラオケ式ワイプ: 境界のx座標で切り取って重ねる）
         Text(
@@ -758,6 +765,7 @@ fun KaraokeLyricText(
             maxLines = maxLines,
             overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
             style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
+            onTextLayout = { layoutResult = it },
             modifier = Modifier.drawWithContent {
                 val lr = layoutResult ?: return@drawWithContent
                 // 歌唱境界（文字単位の小数）: 文字タイミングから補間する
@@ -796,20 +804,22 @@ fun KaraokeLyricText(
                         }
                     }
                 }
-                if (sungBackdrop) {
-                    // 塗られた部分の後ろに白っぽい帯を敷いて読みやすくする
-                    val padX = 6.dp.toPx()
-                    val padY = 3.dp.toPx()
-                    clipPath(path) {
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.30f),
-                            topLeft = androidx.compose.ui.geometry.Offset(-padX, -padY),
-                            size = androidx.compose.ui.geometry.Size(size.width + padX * 2f, size.height + padY * 2f),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(padY * 2f, padY * 2f)
+                clipPath(path) {
+                    if (sungUnderlay) {
+                        // 帯ではなく、少し太い白文字を下敷きにして読みやすくする（同じ字形を白で8方向にずらして描く）
+                        val d = 2.2f
+                        val haloOffsets = listOf(
+                            androidx.compose.ui.geometry.Offset(-d, 0f), androidx.compose.ui.geometry.Offset(d, 0f),
+                            androidx.compose.ui.geometry.Offset(0f, -d), androidx.compose.ui.geometry.Offset(0f, d),
+                            androidx.compose.ui.geometry.Offset(-d, -d), androidx.compose.ui.geometry.Offset(d, -d),
+                            androidx.compose.ui.geometry.Offset(-d, d), androidx.compose.ui.geometry.Offset(d, d)
                         )
+                        for (o in haloOffsets) {
+                            drawText(lr, color = Color.White.copy(alpha = 0.95f), topLeft = o)
+                        }
                     }
+                    drawText(lr, color = sungColor, shadow = shadow)
                 }
-                clipPath(path) { drawContent() }
             }
         )
     }
@@ -3621,6 +3631,8 @@ fun LyricsBrowseOverlay(
     fontFamily: FontFamily?,
     lyricWeight: FontWeight,
     accentColor: Color,
+    subColor: Color = accentColor,
+    thirdColor: Color = accentColor,
     accentGlow: Boolean,
     topPaddingDp: Dp,
     source: String,
@@ -3886,7 +3898,7 @@ fun LyricsBrowseOverlay(
                     KaraokeLyricText(
                         line = lines[idx],
                         positionMs = positionMs + lyricOffsetMs,
-                        sungColor = if (isFocusedLine) accentColor else accentColor.copy(alpha = 0.92f * fade),
+                        sungColor = sungColorWithFallback(accentColor, subColor, thirdColor).let { sc -> if (isFocusedLine) sc else sc.copy(alpha = 0.92f * fade) },
                         baseColor = if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
                         fontSize = fitFontSizeSp(lines[idx].text, if (isFocusedLine) 26f else 15f, if (isFocusedLine) browseWidthDp - 118f else browseWidthDp * 0.85f).sp,
                         fontWeight = if (isFocusedLine) lyricWeight else FontWeight.Normal,
@@ -3895,7 +3907,7 @@ fun LyricsBrowseOverlay(
                         letterSpacing = 1.0.sp,
                         textAlign = TextAlign.Start,
                         shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
-                        sungBackdrop = true
+                        sungUnderlay = true
                     )
                 } else {
                     Text(
@@ -4240,6 +4252,8 @@ fun LyricsFullscreenOverlay(
     fontFamily: FontFamily?,
     lyricWeight: FontWeight,
     accentColor: Color,
+    subColor: Color = accentColor,
+    thirdColor: Color = accentColor,
     artwork: Bitmap?,
     artworkBackground: Color?,
     liquidEnabled: Boolean,
@@ -4544,7 +4558,7 @@ fun LyricsFullscreenOverlay(
                                 KaraokeLyricText(
                                     line = fsCurK,
                                     positionMs = fsPos,
-                                    sungColor = accentColor,
+                                    sungColor = sungColorWithFallback(accentColor, subColor, thirdColor),
                                     baseColor = Color.White,
                                     fontSize = fitFontSizeSp(curText, 30f, fsWidth - 108f).sp,
                                     fontWeight = lyricWeight,
@@ -4552,7 +4566,7 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 3.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
-                                    sungBackdrop = true,
+                                    sungUnderlay = true,
                                     modifier = Modifier.padding(start = 28.dp)
                                 )
                             } else {
@@ -4583,7 +4597,7 @@ fun LyricsFullscreenOverlay(
                                 KaraokeLyricText(
                                     line = fsCurK2,
                                     positionMs = fsPos,
-                                    sungColor = accentColor,
+                                    sungColor = sungColorWithFallback(accentColor, subColor, thirdColor),
                                     baseColor = Color.White,
                                     fontSize = fitFontSizeSp(lineText, 26f, fsWidth - 80f).sp,
                                     fontWeight = lyricWeight,
@@ -4591,7 +4605,7 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 2.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
-                                    sungBackdrop = true
+                                    sungUnderlay = true
                                 )
                             } else {
                                 Text(
