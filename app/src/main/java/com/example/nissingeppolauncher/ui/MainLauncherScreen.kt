@@ -1176,7 +1176,7 @@ fun MainLauncherScreen() {
                     pvTilt3d = disc3d,
                     lines = music.lyricLines,
                     positionMs = music.positionMs,
-                    music.lyricOffsetMs = music.lyricOffsetMs,
+                    lyricOffsetMs = music.lyricOffsetMs,
                     bold = lyricsBold,
                     fontFamily = pvFontFamily,
                     accentColor = effectiveAccent,
@@ -1542,7 +1542,7 @@ fun MainLauncherScreen() {
                                     LyricLine(timeMs = 2000L, text = "次の行のサンプル")
                                 ),
                                 positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
-                                music.lyricOffsetMs = music.lyricOffsetMs,
+                                lyricOffsetMs = music.lyricOffsetMs,
                                 translationEnabled = translationEnabled,
                                 translations = music.translations,
                                 fontFamily = pvFontFamily,
@@ -3253,7 +3253,7 @@ fun MainLauncherScreen() {
                 lines = music.lyricLines,
                 startIndex = lyricsBrowseStartIndex,
                 positionMs = music.positionMs,
-                music.lyricOffsetMs = music.lyricOffsetMs,
+                lyricOffsetMs = music.lyricOffsetMs,
                 onOffsetChange = { newOffset ->
                     music.lyricOffsetMs = newOffset
                     repo.prefManager.setLyricOffsetMs(music.trackTitle, music.trackArtist, newOffset)
@@ -3323,7 +3323,7 @@ fun MainLauncherScreen() {
                 pvTilt3d = disc3d,
                 lines = music.lyricLines,
                 positionMs = music.positionMs,
-                music.lyricOffsetMs = music.lyricOffsetMs,
+                lyricOffsetMs = music.lyricOffsetMs,
                 displayMode = lyricsDisplayMode,
                 bold = lyricsBold,
                 fontFamily = pvFontFamily,
