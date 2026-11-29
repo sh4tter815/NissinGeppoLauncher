@@ -1146,9 +1146,9 @@ fun PvLyricLine(
     LaunchedEffect(Unit) {
         while (true) {
             camDriftMs.value = System.currentTimeMillis() - PvCamClock.startMs
-            // 手ブレは周期の長いゆっくりした動きなので、60fpsで更新し続けると
-            // 大きな文字の影ごと毎フレーム再描画されて重くなる。20fpsに間引く
-            delay(50)
+            // 手ブレは周期が数秒のゆっくりした動きなので、60fpsで更新し続けると
+            // 大きな文字の影ごと毎フレーム再描画されて重くなる。10fpsに間引く
+            delay(100)
         }
     }
     // 疑似視差用: この行のカメラ平行移動量（スライド＋手ブレ）を状態として共有する。
@@ -2350,7 +2350,7 @@ fun PvLyricUnit(
                             style = LocalTextStyle.current.copy(
                                 fontFamily = fontFamily,
                                 lineHeight = uSize * 1.02f,
-                                shadow = Shadow(color = glowColor.copy(alpha = if (dimmed) 0.35f else 0.9f), blurRadius = if (dopagaki) 46f else 22f)
+                                shadow = Shadow(color = glowColor.copy(alpha = if (dimmed) 0.35f else 0.9f), blurRadius = if (dopagaki) 46f else 13f)
                             ),
                             modifier = Modifier
                                 .graphicsLayer {
@@ -2379,7 +2379,7 @@ fun PvLyricUnit(
             style = LocalTextStyle.current.copy(
                 fontFamily = fontFamily,
                 lineHeight = uSize * 1.02f,
-                    shadow = Shadow(color = glowColor.copy(alpha = if (dimmed) 0.35f else 0.9f), blurRadius = if (dopagaki) 46f else 22f)
+                    shadow = Shadow(color = glowColor.copy(alpha = if (dimmed) 0.35f else 0.9f), blurRadius = if (dopagaki) 46f else 13f)
                 )
             )
             }
