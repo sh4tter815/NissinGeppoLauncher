@@ -868,7 +868,12 @@ fun MusicVinylWidget(
                 val caseBitmapImage = remember(caseBitmap) { caseBitmap?.asImageBitmap() }
                 val lineArtImage = remember(caseBitmap) { extractLineArtBitmap(caseBitmap)?.asImageBitmap() }
                 Box(
-                    modifier = Modifier.size((discRadiusDp * 2f * 0.92f).dp),
+                    modifier = Modifier
+                        .size((discRadiusDp * 2f * 0.92f).dp)
+                        .graphicsLayer {
+                            rotationY = (1f - flipAnim.value) * 360f
+                            cameraDistance = 9f * density
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     when {
@@ -1721,6 +1726,16 @@ private fun MdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accen
                 .background(Color(0xFFB9BEC6)),
             contentAlignment = Alignment.Center
         ) {
+            // アートワークそのものを、カラーのまま超薄くディスクへ印刷する
+            if (bitmapImage != null) {
+                Image(
+                    bitmap = bitmapImage,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.22f,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             Canvas(Modifier.fillMaxSize()) {
                 val rMax = size.minDimension / 2f
                 drawCircle(
