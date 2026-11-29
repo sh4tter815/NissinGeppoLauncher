@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.TransformOrigin
 import android.content.Context
 import android.hardware.Sensor
@@ -1963,8 +1962,7 @@ fun MainLauncherScreen() {
                                     ) {
                                         Text(
                                             text = "並び替え",
-                                            color = if (isSelected) accentColor.copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
-                                            style = if (isSelected) highlightGlowStyle(accentColor) else TextStyle.Default,
+                                            color = if (isSelected) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
                                             fontSize = appDiscTextSize.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             letterSpacing = appDiscLetterSpacing.sp,
@@ -2920,10 +2918,9 @@ fun MainLauncherScreen() {
                     ) {
                         Text(
                             text = if (appSortDescending) "降順" else "昇順",
-                            color = accentColor,
+                            color = brightTextColor(accentColor),
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = highlightGlowStyle(accentColor)
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
