@@ -755,17 +755,7 @@ fun KaraokeLyricText(
             style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow)
         )
         // 歌唱済み（カラオケ式ワイプ: 境界のx座標で切り取って重ねる）
-        Text(
-            text = sungAnnotated,
-            color = sungColor,
-            fontSize = fontSize,
-            fontWeight = fontWeight,
-            letterSpacing = letterSpacing,
-            textAlign = textAlign,
-            maxLines = maxLines,
-            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
-            onTextLayout = { layoutResult = it },
+        Box(
             modifier = Modifier.drawWithContent {
                 val lr = layoutResult ?: return@drawWithContent
                 // 歌唱境界（文字単位の小数）: 文字タイミングから補間する
@@ -804,24 +794,44 @@ fun KaraokeLyricText(
                         }
                     }
                 }
-                clipPath(path) {
-                    if (sungUnderlay) {
-                        // 帯ではなく、少し太い白文字を下敷きにして読みやすくする（同じ字形を白で8方向にずらして描く）
-                        val d = 2.2f
-                        val haloOffsets = listOf(
-                            androidx.compose.ui.geometry.Offset(-d, 0f), androidx.compose.ui.geometry.Offset(d, 0f),
-                            androidx.compose.ui.geometry.Offset(0f, -d), androidx.compose.ui.geometry.Offset(0f, d),
-                            androidx.compose.ui.geometry.Offset(-d, -d), androidx.compose.ui.geometry.Offset(d, -d),
-                            androidx.compose.ui.geometry.Offset(-d, d), androidx.compose.ui.geometry.Offset(d, d)
-                        )
-                        for (o in haloOffsets) {
-                            drawText(lr, color = Color.White.copy(alpha = 0.95f), topLeft = o)
-                        }
-                    }
-                    drawText(lr, color = sungColor, shadow = shadow)
+                clipPath(path) { drawContent() }
+            }
+        ) {
+            if (sungUnderlay) {
+                // 帯ではなく、少し太い白文字を下敷きにする（同じ字形を白で8方向にずらして重ねる）
+                val halo = 0.75.dp
+                val haloOffsets = listOf(
+                    -halo to 0.dp, halo to 0.dp, 0.dp to -halo, 0.dp to halo,
+                    -halo to -halo, halo to -halo, -halo to halo, halo to halo
+                )
+                for ((ox, oy) in haloOffsets) {
+                    Text(
+                        text = sungAnnotated,
+                        color = Color.White.copy(alpha = 0.95f),
+                        fontSize = fontSize,
+                        fontWeight = fontWeight,
+                        letterSpacing = letterSpacing,
+                        textAlign = textAlign,
+                        maxLines = maxLines,
+                        overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        style = LocalTextStyle.current.copy(fontFamily = fontFamily),
+                        modifier = Modifier.offset(x = ox, y = oy)
+                    )
                 }
             }
-        )
+            Text(
+                text = sungAnnotated,
+                color = sungColor,
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                letterSpacing = letterSpacing,
+                textAlign = textAlign,
+                maxLines = maxLines,
+                overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
+                onTextLayout = { layoutResult = it }
+            )
+        }
     }
 }
 
