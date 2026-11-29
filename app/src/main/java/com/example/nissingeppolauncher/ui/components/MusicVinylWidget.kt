@@ -1734,12 +1734,12 @@ private fun MdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = accen
                     .width((boxSizeDp * 0.50f).dp)
             )
         }
-        // 色つきケース（アクセント色の単色）。透けると背面の色で色味が変わって見えるため、ほぼ不透明に塗る
+        // 色つきケース（第1カラーの単色）。色は第1カラーのまま、中がよく透ける程度に薄く塗る
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(caseSolid.copy(alpha = 0.92f))
-                .border(1.5.dp, caseSolid, RoundedCornerShape(10.dp))
+                .background(caseSolid.copy(alpha = 0.45f))
+                .border(1.5.dp, caseSolid.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
         )
         Canvas(
             modifier = Modifier
