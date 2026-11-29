@@ -446,6 +446,13 @@ fun ChoiceIllustration(kind: String, accentColor: Color, selected: Boolean) {
                 drawRoundRect(color = Color(0xFF26262B), topLeft = Offset(w * 0.20f, h * 0.66f), size = Size(w * 0.60f, h * 0.11f), cornerRadius = CornerRadius(w * 0.02f, w * 0.02f))
                 drawLine(color = Color(0xFF4A3220), start = Offset(w * 0.20f, h * 0.715f), end = Offset(w * 0.80f, h * 0.715f), strokeWidth = w * 0.03f)
             }
+            "disc_random" -> {
+                drawArc(color = accentColor.copy(alpha = 0.85f), startAngle = -90f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w * 0.18f, h * 0.18f), size = Size(w * 0.64f, h * 0.64f))
+                drawArc(color = Color(0xFF88C0FF), startAngle = 0f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w * 0.18f, h * 0.18f), size = Size(w * 0.64f, h * 0.64f))
+                drawArc(color = Color(0xFFFFD54F), startAngle = 90f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w * 0.18f, h * 0.18f), size = Size(w * 0.64f, h * 0.64f))
+                drawArc(color = Color(0xFF81C784), startAngle = 180f, sweepAngle = 90f, useCenter = true, topLeft = Offset(w * 0.18f, h * 0.18f), size = Size(w * 0.64f, h * 0.64f))
+                drawCircle(color = Color.White, radius = w * 0.07f, center = Offset(w * 0.50f, h * 0.50f))
+            }
             "disc_umd" -> {
                 drawRoundRect(color = Color(0xFFF2F3F5), topLeft = Offset(w * 0.14f, h * 0.14f), size = Size(w * 0.72f, h * 0.72f), cornerRadius = CornerRadius(w * 0.10f, w * 0.10f))
                 drawCircle(color = Color(0xFF2A2D31), radius = w * 0.27f, center = Offset(w * 0.50f, h * 0.47f))
@@ -771,6 +778,15 @@ fun SettingsScreen(
     var widgetDoubleTapHoldAction by remember { mutableStateOf(repo.prefManager.getWidgetDoubleTapHoldAction()) }
     var widgetTripleTapAction by remember { mutableStateOf(repo.prefManager.getWidgetTripleTapAction()) }
     var discStyle by remember { mutableStateOf(repo.prefManager.getDiscStyle()) }
+    var showRandomPoolDialog by remember { mutableStateOf(false) }
+    val discPoolLabels = listOf(
+        "digital" to "デジタル", "vinyl" to "レコード", "clear" to "クリアレコード", "cd" to "CD",
+        "glow" to "蓄光レコード", "md" to "MD", "cassette_color" to "カセット（色付き）",
+        "cassette_clear" to "カセット（クリア）", "cassette_black" to "カセット（ブラック）",
+        "reel" to "オープンリール", "floppy" to "フロッピー", "dat" to "DATカセット",
+        "eighttrack" to "8トラック", "umd" to "UMD"
+    )
+    var randomPoolSel by remember { mutableStateOf(repo.prefManager.getDiscRandomPool().ifEmpty { discPoolLabels.map { it.first }.toSet() }) }
     var deckStyle by remember { mutableStateOf(repo.prefManager.getDeckStyle()) }
     var notificationBadges by remember { mutableStateOf(repo.prefManager.isNotificationBadgesEnabled()) }
     var appSortMode by remember { mutableStateOf(repo.prefManager.getAppSortMode()) }
@@ -1303,6 +1319,13 @@ fun SettingsScreen(
     )
 
     val actionBuilders: Map<String, (SettingItemDef) -> SettingItem> = mapOf(
+        "discRandomPool" to { def: SettingItemDef ->
+            SettingItem(
+                def.id, def.label, def.desc, def.glyph,
+                valueText = "選択中 " + randomPoolSel.size + "種",
+                onAction = { showRandomPoolDialog = true }
+            )
+        },
         "wallpaperPick" to { def: SettingItemDef ->
             SettingItem(
                 def.id, def.label, def.desc, def.glyph,
@@ -2024,6 +2047,43 @@ key("disc-choices-${currentItem.id}") {
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp).align(androidx.compose.ui.Alignment.CenterHorizontally))
                 Spacer(modifier = Modifier.height(12.dp))
                 Text("アイコンを更新しています…", color = Color.White, fontSize = 14.sp, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally))
+            }
+        }
+
+        if (showRandomPoolDialog) {
+            BlurDialog(onDismissRequest = { showRandomPoolDialog = false }) {
+                Text("ランダムに入れるディスク", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("最低1つは選んでください", color = Color.LightGray, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row {
+                    discPoolLabels.chunked(7).forEach { half ->
+                        Column(modifier = Modifier.weight(1f)) {
+                            half.forEach { (styleId, label) ->
+                        val checked = styleId in randomPoolSel
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val next = if (checked) randomPoolSel - styleId else randomPoolSel + styleId
+                                    if (next.isNotEmpty()) {
+                                        randomPoolSel = next
+                                        repo.prefManager.setDiscRandomPool(next)
+                                    }
+                                }
+                                .padding(vertical = 7.dp)
+                        ) {
+                            Text(if (checked) "☑" else "☐", color = if (checked) currentAccentColor else Color.LightGray, fontSize = 17.sp)
+                            Spacer(modifier = Modifier.width(10.dp))
+                                Text(label, color = Color.White, fontSize = 14.sp)
+                            }
+                        }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                BlurDialogButtonRow(confirmText = "閉じる", onConfirm = { showRandomPoolDialog = false })
             }
         }
 
