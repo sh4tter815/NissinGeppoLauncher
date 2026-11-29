@@ -2252,30 +2252,26 @@ private fun FloppyCase(boxSizeDp: Float, accentColor: Color, subColor: Color = a
     }
 }
 
-// UMDカートリッジの外形: ディスクの円に沿った弧が主体で、下部だけが2本の弦で切り取られた形
+// UMDカートリッジの外形: ベースは円で、下半分は四角（上半分は半円、下はまっすぐな側面と平らな底）
 private val UmdShellShape = GenericShape { size, _ ->
     val w = size.width
     val h = size.height
     val cx = w * 0.5f
-    val cy = h * 0.46f
-    val r = w * 0.495f
-    fun pt(deg: Double): Pair<Float, Float> {
-        val rad = Math.toRadians(deg)
-        return Pair(cx + (r * kotlin.math.cos(rad)).toFloat(), cy + (r * kotlin.math.sin(rad)).toFloat())
-    }
-    val (sx, sy) = pt(40.0)
-    val (ex, ey) = pt(140.0)
-    moveTo(sx, sy)
+    val cy = h * 0.47f
+    val r = w * 0.485f
+    val bottom = cy + r
+    val cr = w * 0.035f
+    moveTo(cx - r, cy)
     arcTo(
         rect = androidx.compose.ui.geometry.Rect(cx - r, cy - r, cx + r, cy + r),
-        startAngleDegrees = 40f,
-        sweepAngleDegrees = -260f,
+        startAngleDegrees = 180f,
+        sweepAngleDegrees = 180f,
         forceMoveTo = false
     )
-    // 下部: 左の弦 → 中央の小さな丸み → 右の弦
-    lineTo(w * 0.42f, h * 0.94f)
-    quadraticBezierTo(w * 0.50f, h * 1.0f, w * 0.58f, h * 0.94f)
-    lineTo(sx, sy)
+    lineTo(cx + r, bottom - cr)
+    quadraticBezierTo(cx + r, bottom, cx + r - cr, bottom)
+    lineTo(cx - r + cr, bottom)
+    quadraticBezierTo(cx - r, bottom, cx - r, bottom - cr)
     close()
 }
 
@@ -2313,16 +2309,8 @@ private fun UmdCase(boxSizeDp: Float, accentColor: Color, subColor: Color = acce
                 .border(1.dp, Color(0xFFB4BAC1).copy(alpha = 0.7f), UmdShellShape),
             contentAlignment = Alignment.Center
         ) {
-            // 上部の小窓ノッチ
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = (caseH * 0.03f).dp)
-                    .size((caseW * 0.15f).dp, (caseH * 0.04f).dp)
-                    .background(Color(0xFF6E757D).copy(alpha = 0.35f), RoundedCornerShape(50))
-            )
             // 円形の窓: 銀のリング + 回るディスク + 固定の中央ハブ
-            val discSize = caseW * 0.90f
+            val discSize = caseW * 0.93f
             Box(
                 modifier = Modifier
                     .size((discSize * 1.03f).dp)
