@@ -3929,15 +3929,45 @@ fun LyricsBrowseOverlay(
                     // 再生中の行には進行バーを付ける（文字同期の行も、カラオケ色付けと併せて出す）
                     val lineStartP = lines[idx].timeMs
                     val lineEndP = lines.getOrNull(idx + 1)?.timeMs ?: (lineStartP + 10000L)
-                    val progTarget = ((positionMs + lyricOffsetMs - lineStartP).toFloat() / (lineEndP - lineStartP).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
-                    // 位置情報は約0.3秒ごとの更新なので、そのまま描くとカクつく。線形アニメーションでつないで滑らかにする
-                    val progP by animateFloatAsState(targetValue = progTarget, animationSpec = tween(durationMillis = 340, easing = LinearEasing), label = "browseProgress")
+                    // 位置情報は約0.3秒ごとの更新で、その値に追従させると行替わりでカクつく。
+                    // 行の終わりまで一定速度で進め、実位置とのズレが大きいときだけ合わせ直す
+                    val posStateP = rememberUpdatedState(positionMs + lyricOffsetMs)
+                    val barAnim = remember { Animatable(0f) }
+                    LaunchedEffect(idx) {
+                        val durP = (lineEndP - lineStartP).coerceAtLeast(1L)
+                        fun actualP(): Float = ((posStateP.value - lineStartP).toFloat() / durP.toFloat()).coerceIn(0f, 1f)
+                        barAnim.snapTo(actualP())
+                        var lastPosP = posStateP.value
+                        while (true) {
+                            if (posStateP.value == lastPosP) {
+                                // 再生位置が止まっている（ポーズ中など）ときはバーを進めない
+                                delay(200)
+                                continue
+                            }
+                            lastPosP = posStateP.value
+                            val remainingP = (lineEndP - posStateP.value).coerceAtLeast(0L)
+                            if (remainingP == 0L) {
+                                barAnim.snapTo(1f)
+                                break
+                            }
+                            val jobP = launch {
+                                runCatching { barAnim.animateTo(1f, tween(durationMillis = remainingP.toInt(), easing = LinearEasing)) }
+                            }
+                            delay(500)
+                            jobP.cancel()
+                            if (kotlin.math.abs(barAnim.value - actualP()) > 0.015f) barAnim.snapTo(actualP())
+                        }
+                    }
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(3.dp)
                             .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(2.dp))
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth(progP).height(3.dp)
+                            modifier = Modifier.fillMaxWidth().height(3.dp)
+                                .graphicsLayer {
+                                    scaleX = barAnim.value.coerceIn(0f, 1f)
+                                    transformOrigin = androidx.compose.ui.layout.TransformOrigin(0f, 0.5f)
+                                }
                                 .background(accentColor, RoundedCornerShape(2.dp))
                         )
                     }
