@@ -3007,7 +3007,8 @@ fun LyricTagSearchDialog(
     currentLines: List<LyricLine>,
     onApply: (List<LyricLine>, String) -> Unit,
     onDismiss: () -> Unit,
-    onCleared: () -> Unit = {}
+    onCleared: () -> Unit = {},
+    onReload: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -3074,6 +3075,11 @@ fun LyricTagSearchDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (searching) "検索中…" else "検索") }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { onReload(); onDismiss() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("歌詞を再読み込み") }
                 if (hasOverride) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
@@ -3670,7 +3676,9 @@ fun LyricsBrowseOverlay(
     pvEnabled: Boolean = true,
     onTogglePv: () -> Unit = {},
     homeLyricsEnabled: Boolean = true,
-    onToggleHomeLyrics: () -> Unit = {}
+    onToggleHomeLyrics: () -> Unit = {},
+    karaokeUnderlay: Boolean = true,
+    onToggleKaraokeUnderlay: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val toastCtx = LocalContext.current
@@ -3921,7 +3929,7 @@ fun LyricsBrowseOverlay(
                         letterSpacing = 1.0.sp,
                         textAlign = TextAlign.Start,
                         shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
-                        sungUnderlay = true
+                        sungUnderlay = karaokeUnderlay
                     )
                 } else {
                     Text(
@@ -4003,33 +4011,34 @@ fun LyricsBrowseOverlay(
             }
         }
     }
-    // 曲情報ヘッダー（アートワーク＋曲名＋アーティスト名）: フェードマスクの外（ルートBox直下）に置く
-    if (trackTitle.isNotBlank()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .zIndex(96f)
-                .padding(start = 20.dp, top = topPaddingDp + 42.dp)
-        ) {
+    // ヘッダー（アートワーク＋曲名／再検索／編集／閉じる）: フェードマスクの外（ルートBox直下）に置く
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .fillMaxWidth()
+            .zIndex(96f)
+            .padding(start = 20.dp, end = 76.dp, top = topPaddingDp + 42.dp)
+    ) {
+        if (trackTitle.isNotBlank()) {
             val artImg = remember(artwork) { artwork?.asImageBitmap() }
             if (artImg != null) {
                 Image(
                     bitmap = artImg,
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))
                 )
                 Spacer(Modifier.width(12.dp))
             } else {
                 Box(
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.10f)),
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) {
                     DiscGlyph("music", Color.White.copy(alpha = 0.5f))
                 }
                 Spacer(Modifier.width(12.dp))
             }
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = trackTitle,
                     color = Color.White,
@@ -4037,8 +4046,7 @@ fun LyricsBrowseOverlay(
                     fontWeight = FontWeight.Bold,
                     fontFamily = uiFontFamily ?: fontFamily,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 220.dp)
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (trackArtist.isNotBlank()) {
                     Text(
@@ -4047,14 +4055,48 @@ fun LyricsBrowseOverlay(
                         fontSize = 13.sp,
                         fontFamily = uiFontFamily ?: fontFamily,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 220.dp)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        // 再検索（タグを指定して検索）
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF263238))
+                .pressScale()
+                .clickable { onOpenSearch() },
+            contentAlignment = Alignment.Center
+        ) {
+            LucideIcon(LucideSearch, size = 21.dp, color = Color.White)
+        }
+        // 編集（歌詞を手で編集）
+        if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF263238))
+                    .pressScale()
+                    .clickable {
+                        editText = buildLrcText(lines)
+                        editError = false
+                        publishPhase = 0
+                        publishMessage = ""
+                        showLyricEditor = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                LucideIcon(LucidePencil, size = 21.dp, color = Color.White)
+            }
         }
     }
-    // 下部ボタン: 移動（フォーカス行へジャンプ）／タイミング調整／閉じる
+    // 閉じる（従来どおり右上の独立した✕）
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
@@ -4160,49 +4202,17 @@ fun LyricsBrowseOverlay(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 左: 歌詞の再取得
+            // カラオケ風（白抜き）のON/OFF。OFFで従来のグローの見た目に戻る
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF263238))
+                    .background(if (karaokeUnderlay) accentColor else Color(0xFF263238))
                     .pressScale()
-                    .clickable { onRefresh() },
+                    .clickable { onToggleKaraokeUnderlay() },
                 contentAlignment = Alignment.Center
             ) {
-                LucideIcon(LucideRefreshCcw, size = 24.dp, color = Color.White)
-            }
-            // タグを指定して検索（間違った歌詞を掴んだとき用）
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF263238))
-                    .pressScale()
-                    .clickable { onOpenSearch() },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideSearch, size = 24.dp, color = Color.White)
-            }
-            // 歌詞を手で編集（誤字修正など。キャッシュに保存される）
-            if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF263238))
-                        .pressScale()
-                        .clickable {
-                            editText = buildLrcText(lines)
-                            editError = false
-                            publishPhase = 0
-                            publishMessage = ""
-                            showLyricEditor = true
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    LucideIcon(LucidePencil, size = 24.dp, color = Color.White)
-                }
+                LucideIcon(LucideMic, size = 24.dp, color = Color.White)
             }
             // 右: タイミング調整（オフセット）
             Box(
@@ -4298,6 +4308,7 @@ fun LyricsFullscreenOverlay(
     accentColor: Color,
     subColor: Color = accentColor,
     thirdColor: Color = accentColor,
+    karaokeUnderlay: Boolean = true,
     artwork: Bitmap?,
     artworkBackground: Color?,
     liquidEnabled: Boolean,
@@ -4610,7 +4621,7 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 3.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
-                                    sungUnderlay = true,
+                                    sungUnderlay = karaokeUnderlay,
                                     modifier = Modifier.padding(start = 28.dp)
                                 )
                             } else {
@@ -4649,7 +4660,7 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 2.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
-                                    sungUnderlay = true
+                                    sungUnderlay = karaokeUnderlay
                                 )
                             } else {
                                 Text(

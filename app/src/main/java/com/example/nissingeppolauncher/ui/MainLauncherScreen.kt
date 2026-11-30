@@ -398,6 +398,7 @@ fun MainLauncherScreen() {
     var showLyricSearch by remember { mutableStateOf(false) }
     // 歌詞の対訳（洋楽向け）: 歌詞ブラウズ内のボタンでON/OFFする
     var translationEnabled by remember { mutableStateOf(false) }
+    var karaokeUnderlay by remember { mutableStateOf(repo.prefManager.isKaraokeUnderlayEnabled()) }
     LaunchedEffect(Unit) {
         translationEnabled = repo.prefManager.isLyricTranslationEnabled()
     }
@@ -3169,6 +3170,12 @@ fun MainLauncherScreen() {
                     music.lyricsSource = ""
                     music.refreshLyrics()
                 },
+                onReload = {
+                    LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+                    music.lyricLines = emptyList()
+                    music.currentLineText = ""
+                    music.refreshLyrics()
+                },
                 onDismiss = { showLyricSearch = false }
             )
         }
@@ -3320,6 +3327,11 @@ fun MainLauncherScreen() {
                         com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
                     }
                 },
+                karaokeUnderlay = karaokeUnderlay,
+                onToggleKaraokeUnderlay = {
+                    karaokeUnderlay = !karaokeUnderlay
+                    repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
+                },
                 onClose = { isLyricsBrowsing = false }
             )
         }
@@ -3339,6 +3351,7 @@ fun MainLauncherScreen() {
                 accentColor = effectiveAccent,
                 subColor = effectiveSub,
                 thirdColor = effectiveThird,
+                karaokeUnderlay = karaokeUnderlay,
                 artwork = music.art,
                 artworkBackground = artworkBackground,
                 liquidEnabled = liquidBackground,
