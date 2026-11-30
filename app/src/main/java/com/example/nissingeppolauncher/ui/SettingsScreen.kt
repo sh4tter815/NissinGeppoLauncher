@@ -2167,6 +2167,16 @@ key("disc-choices-${currentItem.id}") {
                         val rackCounts = VinylRuntimeStats.rackCacheCounts()
                         Text("プロセスメモリ: PSS ${pssMb} MB / ヒープ ${heapUsedMb} / ${heapMaxMb} MB", color = Color.LightGray, fontSize = 13.sp)
                         Spacer(modifier = Modifier.height(4.dp))
+                        val memStats = try {
+                            val mi = android.os.Debug.MemoryInfo()
+                            android.os.Debug.getMemoryInfo(mi)
+                            mi.memoryStats
+                        } catch (e: Exception) { emptyMap<String, String>() }
+                        fun statMb(key: String): Long = (memStats[key]?.toLongOrNull() ?: 0L) / 1024
+                        Text("内訳: グラフィックス ${statMb("summary.graphics")} MB / ネイティブ ${statMb("summary.native-heap")} MB / Java ${statMb("summary.java-heap")} MB", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("内訳2: コード ${statMb("summary.code")} MB / スタック ${statMb("summary.stack")} MB / システム ${statMb("summary.system")} MB", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text("起動してから: ${if (procUpMin >= 0) "${procUpMin / 60}時間${procUpMin % 60}分" else "不明"}", color = Color.LightGray, fontSize = 13.sp)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("アイコン ${AppRepository.iconCacheEntryCount()}件 / ラック色 ${rackCounts.first}件 / 線画 ${rackCounts.second}件 / キュー画像 ${VinylRuntimeStats.queueArtCount}件", color = Color.LightGray, fontSize = 13.sp)
