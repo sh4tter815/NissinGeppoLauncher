@@ -4255,18 +4255,6 @@ fun LyricsBrowseOverlay(
             ) {
                 LucideIcon(LucideSparkles, size = 24.dp, color = Color.White)
             }
-            // PV表示ON/OFF
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (pvEnabled) accentColor else Color(0xFF263238))
-                    .pressScale()
-                    .clickable { onTogglePv() },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideClapperboard, size = 24.dp, color = Color.White)
-            }
             // ホーム画面の歌詞ON/OFF
             Box(
                 modifier = Modifier
