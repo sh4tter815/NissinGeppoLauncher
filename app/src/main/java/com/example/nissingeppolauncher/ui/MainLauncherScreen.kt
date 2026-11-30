@@ -3258,56 +3258,24 @@ fun MainLauncherScreen() {
 
         // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
         if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
-            LyricsBrowseOverlay(
-                artwork = music.art,
-                trackTitle = music.trackTitle,
-                trackArtist = music.trackArtist,
-                lines = music.lyricLines,
+            LyricsBrowseOverlayHost(
+                music = music,
+                repo = repo,
+                context = context,
+                scope = coroutineScope,
                 startIndex = lyricsBrowseStartIndex,
-                positionMs = music.positionMs,
-                lyricOffsetMs = music.lyricOffsetMs,
-                onOffsetChange = { newOffset ->
-                    music.lyricOffsetMs = newOffset
-                    repo.prefManager.setLyricOffsetMs(music.trackTitle, music.trackArtist, newOffset)
-                },
-                fontFamily = lyricsFontFamily,
-                enFontFamily = lyricsEnFontArg,
-                uiFontFamily = currentFontFamily,
+                lyricsFontFamily = lyricsFontFamily,
+                lyricsEnFontArg = lyricsEnFontArg,
+                currentFontFamily = currentFontFamily,
                 lyricWeight = lyricWeight,
                 accentColor = accentColor,
                 subColor = subColor,
                 thirdColor = thirdColor,
-                accentGlow = true,
                 topPaddingDp = topPaddingDp,
-                source = music.lyricsSource,
                 translationEnabled = translationEnabled,
-                translations = music.translationsHead,
                 onToggleTranslation = {
                     translationEnabled = !translationEnabled
                     repo.prefManager.setLyricTranslationEnabled(translationEnabled)
-                },
-                reverseScroll = repo.prefManager.isReverseScroll(),
-                onSeek = { pos -> music.seekTo(pos) },
-                onRefresh = {
-                    LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
-                    music.lyricLines = emptyList()
-                    music.currentLineText = ""
-                    music.refreshLyrics()
-                    isLyricsBrowsing = false
-                },
-                onOpenSearch = { showLyricSearch = true },
-                onSaveEditedLyrics = { editedText ->
-                    LyricsManager.saveEditedLyrics(context, music.trackTitle, music.trackArtist, music.trackAlbum, editedText)
-                    music.refreshLyrics()
-                },
-                onPublishLyrics = { lrcText, report ->
-                    coroutineScope.launch {
-                        val err = LyricsManager.publishToLrclib(
-                            music.trackTitle, music.trackArtist, music.trackAlbum,
-                            (music.durationMs / 1000).toInt(), lrcText
-                        )
-                        report(if (err == null) "OK" else err)
-                    }
                 },
                 dopagaki = dopagakiMode,
                 onToggleDopagaki = {
@@ -3332,7 +3300,8 @@ fun MainLauncherScreen() {
                     karaokeUnderlay = !karaokeUnderlay
                     repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
                 },
-                onClose = { isLyricsBrowsing = false }
+                onOpenSearch = { showLyricSearch = true },
+                onCloseBrowse = { isLyricsBrowsing = false }
             )
         }
 
@@ -3807,5 +3776,94 @@ private fun AppOptionDialogHost(
             repo.prefManager.saveFolder(newId, name, listOf(targetApp.packageName))
             onRefresh()
         }
+    )
+}
+
+/** 歌詞ブラウズ呼び出しの受け口（Main本体のメソッドサイズ上限対策で分離） */
+@Composable
+private fun LyricsBrowseOverlayHost(
+    music: MusicController,
+    repo: AppRepository,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    startIndex: Int,
+    lyricsFontFamily: FontFamily?,
+    lyricsEnFontArg: FontFamily?,
+    currentFontFamily: FontFamily?,
+    lyricWeight: FontWeight,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    topPaddingDp: Dp,
+    translationEnabled: Boolean,
+    onToggleTranslation: () -> Unit,
+    dopagaki: Boolean,
+    onToggleDopagaki: () -> Unit,
+    pvEnabled: Boolean,
+    onTogglePv: () -> Unit,
+    homeLyricsEnabled: Boolean,
+    onToggleHomeLyrics: () -> Unit,
+    karaokeUnderlay: Boolean,
+    onToggleKaraokeUnderlay: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onCloseBrowse: () -> Unit
+) {
+    LyricsBrowseOverlay(
+        artwork = music.art,
+        trackTitle = music.trackTitle,
+        trackArtist = music.trackArtist,
+        lines = music.lyricLines,
+        startIndex = startIndex,
+        positionMs = music.positionMs,
+        lyricOffsetMs = music.lyricOffsetMs,
+        onOffsetChange = { newOffset ->
+            music.lyricOffsetMs = newOffset
+            repo.prefManager.setLyricOffsetMs(music.trackTitle, music.trackArtist, newOffset)
+        },
+        fontFamily = lyricsFontFamily,
+        enFontFamily = lyricsEnFontArg,
+        uiFontFamily = currentFontFamily,
+        lyricWeight = lyricWeight,
+        accentColor = accentColor,
+        subColor = subColor,
+        thirdColor = thirdColor,
+        accentGlow = true,
+        topPaddingDp = topPaddingDp,
+        source = music.lyricsSource,
+        translationEnabled = translationEnabled,
+        translations = music.translationsHead,
+        onToggleTranslation = onToggleTranslation,
+        reverseScroll = repo.prefManager.isReverseScroll(),
+        onSeek = { pos -> music.seekTo(pos) },
+        onRefresh = {
+            LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+            music.lyricLines = emptyList()
+            music.currentLineText = ""
+            music.refreshLyrics()
+            onCloseBrowse()
+        },
+        onOpenSearch = onOpenSearch,
+        onSaveEditedLyrics = { editedText ->
+            LyricsManager.saveEditedLyrics(context, music.trackTitle, music.trackArtist, music.trackAlbum, editedText)
+            music.refreshLyrics()
+        },
+        onPublishLyrics = { lrcText, report ->
+            scope.launch {
+                val err = LyricsManager.publishToLrclib(
+                    music.trackTitle, music.trackArtist, music.trackAlbum,
+                    (music.durationMs / 1000).toInt(), lrcText
+                )
+                report(if (err == null) "OK" else err)
+            }
+        },
+        dopagaki = dopagaki,
+        onToggleDopagaki = onToggleDopagaki,
+        pvEnabled = pvEnabled,
+        onTogglePv = onTogglePv,
+        homeLyricsEnabled = homeLyricsEnabled,
+        onToggleHomeLyrics = onToggleHomeLyrics,
+        karaokeUnderlay = karaokeUnderlay,
+        onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
+        onClose = onCloseBrowse
     )
 }
