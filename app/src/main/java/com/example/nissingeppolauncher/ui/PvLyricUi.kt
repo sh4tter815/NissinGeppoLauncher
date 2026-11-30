@@ -732,16 +732,18 @@ fun KaraokeLyricText(
         if (line.text[idx] !in ' '..'~') false
         else (idx > 0 && line.text[idx - 1] in ' '..'~') || (idx < line.text.length - 1 && line.text[idx + 1] in ' '..'~')
     }
-    // 位置情報は約0.3秒ごとの更新なので、そのまま使うとワイプが段々に進む。
-    // 次の更新が来る頃の位置まで一定速度で進めて、バーのように滑らかに塗る
-    val smoothPos = remember(line) { Animatable(positionMs.toFloat()) }
+    // 位置情報は約0.3秒ごとの更新なので、届いた位置をアンカーにして経過時間で毎フレーム外挿する。
+    // 追いかけ方式だと「進む→止まる」の波が出るため、アンカー＋外挿で一定速度に保つ
+    var anchorPos by remember(line) { mutableStateOf(positionMs) }
+    var anchorWall by remember(line) { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(positionMs, line) {
-        val targetP = positionMs.toFloat()
-        val diffP = targetP - smoothPos.value
-        when {
-            diffP < -200f || diffP > 1200f -> smoothPos.snapTo(targetP)
-            diffP > 0f -> runCatching { smoothPos.animateTo(targetP + 330f, tween(durationMillis = 330, easing = LinearEasing)) }
-            else -> Unit
+        anchorPos = positionMs
+        anchorWall = System.currentTimeMillis()
+    }
+    var frameMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(line) {
+        while (true) {
+            withFrameMillis { frameMs = System.currentTimeMillis() }
         }
     }
     // 歌唱済みテキスト（英字フォントだけ span で切り替え、色は Text 側で一括指定）
@@ -772,7 +774,7 @@ fun KaraokeLyricText(
                 val lr = layoutResult ?: return@drawWithContent
                 // 歌唱境界（文字単位の小数）: 文字タイミングから補間する
                 var boundary = 0f
-                val drawPos = smoothPos.value.toLong()
+                val drawPos = anchorPos + (frameMs - anchorWall).coerceIn(0L, 350L)
                 for (i in timings.indices) {
                     val st = timings[i].first
                     val en = timings[i].second
@@ -3952,33 +3954,17 @@ fun LyricsBrowseOverlay(
                     // 再生中の行には進行バーを付ける（文字同期の行も、カラオケ色付けと併せて出す）
                     val lineStartP = lines[idx].timeMs
                     val lineEndP = lines.getOrNull(idx + 1)?.timeMs ?: (lineStartP + 10000L)
-                    // 位置情報は約0.3秒ごとの更新で、その値に追従させると行替わりでカクつく。
-                    // 行の終わりまで一定速度で進め、実位置とのズレが大きいときだけ合わせ直す
-                    val posStateP = rememberUpdatedState(positionMs + lyricOffsetMs)
-                    val barAnim = remember { Animatable(0f) }
+                    // ワイプと同じく、届いた位置をアンカーに経過時間で外挿して毎フレーム進める
+                    var barAnchorPos by remember(idx) { mutableStateOf(positionMs + lyricOffsetMs) }
+                    var barAnchorWall by remember(idx) { mutableStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(positionMs, lyricOffsetMs) {
+                        barAnchorPos = positionMs + lyricOffsetMs
+                        barAnchorWall = System.currentTimeMillis()
+                    }
+                    var barFrameMs by remember { mutableStateOf(System.currentTimeMillis()) }
                     LaunchedEffect(idx) {
-                        val durP = (lineEndP - lineStartP).coerceAtLeast(1L)
-                        fun actualP(): Float = ((posStateP.value - lineStartP).toFloat() / durP.toFloat()).coerceIn(0f, 1f)
-                        barAnim.snapTo(actualP())
-                        var lastPosP = posStateP.value
                         while (true) {
-                            if (posStateP.value == lastPosP) {
-                                // 再生位置が止まっている（ポーズ中など）ときはバーを進めない
-                                delay(200)
-                                continue
-                            }
-                            lastPosP = posStateP.value
-                            val remainingP = (lineEndP - posStateP.value).coerceAtLeast(0L)
-                            if (remainingP == 0L) {
-                                barAnim.snapTo(1f)
-                                break
-                            }
-                            val jobP = launch {
-                                runCatching { barAnim.animateTo(1f, tween(durationMillis = remainingP.toInt(), easing = LinearEasing)) }
-                            }
-                            delay(500)
-                            jobP.cancel()
-                            if (kotlin.math.abs(barAnim.value - actualP()) > 0.015f) barAnim.snapTo(actualP())
+                            withFrameMillis { barFrameMs = System.currentTimeMillis() }
                         }
                     }
                     Box(
@@ -3988,7 +3974,10 @@ fun LyricsBrowseOverlay(
                         Box(
                             modifier = Modifier.fillMaxWidth().height(3.dp)
                                 .graphicsLayer {
-                                    scaleX = barAnim.value.coerceIn(0f, 1f)
+                                    scaleX = run {
+                                        val estP = barAnchorPos + (barFrameMs - barAnchorWall).coerceIn(0L, 350L)
+                                        ((estP - lineStartP).toFloat() / (lineEndP - lineStartP).coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                                    }
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                                 }
                                 .background(accentColor, RoundedCornerShape(2.dp))
