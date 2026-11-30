@@ -3256,6 +3256,17 @@ fun MainLauncherScreen() {
 
         }
 
+        // 歌詞の無い曲へ移った等でブラウズ中に行が空になったら、少し待ってからブラウズを自動で閉じる
+        // （閉じないと背面のぼかしだけが残り、閉じる手段が無くなってしまうため）
+        LaunchedEffect(isLyricsBrowsing, music.lyricLines, music.lyricsLoading) {
+            if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
+                delay(600)
+                if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
+                    isLyricsBrowsing = false
+                }
+            }
+        }
+
         // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
         if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
             LyricsBrowseOverlayHost(
