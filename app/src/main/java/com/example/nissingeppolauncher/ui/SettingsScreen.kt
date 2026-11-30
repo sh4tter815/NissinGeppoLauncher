@@ -2179,6 +2179,17 @@ key("disc-choices-${currentItem.id}") {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("起動してから: ${if (procUpMin >= 0) "${procUpMin / 60}時間${procUpMin % 60}分" else "不明"}", color = Color.LightGray, fontSize = 13.sp)
                         Spacer(modifier = Modifier.height(4.dp))
+                        val cpuSec = try {
+                            val rawStat = java.io.File("/proc/self/stat").readText()
+                            val f = rawStat.substring(rawStat.lastIndexOf(')') + 2).split(' ')
+                            (f[11].toLong() + f[12].toLong()) / 100L
+                        } catch (e: Exception) { -1L }
+                        val upSec = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) / 1000L
+                        } else -1L
+                        val cpuPct = if (cpuSec >= 0 && upSec > 0) cpuSec * 100 / upSec else -1L
+                        Text("CPU累計: ${if (cpuSec >= 0) "${cpuSec}秒（起動から平均 ${cpuPct}%）" else "不明"}", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text("アイコン ${AppRepository.iconCacheEntryCount()}件 / ラック色 ${rackCounts.first}件 / 線画 ${rackCounts.second}件 / キュー画像 ${VinylRuntimeStats.queueArtCount}件", color = Color.LightGray, fontSize = 13.sp)
                     }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
