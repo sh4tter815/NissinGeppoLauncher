@@ -3078,6 +3078,7 @@ fun LyricTagSearchDialog(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { onReload(); onDismiss() },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("歌詞を再読み込み") }
                 if (hasOverride) {
@@ -3091,6 +3092,7 @@ fun LyricTagSearchDialog(
                             onCleared()
                             onDismiss()
                         },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("歌詞を外す（歌詞なしにする）") }
                 }
@@ -4199,13 +4201,13 @@ fun LyricsBrowseOverlay(
             Spacer(modifier = Modifier.height(10.dp))
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // カラオケ風（白抜き）のON/OFF。OFFで従来のグローの見た目に戻る
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (karaokeUnderlay) accentColor else Color(0xFF263238))
                     .pressScale()
@@ -4217,7 +4219,7 @@ fun LyricsBrowseOverlay(
             // 右: タイミング調整（オフセット）
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (showOffsetPanel || lyricOffsetMs != 0L) accentColor else Color(0xFF263238))
                     .pressScale()
@@ -4229,7 +4231,7 @@ fun LyricsBrowseOverlay(
             // 翻訳ON/OFF（洋楽の対訳をPVの下に出す）
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (translationEnabled) accentColor else Color(0xFF263238))
                     .pressScale()
@@ -4241,7 +4243,7 @@ fun LyricsBrowseOverlay(
             // ドパガキモードON/OFF
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (dopagaki) Color(0xFFFFB300) else Color(0xFF263238))
                     .pressScale()
@@ -4256,7 +4258,7 @@ fun LyricsBrowseOverlay(
             // PV表示ON/OFF
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (pvEnabled) accentColor else Color(0xFF263238))
                     .pressScale()
@@ -4268,7 +4270,7 @@ fun LyricsBrowseOverlay(
             // ホーム画面の歌詞ON/OFF
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(if (homeLyricsEnabled) accentColor else Color(0xFF263238))
                     .pressScale()
