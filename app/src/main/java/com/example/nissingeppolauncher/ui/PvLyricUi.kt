@@ -732,6 +732,18 @@ fun KaraokeLyricText(
         if (line.text[idx] !in ' '..'~') false
         else (idx > 0 && line.text[idx - 1] in ' '..'~') || (idx < line.text.length - 1 && line.text[idx + 1] in ' '..'~')
     }
+    // 位置情報は約0.3秒ごとの更新なので、そのまま使うとワイプが段々に進む。
+    // 次の更新が来る頃の位置まで一定速度で進めて、バーのように滑らかに塗る
+    val smoothPos = remember(line) { Animatable(positionMs.toFloat()) }
+    LaunchedEffect(positionMs, line) {
+        val targetP = positionMs.toFloat()
+        val diffP = targetP - smoothPos.value
+        when {
+            diffP < -200f || diffP > 1200f -> smoothPos.snapTo(targetP)
+            diffP > 0f -> runCatching { smoothPos.animateTo(targetP + 330f, tween(durationMillis = 330, easing = LinearEasing)) }
+            else -> Unit
+        }
+    }
     // 歌唱済みテキスト（英字フォントだけ span で切り替え、色は Text 側で一括指定）
     val sungAnnotated = buildAnnotatedString {
         var ci = 0
@@ -760,13 +772,14 @@ fun KaraokeLyricText(
                 val lr = layoutResult ?: return@drawWithContent
                 // 歌唱境界（文字単位の小数）: 文字タイミングから補間する
                 var boundary = 0f
+                val drawPos = smoothPos.value.toLong()
                 for (i in timings.indices) {
                     val st = timings[i].first
                     val en = timings[i].second
-                    if (positionMs >= en) {
+                    if (drawPos >= en) {
                         boundary = (i + 1).toFloat()
-                    } else if (positionMs > st) {
-                        boundary = i + (positionMs - st).toFloat() / (en - st).coerceAtLeast(1L).toFloat()
+                    } else if (drawPos > st) {
+                        boundary = i + (drawPos - st).toFloat() / (en - st).coerceAtLeast(1L).toFloat()
                         break
                     } else {
                         break
@@ -3966,7 +3979,7 @@ fun LyricsBrowseOverlay(
                             modifier = Modifier.fillMaxWidth().height(3.dp)
                                 .graphicsLayer {
                                     scaleX = barAnim.value.coerceIn(0f, 1f)
-                                    transformOrigin = androidx.compose.ui.layout.TransformOrigin(0f, 0.5f)
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                                 }
                                 .background(accentColor, RoundedCornerShape(2.dp))
                         )
