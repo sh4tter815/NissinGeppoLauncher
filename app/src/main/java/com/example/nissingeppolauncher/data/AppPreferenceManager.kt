@@ -418,6 +418,10 @@ class AppPreferenceManager(private val context: Context) {
 
     fun isPvEnabled(): Boolean = prefs.getBoolean("pv_enabled", true)
     fun setPvEnabled(v: Boolean) = prefs.edit().putBoolean("pv_enabled", v).apply()
+
+    // カラオケ風（歌唱部分に白文字の下敷きを敷く）かどうか
+    fun isKaraokeUnderlayEnabled(): Boolean = prefs.getBoolean("karaoke_underlay", true)
+    fun setKaraokeUnderlayEnabled(v: Boolean) = prefs.edit().putBoolean("karaoke_underlay", v).apply()
     // PV: 文字サイズ倍率 / 縦位置オフセット(dp) / 文字色 / ルビ / 間奏アート
     fun getPvFontScale(): Float = prefs.getFloat("pv_font_scale", 1.0f)
     fun setPvFontScale(v: Float) = prefs.edit().putFloat("pv_font_scale", v).apply()
