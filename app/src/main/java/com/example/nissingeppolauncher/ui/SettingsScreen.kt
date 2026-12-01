@@ -61,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nissingeppolauncher.data.AppRepository
-import com.example.nissingeppolauncher.service.LyricsOverlayService
 import com.example.nissingeppolauncher.ui.components.DiscEntry
 import com.example.nissingeppolauncher.ui.components.pressScale
 import com.example.nissingeppolauncher.data.IconPackManager
@@ -745,7 +744,6 @@ fun SettingsScreen(
     var pvTopOffset by remember { mutableFloatStateOf(repo.prefManager.getPvTopOffsetDp()) }
     var liquidSpeed by remember { mutableFloatStateOf(repo.prefManager.getLiquidSpeed()) }
     var liquidAlpha by remember { mutableFloatStateOf(repo.prefManager.getLiquidAlpha()) }
-    var statusBarWidth by remember { mutableFloatStateOf(repo.prefManager.getStatusBarWidthFactor()) }
     var pageTransitionSpeed by remember { mutableFloatStateOf(repo.prefManager.getPageTransitionSpeed()) }
     var wallpaperBlur by remember { mutableFloatStateOf(repo.prefManager.getWallpaperBlurDp()) }
     var pageWallpapers by remember { mutableStateOf((0..3).map { repo.prefManager.getPageWallpaperPath(it) }) }
@@ -832,7 +830,6 @@ fun SettingsScreen(
     var pvPartsEntry by remember { mutableStateOf(repo.prefManager.isPvPartsEntryEnabled()) }
     var dopagakiMode by remember { mutableStateOf(repo.prefManager.isDopagakiEnabled()) }
     var dopaBlackFont by remember { mutableStateOf(repo.prefManager.isDopaBlackFontEnabled()) }
-    var statusBarMode by remember { mutableStateOf(repo.prefManager.getStatusBarMode()) }
         var pageSwitchStyle by remember { mutableStateOf(repo.prefManager.getPageSwitchStyle()) }
     var isUpdatingApps by remember { mutableStateOf(false) }
     val settingsScope = rememberCoroutineScope()
@@ -1280,7 +1277,6 @@ fun SettingsScreen(
         "pvTopOffset" to Pair({ pvTopOffset }, { v: Float -> pvTopOffset = v; repo.prefManager.setPvTopOffsetDp(v); onChanged() }),
         "liquidSpeed" to Pair({ liquidSpeed }, { v: Float -> liquidSpeed = v; repo.prefManager.setLiquidSpeed(v); onChanged() }),
         "liquidAlpha" to Pair({ liquidAlpha }, { v: Float -> liquidAlpha = v; repo.prefManager.setLiquidAlpha(v); onChanged() }),
-        "statusBarWidth" to Pair({ statusBarWidth }, { v: Float -> statusBarWidth = v; repo.prefManager.setStatusBarWidthFactor(v); if (statusBarMode != "off" && Settings.canDrawOverlays(context)) { LyricsOverlayService.stop(context); LyricsOverlayService.start(context) }; onChanged() }),
         "pageTransitionSpeed" to Pair({ pageTransitionSpeed }, { v: Float -> pageTransitionSpeed = v; repo.prefManager.setPageTransitionSpeed(v); onChanged() }),
         "wallpaperBlur" to Pair({ wallpaperBlur }, { v: Float -> wallpaperBlur = v; repo.prefManager.setWallpaperBlurDp(v); onChanged() }),
         "lyricsCacheLimit" to Pair({ lyricsCacheLimitMb }, { v: Float -> lyricsCacheLimitMb = v; repo.prefManager.setLyricsCacheLimitMb(v); onChanged() })
@@ -1610,44 +1606,6 @@ fun SettingsScreen(
                 }
             )
         },
-        "statusBar" to { def: SettingItemDef ->
-            SettingItem(
-                def.id, def.label, def.desc, def.glyph,
-                valueText = when (statusBarMode) { "pv" -> "PVミニ"; "line" -> "1行"; else -> "オフ" },
-                choices = listOf(
-                    SettingChoice("off", "オフ", statusBarMode == "off") {
-                        statusBarMode = "off"
-                        repo.prefManager.setStatusBarMode("off")
-                        LyricsOverlayService.stop(context)
-                        onChanged()
-                    },
-                    SettingChoice("line", "1行", statusBarMode == "line") {
-                        statusBarMode = "line"
-                        repo.prefManager.setStatusBarMode("line")
-                        if (Settings.canDrawOverlays(context)) {
-                            LyricsOverlayService.stop(context)
-                            LyricsOverlayService.start(context)
-                        } else {
-                            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
-                            try { context.startActivity(intent) } catch (e: Exception) { }
-                        }
-                        onChanged()
-                    },
-                    SettingChoice("pv", "PVミニ", statusBarMode == "pv") {
-                        statusBarMode = "pv"
-                        repo.prefManager.setStatusBarMode("pv")
-                        if (Settings.canDrawOverlays(context)) {
-                            LyricsOverlayService.stop(context)
-                            LyricsOverlayService.start(context)
-                        } else {
-                            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
-                            try { context.startActivity(intent) } catch (e: Exception) { }
-                        }
-                        onChanged()
-                    }
-                )
-            )
-        }
     )
 
     fun buildItem(def: SettingItemDef): SettingItem? {
