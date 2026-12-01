@@ -42,6 +42,7 @@ data class SettingNodeDef(
     val glyph: String? = null,
     val cat: Boolean = false,
     val itemId: String? = null,
+    val desc: String = "",
     val children: List<SettingNodeDef> = emptyList()
 )
 
@@ -176,6 +177,7 @@ object SettingsTreeData {
                     label = o.getString("label"),
                     glyph = if (o.has("glyph")) o.getString("glyph") else null,
                     cat = o.optBoolean("cat", false),
+                    desc = o.optString("desc", ""),
                     children = children
                 )
             }
