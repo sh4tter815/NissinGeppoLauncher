@@ -3194,6 +3194,7 @@ fun MainLauncherScreen() {
         // タグ指定で歌詞を検索するダイアログ
         if (showLyricSearch) {
             LyricTagSearchDialog(
+                accentColor = accentColor,
                 currentTitle = music.trackTitle,
                 currentArtist = music.trackArtist,
                 currentAlbum = music.trackAlbum,
@@ -3220,6 +3221,7 @@ fun MainLauncherScreen() {
         // アップデート通知ダイアログ
         if (showUpdateDialog && updateInfo != null) {
             UpdateDialog(
+                accentColor = accentColor,
                 info = updateInfo!!,
                 onDismiss = {
                     showUpdateDialog = false
