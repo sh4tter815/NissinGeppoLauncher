@@ -1395,7 +1395,7 @@ fun MainLauncherScreen() {
 
 
                     // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-                    if (lyricsEnabled && lyricsDisplayMode == "line" && (music.currentLineText.isNotBlank() || layoutEditMode)) {
+                    if (lyricsEnabled && lyricsDisplayMode == "line" && !isLyricsBrowsing && (music.currentLineText.isNotBlank() || layoutEditMode)) {
                         LayoutClockPart(
                             offsetX = lyricsLineOffsetX,
                             offsetY = lyricsLineOffsetY,

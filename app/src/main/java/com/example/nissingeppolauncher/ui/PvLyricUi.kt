@@ -767,7 +767,13 @@ fun KaraokeLyricText(
     var frameMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(line) {
         while (true) {
-            withFrameMillis { frameMs = System.currentTimeMillis() }
+            withFrameMillis {
+                // 外挿した再生位置が前フレームから変わっていない間は状態を書かない（無駄な再描画を止める）
+                val now = System.currentTimeMillis()
+                val prevDraw = anchorPos + (frameMs - anchorWall).coerceIn(0L, 350L)
+                val nextDraw = anchorPos + (now - anchorWall).coerceIn(0L, 350L)
+                if (nextDraw != prevDraw) frameMs = now
+            }
         }
     }
     // 歌唱済みテキスト（英字フォントだけ span で切り替え、色は Text 側で一括指定）
@@ -3995,7 +4001,13 @@ fun LyricsBrowseOverlay(
                     var barFrameMs by remember { mutableStateOf(System.currentTimeMillis()) }
                     LaunchedEffect(idx) {
                         while (true) {
-                            withFrameMillis { barFrameMs = System.currentTimeMillis() }
+                            withFrameMillis {
+                                // 外挿した再生位置が変わっていない間は状態を書かない（無駄な再描画を止める）
+                                val now = System.currentTimeMillis()
+                                val prevEst = barAnchorPos + (barFrameMs - barAnchorWall).coerceIn(0L, 350L)
+                                val nextEst = barAnchorPos + (now - barAnchorWall).coerceIn(0L, 350L)
+                                if (nextEst != prevEst) barFrameMs = now
+                            }
                         }
                     }
                     Box(
