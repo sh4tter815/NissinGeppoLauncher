@@ -3562,9 +3562,6 @@ fun MainLauncherScreen() {
  * アクセントは「画素数 × 平均彩度」が最大の色相グループの平均色、
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
-/** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
-@Composable
-
 // アプリの並び順用: 使用統計（よく使う順=総使用時間、最近順=最終使用時刻）。
 // 使用状況へのアクセス許可が無い場合は空が返り、名前順のままになる
 private fun loadUsageStats(context: android.content.Context, mode: String): Map<String, Long> {
