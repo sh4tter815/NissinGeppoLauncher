@@ -426,8 +426,6 @@ class AppPreferenceManager(private val context: Context) {
     // カラオケ風（歌唱部分に白文字の下敷きを敷く）かどうか
     fun isKaraokeUnderlayEnabled(): Boolean = prefs.getBoolean("karaoke_underlay", true)
     fun setKaraokeUnderlayEnabled(v: Boolean) = prefs.edit().putBoolean("karaoke_underlay", v).apply()
-    fun isLineSyncWipeEnabled(): Boolean = prefs.getBoolean("line_sync_wipe", false)
-    fun setLineSyncWipeEnabled(v: Boolean) = prefs.edit().putBoolean("line_sync_wipe", v).apply()
     fun getKaraokeUnderlayHalo(): Float = prefs.getFloat("karaoke_underlay_halo", 0.75f)
     fun setKaraokeUnderlayHalo(v: Float) = prefs.edit().putFloat("karaoke_underlay_halo", v).apply()
     // PV: 文字サイズ倍率 / 縦位置オフセット(dp) / 文字色 / ルビ / 間奏アート

@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 
 /** アップデート通知ダイアログ（ダウンロードとインストール画面の表示まで面倒を見る） */
 @Composable
-fun UpdateDialog(info: UpdateChecker.LatestRelease, onDismiss: () -> Unit, accentColor: Color = Color(0xFFE53935)) {
+fun UpdateDialog(info: UpdateChecker.LatestRelease, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var downloading by remember { mutableStateOf(false) }
@@ -42,9 +42,7 @@ fun UpdateDialog(info: UpdateChecker.LatestRelease, onDismiss: () -> Unit, accen
             Spacer(Modifier.height(16.dp))
             LinearProgressIndicator(
                 progress = progress.coerceIn(0f, 1f),
-                modifier = Modifier.fillMaxWidth(),
-                color = accentColor,
-                trackColor = Color.White.copy(alpha = 0.18f)
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -60,7 +58,6 @@ fun UpdateDialog(info: UpdateChecker.LatestRelease, onDismiss: () -> Unit, accen
         }
         BlurDialogButtonRow(
             confirmText = "更新する",
-            confirmColor = accentColor,
             onConfirm = {
                 if (!UpdateChecker.canInstall(context)) {
                     UpdateChecker.openInstallPermissionSettings(context)
