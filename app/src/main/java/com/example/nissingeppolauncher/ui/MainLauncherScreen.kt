@@ -1146,7 +1146,7 @@ fun MainLauncherScreen() {
                     isHome = (currentLauncherPage == 1),
                     currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
                     dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
-                    artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
+                    artworkBackgroundStyle = when (bgMode) { "artwork_blur" -> "blur"; "artwork" -> "raw"; else -> "solid" },
                     liquidEnabled = liquidBackground,
                     liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
                     liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,

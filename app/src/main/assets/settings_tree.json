@@ -1,5 +1,5 @@
 {
- "version": 75,
+ "version": 76,
  "items": {
   "reverse": {
    "label": "スクロール方向の反転",
@@ -120,6 +120,11 @@
     {
      "v": "artwork_blur",
      "label": "ぼかし",
+     "illo": "bg_blur"
+    },
+    {
+     "v": "artwork",
+     "label": "アートワーク",
      "illo": "bg_blur"
     }
    ]
