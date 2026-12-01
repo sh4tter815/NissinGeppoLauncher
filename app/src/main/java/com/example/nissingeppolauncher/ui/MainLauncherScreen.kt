@@ -3361,7 +3361,9 @@ fun MainLauncherScreen() {
             pvInterludeArt = pvInterludeArt,
             liquidSpeed = liquidSpeed,
             liquidAlpha = liquidAlpha,
-            onCloseFullscreen = { pvFullscreen = false }
+            onCloseFullscreen = { pvFullscreen = false },
+            coroutineScope = coroutineScope,
+            disc3d = disc3d
         )
 
         // 非表示モード中は背景を段階的に暗くする
@@ -3957,7 +3959,9 @@ private fun LyricsOverlaysSection(
     pvInterludeArt: Boolean,
     liquidSpeed: Float,
     liquidAlpha: Float,
-    onCloseFullscreen: () -> Unit
+    onCloseFullscreen: () -> Unit,
+    coroutineScope: kotlinx.coroutines.CoroutineScope,
+    disc3d: Boolean
 ) {
         if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
             LyricsBrowseOverlayHost(
