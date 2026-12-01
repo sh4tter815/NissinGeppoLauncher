@@ -120,6 +120,20 @@ import java.io.FileOutputStream
 import kotlin.math.*
 
 @OptIn(ExperimentalFoundationApi::class)
+/** 音楽アプリのオーバーレイへ「このランチャーのホーム画面が見えているか」を知らせる（PVオーバーレイの表示判定用） */
+fun sendMusicHomeSignal(context: android.content.Context, homeVisible: Boolean) {
+    try {
+        val intent = android.content.Intent()
+        intent.setClassName("com.example.nissingeppomusic", "com.example.nissingeppomusic.service.LyricsOverlayService")
+        intent.action = "com.example.nissingeppomusic.action.HOME_VISIBILITY"
+        intent.putExtra("pkg", context.packageName)
+        intent.putExtra("home_visible", homeVisible)
+        if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+    } catch (e: Exception) {
+        // 音楽アプリが無い・起動できない場合は何もしない
+    }
+}
+
 @Composable
 fun MainLauncherScreen() {
     val context = LocalContext.current
@@ -453,21 +467,38 @@ fun MainLauncherScreen() {
 
     // 権限画面から戻った直後など、画面が再表示されるタイミングでも起動を確認する
     // （初回起動チェックだけだと、許可した後にサービスが始まらないことがあった）
+    var launcherResumed by remember { mutableStateOf(false) }
     val overlayLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(overlayLifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                launcherResumed = true
                 com.example.nissingeppolauncher.service.LyricsOverlayService.launcherInForeground = true
                 if (repo.prefManager.isLyricsEnabled() && repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
                     val svc = com.example.nissingeppolauncher.service.LyricsOverlayService
                     svc.start(context)
                 }
             } else if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
+                launcherResumed = false
+                sendMusicHomeSignal(context, false)
                 com.example.nissingeppolauncher.service.LyricsOverlayService.launcherInForeground = false
             }
         }
         overlayLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { overlayLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // 音楽アプリのPVオーバーレイ向け: ホーム画面（ページ1）が見えている間だけ信号を送り続ける
+    LaunchedEffect(launcherResumed, currentLauncherPage) {
+        if (launcherResumed) {
+            sendMusicHomeSignal(context, currentLauncherPage == 1)
+            if (currentLauncherPage == 1) {
+                while (true) {
+                    delay(10000)
+                    sendMusicHomeSignal(context, true)
+                }
+            }
+        }
     }
 
     // 再生中セッションのアートワークを定期取得する（ホームの音楽ウィジェットと同じ方式）
@@ -985,7 +1016,7 @@ fun MainLauncherScreen() {
     val lyricsDiscDrop by animateFloatAsState(
         targetValue = if (discDropOnPv && currentLauncherPage == 1 && lyricsEnabled && !isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
             when (lyricsDisplayMode) {
-                "video" -> if (pvEnabled) 80f else 0f
+                "video" -> 80f
                 "multi" -> 120f
                 else -> 0f
             }
@@ -1110,6 +1141,11 @@ fun MainLauncherScreen() {
             targetValue = if (isLyricsBrowsing) 22f else 0f,
             animationSpec = tween(durationMillis = 320),
             label = "browseBlur"
+        )
+        val browseDimAlpha by animateFloatAsState(
+            targetValue = if (isLyricsBrowsing) 0.38f else 0f,
+            animationSpec = tween(durationMillis = 320),
+            label = "browseDim"
         )
         Box(
             modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -3260,7 +3296,12 @@ fun MainLauncherScreen() {
             }
         }
 
-        }
+        
+            // ブラウズ中の暗幕（ぼかした背景をさらに暗くして歌詞を読みやすくする）
+            if (browseDimAlpha > 0.01f) {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = browseDimAlpha)))
+            }
+}
 
         // 歌詞の無い曲へ移った等でブラウズ中に行が空になったら、少し待ってからブラウズを自動で閉じる
         // （閉じないと背面のぼかしだけが残り、閉じる手段が無くなってしまうため）
