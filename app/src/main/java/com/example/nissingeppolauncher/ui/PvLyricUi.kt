@@ -3692,7 +3692,6 @@ fun LyricsBrowseOverlay(
     var follow by remember { mutableStateOf(true) }
     var showOffsetPanel by remember { mutableStateOf(false) }
     var showBrowseMenu by remember { mutableStateOf(false) }
-    var showFontPanel by remember { mutableStateOf(false) }
     var showLyricEditor by remember { mutableStateOf(false) }
     var editText by remember { mutableStateOf("") }
     var editError by remember { mutableStateOf(false) }
@@ -4059,18 +4058,18 @@ fun LyricsBrowseOverlay(
         }
     }
     // 閉じる（従来どおり右上の独立した✕）
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = topPaddingDp + 48.dp, end = 22.dp)
-                .size(44.dp)
-                .zIndex(95f)
-                .pressScale()
-                .clickable { onClose() },
-            contentAlignment = Alignment.Center
-        ) {
-            LucideIcon(LucideX, size = 26.dp, color = Color.White.copy(alpha = 0.8f))
-        }
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(top = topPaddingDp + 48.dp, end = 22.dp)
+            .size(44.dp)
+            .zIndex(95f)
+            .pressScale()
+            .clickable { onClose() },
+        contentAlignment = Alignment.Center
+    ) {
+        LucideIcon(LucideX, size = 26.dp, color = Color.White.copy(alpha = 0.8f))
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -4092,102 +4091,142 @@ fun LyricsBrowseOverlay(
             Spacer(modifier = Modifier.height(10.dp))
         }
         if (showOffsetPanel) {
-            Text(
-                text = "タイミング調整: " + when {
-                    lyricOffsetMs > 0 -> "+${lyricOffsetMs / 1000.0}秒（歌詞を早める）"
-                    lyricOffsetMs < 0 -> "${lyricOffsetMs / 1000.0}秒（歌詞を遅らせる）"
-                    else -> "±0秒"
-                },
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            // リセットを中央に置き、−は左へ、＋は右へ広がる配置
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)
-                ) {
-                    listOf(-1000L to "-1.0", -500L to "-0.5", -100L to "-0.1").forEach { (delta, label) ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF263238))
-                                .pressScale()
-                                .clickable {
-                                    val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
-                                    onOffsetChange(newOffset)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Text(label, color = Color.White, fontSize = 13.sp)
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
+            // タイミング調整ポップアップ
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+                Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF263238))
-                        .pressScale()
-                        .clickable { onOffsetChange(0L) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1B2430).copy(alpha = 0.92f))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("リセット", color = Color.White, fontSize = 13.sp)
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start)
-                ) {
-                    listOf(100L to "+0.1", 500L to "+0.5", 1000L to "+1.0").forEach { (delta, label) ->
+                    Text(
+                        text = "タイミング調整: " + when {
+                            lyricOffsetMs > 0 -> "+${lyricOffsetMs / 1000.0}秒（歌詞を早める）"
+                            lyricOffsetMs < 0 -> "${lyricOffsetMs / 1000.0}秒（歌詞を遅らせる）"
+                            else -> "±0秒"
+                        },
+                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(-1000L to "-1.0", -500L to "-0.5", -100L to "-0.1").forEach { (delta, label) ->
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF37474F))
+                                    .pressScale().clickable {
+                                        val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
+                                        onOffsetChange(newOffset)
+                                    }.padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) { Text(label, color = Color.White, fontSize = 13.sp) }
+                        }
                         Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF263238))
-                                .pressScale()
-                                .clickable {
-                                    val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
-                                    onOffsetChange(newOffset)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Text(label, color = Color.White, fontSize = 13.sp)
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF37474F))
+                                .pressScale().clickable { onOffsetChange(0L) }.padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) { Text("リセット", color = Color.White, fontSize = 13.sp) }
+                        listOf(100L to "+0.1", 500L to "+0.5", 1000L to "+1.0").forEach { (delta, label) ->
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF37474F))
+                                    .pressScale().clickable {
+                                        val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
+                                        onOffsetChange(newOffset)
+                                    }.padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) { Text(label, color = Color.White, fontSize = 13.sp) }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "閉じる", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp,
+                        modifier = Modifier.pressScale().clickable { showOffsetPanel = false }.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
-        if (showFontPanel) {
-            // フォントパネル: カラオケ風／ドパガキ／太字の切り替え
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        if (showBrowseMenu) {
+            // ハンバーガーメニューの中身（アイコン＋文字。フォント系もここに統合）
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color(0xFF1B2430).copy(alpha = 0.92f))
                         .padding(vertical = 6.dp)
                 ) {
+                    if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.pressScale().clickable { editText = buildLrcText(lines)
+                                editError = false
+                                publishPhase = 0
+                                publishMessage = ""
+                                showLyricEditor = true
+                                showBrowseMenu = false }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucidePencil, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("編集", color = Color.White, fontSize = 14.sp)
+                    }
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { showBrowseMenu = false
+                            onOpenSearch() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideSearch, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("再検索", color = Color.White, fontSize = 14.sp)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { showOffsetPanel = !showOffsetPanel
+                            showBrowseMenu = false }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideTimer, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("タイミング調整", color = if (showOffsetPanel || lyricOffsetMs != 0L) accentColor else Color.White, fontSize = 14.sp)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { onToggleTranslation() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideLanguages, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("翻訳", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (translationEnabled) "ON" else "OFF", color = if (translationEnabled) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { onToggleHomeLyrics() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideCaptions, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("ホームに表示", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (homeLyricsEnabled) "ON" else "OFF", color = if (homeLyricsEnabled) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
                     Row(
                         modifier = Modifier.pressScale().clickable { onToggleKaraokeUnderlay() }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LucideIcon(LucideMic, size = 19.dp, color = Color.White)
+                        LucideIcon(LucideMic, size = 18.dp, color = Color.White)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text("カラオケ風", color = Color.White, fontSize = 14.sp)
                         Spacer(modifier = Modifier.width(28.dp))
                         Text(if (karaokeUnderlay) "ON" else "OFF", color = if (karaokeUnderlay) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(
-                        modifier = Modifier.pressScale().clickable {
-                            if (!dopagaki) Toast.makeText(toastCtx, "ドパガキモード始動", Toast.LENGTH_SHORT).show()
-                            onToggleDopagaki()
-                        }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.pressScale().clickable { if (!dopagaki) Toast.makeText(toastCtx, "ドパガキモード始動", Toast.LENGTH_SHORT).show()
+                            onToggleDopagaki() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LucideIcon(LucideSparkles, size = 19.dp, color = Color.White)
+                        LucideIcon(LucideSparkles, size = 18.dp, color = Color.White)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text("ドパガキモード", color = Color.White, fontSize = 14.sp)
                         Spacer(modifier = Modifier.width(28.dp))
@@ -4198,8 +4237,8 @@ fun LyricsBrowseOverlay(
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("B", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Text("B", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(13.dp))
                         Text("太字", color = Color.White, fontSize = 14.sp)
                         Spacer(modifier = Modifier.width(28.dp))
                         Text(if (boldEnabled) "ON" else "OFF", color = if (boldEnabled) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -4208,82 +4247,10 @@ fun LyricsBrowseOverlay(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
-        if (showBrowseMenu) {
-            // ハンバーガーメニューの中身（文字の項目だけ、ラベルなし）
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF1B2430).copy(alpha = 0.92f))
-                        .padding(vertical = 6.dp)
-                ) {
-                    if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
-                        Text(
-                            "編集",
-                            color = Color.White, fontSize = 14.sp,
-                            modifier = Modifier.pressScale().clickable {
-                                editText = buildLrcText(lines)
-                                editError = false
-                                publishPhase = 0
-                                publishMessage = ""
-                                showLyricEditor = true
-                                showBrowseMenu = false
-                            }.padding(horizontal = 18.dp, vertical = 10.dp)
-                        )
-                    }
-                    Text(
-                        "再検索",
-                        color = Color.White, fontSize = 14.sp,
-                        modifier = Modifier.pressScale().clickable {
-                            showBrowseMenu = false
-                            onOpenSearch()
-                        }.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                    Text(
-                        "タイミング調整",
-                        color = if (showOffsetPanel || lyricOffsetMs != 0L) accentColor else Color.White, fontSize = 14.sp,
-                        modifier = Modifier.pressScale().clickable {
-                            showOffsetPanel = !showOffsetPanel
-                            showBrowseMenu = false
-                        }.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                    Text(
-                        "翻訳",
-                        color = if (translationEnabled) accentColor else Color.White, fontSize = 14.sp,
-                        modifier = Modifier.pressScale().clickable { onToggleTranslation() }.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                    Text(
-                        "ホームに表示",
-                        color = if (homeLyricsEnabled) accentColor else Color.White, fontSize = 14.sp,
-                        modifier = Modifier.pressScale().clickable { onToggleHomeLyrics() }.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // フォント(Aa): ラベル付き
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(if (showFontPanel) accentColor else Color(0xFF263238))
-                        .pressScale()
-                        .clickable {
-                            showFontPanel = !showFontPanel
-                            showBrowseMenu = false
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Aa", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text("フォント", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp)
-            }
             Spacer(modifier = Modifier.weight(1f))
             // ハンバーガーメニュー（ラベルなし）
             Box(
@@ -4292,10 +4259,7 @@ fun LyricsBrowseOverlay(
                     .clip(CircleShape)
                     .background(if (showBrowseMenu) accentColor else Color(0xFF263238))
                     .pressScale()
-                    .clickable {
-                        showBrowseMenu = !showBrowseMenu
-                        showFontPanel = false
-                    },
+                    .clickable { showBrowseMenu = !showBrowseMenu },
                 contentAlignment = Alignment.Center
             ) {
                 LucideIcon(LucideMenu, size = 24.dp, color = Color.White)
