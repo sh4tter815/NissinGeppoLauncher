@@ -39,8 +39,7 @@ fun LauncherMultiLineLyrics(
     screenWidthDp: Float,
     topPaddingDp: Dp,
     dopagaki: Boolean = false,
-    inLayoutPart: Boolean = false,
-    lineWipe: Boolean = false
+    inLayoutPart: Boolean = false
 ) {
     val multiLines = lines
     // ドパガキ中もサイズは通常のまま。今の行にだけ虹色グローをかける
@@ -90,8 +89,6 @@ fun LauncherMultiLineLyrics(
                     enFontFamily = enFontFamily,
                     maxLines = Int.MAX_VALUE,
                     shadow = curShadow,
-                    lineWipe = lineWipe,
-                    lineEndMs = multiLines.getOrNull(rawIdx + 1)?.timeMs ?: (curLineObj.timeMs + 10000L),
                     modifier = Modifier.padding(start = 28.dp)
                 )
             } else {
