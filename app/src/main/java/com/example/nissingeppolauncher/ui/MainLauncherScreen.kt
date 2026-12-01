@@ -1249,404 +1249,251 @@ fun MainLauncherScreen() {
                     .fillMaxSize()
                     .graphicsLayer { alpha = transitionAlpha }
             ) {
-                when (currentLauncherPage) {
-                    0 -> {
-                        // --- 0: 設定画面 ---
-                        SettingsPageSection(
-                        repo = repo,
-                        accentColor = accentColor,
-                        disc3d = disc3d,
-                        tiltX = discTiltX,
-                        tiltY = discTiltY,
-                        onChanged = {
-                                accentHex = repo.prefManager.getAccentColorHex()
-        subHex = repo.prefManager.getSubColorHex()
-        thirdHex = repo.prefManager.getThirdColorHex()
-        monoBgMode = repo.prefManager.getMonoBgMode()
-        monoFgMode = repo.prefManager.getMonoFgMode()
-                                customBackgroundPath = repo.prefManager.getCustomBackgroundPath()
-                                backgroundUpdateKey = System.currentTimeMillis()
-                                customFontPath = repo.prefManager.getCustomFontPath()
-                                useCustomFont = repo.prefManager.isUseCustomFont()
-                                fontChoice = repo.prefManager.getFontChoice()
-                                lyricsDisplayMode = repo.prefManager.getLyricsDisplayMode()
-                                lyricsEnabled = repo.prefManager.isLyricsEnabled()
-                                clockShowSeconds = repo.prefManager.isClockShowSeconds()
-                                clockHorizontal = repo.prefManager.isClockHorizontal()
-                                clock12h = repo.prefManager.isClock12h()
-                                clockBattery = repo.prefManager.isClockShowBattery()
-                                dateWareki = repo.prefManager.isDateWareki()
-                                pageTransitionSpeed = repo.prefManager.getPageTransitionSpeed()
-                                dialVisibility = repo.prefManager.getDialVisibility()
-                                powerSaveMode = repo.prefManager.getPowerSaveMode()
-                                keepScreenOn = repo.prefManager.isKeepScreenOn()
-                                notificationBadges = repo.prefManager.isNotificationBadgesEnabled()
-                                appSortMode = repo.prefManager.getAppSortMode()
-                                appSortDescending = repo.prefManager.isAppSortDescending()
-                                indexShowEnglish = repo.prefManager.isIndexShowEnglish()
-                                indexMode = repo.prefManager.getIndexMode()
-                                indexHideEmpty = repo.prefManager.isIndexHideEmptyEnabled()
-                                labelsWhilePlaying = repo.prefManager.isLabelsWhilePlayingEnabled()
-                                clockOffsetX = repo.prefManager.getClockOffsetXDp()
-                                clockOffsetY = repo.prefManager.getClockOffsetYDp()
-                                lyricsLineOffsetX = repo.prefManager.getLyricsLineOffsetXDp()
-                                lyricsLineOffsetY = repo.prefManager.getLyricsLineOffsetYDp()
-                                lyricsMultiOffsetX = repo.prefManager.getLyricsMultiOffsetXDp()
-                                lyricsMultiOffsetY = repo.prefManager.getLyricsMultiOffsetYDp()
-                                pvOffsetX = repo.prefManager.getPvOffsetXDp()
-                                pvTopOffset = repo.prefManager.getPvTopOffsetDp()
-                                if (repo.prefManager.isLayoutEditRequested()) {
-                                    repo.prefManager.clearLayoutEditRequest()
-                                    layoutEditMode = true
-                                    if (currentLauncherPage != 1) changePageWithTransition(1)
-                                }
-                                pvFontScale = repo.prefManager.getPvFontScale()
-                                pvTopOffset = repo.prefManager.getPvTopOffsetDp()
-                                discOffsetX = repo.prefManager.getDiscOffsetX()
-                                discOffsetY = repo.prefManager.getDiscOffsetY()
-                                headerOffsetY = repo.prefManager.getHeaderOffsetY()
-                                dateOffsetX = repo.prefManager.getDateOffsetX().let { if (it.isNaN()) dateOffsetX else it }
-                                dateOffsetY = repo.prefManager.getDateOffsetY().let { if (it.isNaN()) dateOffsetY else it }
-                                batteryOffsetX = repo.prefManager.getBatteryOffsetX().let { if (it.isNaN()) batteryOffsetX else it }
-                                batteryOffsetY = repo.prefManager.getBatteryOffsetY().let { if (it.isNaN()) batteryOffsetY else it }
-                                secondsOffsetX = repo.prefManager.getSecondsOffsetX().let { if (it.isNaN()) secondsOffsetX else it }
-                                secondsOffsetY = repo.prefManager.getSecondsOffsetY().let { if (it.isNaN()) secondsOffsetY else it }
-                                discDropOnPv = repo.prefManager.isDiscDropOnPvEnabled()
-                                pvTextColor = repo.prefManager.getPvTextColor()
-                                pvRuby = repo.prefManager.isPvRubyEnabled()
-                                pvInterludeArt = repo.prefManager.isPvInterludeArtEnabled()
-                                liquidSpeed = repo.prefManager.getLiquidSpeed()
-                                liquidAlpha = repo.prefManager.getLiquidAlpha()
-                                wallpaperBlur = repo.prefManager.getWallpaperBlurDp()
-                                if (!lyricsEnabled) {
-                                    com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-                                } else if (repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
-                                    com.example.nissingeppolauncher.service.LyricsOverlayService.start(context)
-                                }
-                                lyricsPvFont = repo.prefManager.getLyricsPvFont()
-                                lyricsEnFont = repo.prefManager.getLyricsEnFont()
-                                lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
-                                lyricsBold = repo.prefManager.isLyricsBold()
-                                lyricsBoldScope = repo.prefManager.getLyricsBoldScope()
-                                karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
-                                dopagakiMode = repo.prefManager.isDopagakiEnabled()
-                                dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
-                            },
-                        onBack = {
-                                changePageWithTransition(1)
-                            },
-                        onAppsUpdated = {
-                                refreshApps()
-                            }
-                        )
+                PagesSection(
+                haptic = haptic,
+                topPaddingDp = topPaddingDp,
+                screenWidthDp = screenWidthDp,
+                repo = repo,
+                currentLauncherPage = currentLauncherPage,
+                monoBgMode = monoBgMode,
+                monoFgMode = monoFgMode,
+                disc3d = disc3d,
+                discTiltX = discTiltX,
+                discTiltY = discTiltY,
+                dateDisplayMode = dateDisplayMode,
+                music = music,
+                paletteArtKey = paletteArtKey,
+                lyricsDisplayMode = lyricsDisplayMode,
+                lyricsEnabled = lyricsEnabled,
+                sleepRemainingMs = sleepRemainingMs,
+                clockShowSeconds = clockShowSeconds,
+                clockHorizontal = clockHorizontal,
+                clock12h = clock12h,
+                clockBattery = clockBattery,
+                dateWareki = dateWareki,
+                appSortMode = appSortMode,
+                appSortDescending = appSortDescending,
+                indexShowEnglish = indexShowEnglish,
+                indexMode = indexMode,
+                labelsWhilePlaying = labelsWhilePlaying,
+                usageStatsMap = usageStatsMap,
+                layoutEditMode = layoutEditMode,
+                clockOffsetX = clockOffsetX,
+                dateOffsetX = dateOffsetX,
+                dateOffsetY = dateOffsetY,
+                batteryOffsetX = batteryOffsetX,
+                batteryOffsetY = batteryOffsetY,
+                secondsOffsetX = secondsOffsetX,
+                secondsOffsetY = secondsOffsetY,
+                clockPartScale = clockPartScale,
+                datePartScale = datePartScale,
+                batteryPartScale = batteryPartScale,
+                secondsPartScale = secondsPartScale,
+                lyricsLineOffsetX = lyricsLineOffsetX,
+                lyricsLineOffsetY = lyricsLineOffsetY,
+                lyricsLinePartScale = lyricsLinePartScale,
+                lyricsMultiOffsetX = lyricsMultiOffsetX,
+                lyricsMultiOffsetY = lyricsMultiOffsetY,
+                lyricsMultiPartScale = lyricsMultiPartScale,
+                clockOffsetY = clockOffsetY,
+                tonearmScale = tonearmScale,
+                dopagakiMode = dopagakiMode,
+                isLyricsBrowsing = isLyricsBrowsing,
+                pvFullscreen = pvFullscreen,
+                translationEnabled = translationEnabled,
+                lineSyncWipe = lineSyncWipe,
+                vinylRackOpen = vinylRackOpen,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                searchQuery = searchQuery,
+                selectedAppForOption = selectedAppForOption,
+                allApps = allApps,
+                foldersMap = foldersMap,
+                favoriteFolderIds = favoriteFolderIds,
+                folderIcons = folderIcons,
+                folderOptionTargetId = folderOptionTargetId,
+                favSortList = favSortList,
+                isEditingFolder = isEditingFolder,
+                editingSelectedPackages = editingSelectedPackages,
+                isHideMode = isHideMode,
+                folderParents = folderParents,
+                folderPath = folderPath,
+                folderDiscExiting = folderDiscExiting,
+                folderList = folderList,
+                isHoldingFolderWheel = isHoldingFolderWheel,
+                folderDiscState = folderDiscState,
+                folderSelectedIndex = folderSelectedIndex,
+                folderAppDiscState = folderAppDiscState,
+                appListDiscState = appListDiscState,
+                homeDiscState = homeDiscState,
+                effBadges = effBadges,
+                homeEntries = homeEntries,
+                favEditItemCount = favEditItemCount,
+                homeDiscCount = homeDiscCount,
+                usageTierOf = usageTierOf,
+                recentLabelOf = recentLabelOf,
+                indexGroupOf = indexGroupOf,
+                indexDiscState = indexDiscState,
+                indexEntries = indexEntries,
+                folderItemsWithNew = folderItemsWithNew,
+                folderEntries = folderEntries,
+                selectedFolderId = selectedFolderId,
+                isBigDiscLayout = isBigDiscLayout,
+                disc1RadiusDp = disc1RadiusDp,
+                disc1CenterY = disc1CenterY,
+                disc2RadiusDp = disc2RadiusDp,
+                disc2CenterY = disc2CenterY,
+                lyricsDiscDrop = lyricsDiscDrop,
+                lyricsTextAngle = lyricsTextAngle,
+                isHoldingLeft = isHoldingLeft,
+                isHoldingRight = isHoldingRight,
+                stepAngle = stepAngle,
+                animatedDisc1CenterX = animatedDisc1CenterX,
+                animatedDisc2CenterX = animatedDisc2CenterX,
+                selectedIndexChar = selectedIndexChar,
+                onAppClick = onAppClick,
+                appDiscIconSize = appDiscIconSize,
+                iconCornerPercent = iconCornerPercent,
+                appDiscTextSize = appDiscTextSize,
+                appDiscLetterSpacing = appDiscLetterSpacing,
+                appDiscStepAngle = appDiscStepAngle,
+                lyricsFontFamily = lyricsFontFamily,
+                pvFontFamily = pvFontFamily,
+                lyricsEnFontArg = lyricsEnFontArg,
+                lyricWeight = lyricWeight,
+                homeLyricWeight = homeLyricWeight,
+                onChanged = {
+                    accentHex = repo.prefManager.getAccentColorHex()
+subHex = repo.prefManager.getSubColorHex()
+thirdHex = repo.prefManager.getThirdColorHex()
+monoBgMode = repo.prefManager.getMonoBgMode()
+monoFgMode = repo.prefManager.getMonoFgMode()
+                    customBackgroundPath = repo.prefManager.getCustomBackgroundPath()
+                    backgroundUpdateKey = System.currentTimeMillis()
+                    customFontPath = repo.prefManager.getCustomFontPath()
+                    useCustomFont = repo.prefManager.isUseCustomFont()
+                    fontChoice = repo.prefManager.getFontChoice()
+                    lyricsDisplayMode = repo.prefManager.getLyricsDisplayMode()
+                    lyricsEnabled = repo.prefManager.isLyricsEnabled()
+                    clockShowSeconds = repo.prefManager.isClockShowSeconds()
+                    clockHorizontal = repo.prefManager.isClockHorizontal()
+                    clock12h = repo.prefManager.isClock12h()
+                    clockBattery = repo.prefManager.isClockShowBattery()
+                    dateWareki = repo.prefManager.isDateWareki()
+                    pageTransitionSpeed = repo.prefManager.getPageTransitionSpeed()
+                    dialVisibility = repo.prefManager.getDialVisibility()
+                    powerSaveMode = repo.prefManager.getPowerSaveMode()
+                    keepScreenOn = repo.prefManager.isKeepScreenOn()
+                    notificationBadges = repo.prefManager.isNotificationBadgesEnabled()
+                    appSortMode = repo.prefManager.getAppSortMode()
+                    appSortDescending = repo.prefManager.isAppSortDescending()
+                    indexShowEnglish = repo.prefManager.isIndexShowEnglish()
+                    indexMode = repo.prefManager.getIndexMode()
+                    indexHideEmpty = repo.prefManager.isIndexHideEmptyEnabled()
+                    labelsWhilePlaying = repo.prefManager.isLabelsWhilePlayingEnabled()
+                    clockOffsetX = repo.prefManager.getClockOffsetXDp()
+                    clockOffsetY = repo.prefManager.getClockOffsetYDp()
+                    lyricsLineOffsetX = repo.prefManager.getLyricsLineOffsetXDp()
+                    lyricsLineOffsetY = repo.prefManager.getLyricsLineOffsetYDp()
+                    lyricsMultiOffsetX = repo.prefManager.getLyricsMultiOffsetXDp()
+                    lyricsMultiOffsetY = repo.prefManager.getLyricsMultiOffsetYDp()
+                    pvOffsetX = repo.prefManager.getPvOffsetXDp()
+                    pvTopOffset = repo.prefManager.getPvTopOffsetDp()
+                    if (repo.prefManager.isLayoutEditRequested()) {
+                        repo.prefManager.clearLayoutEditRequest()
+                        layoutEditMode = true
+                        if (currentLauncherPage != 1) changePageWithTransition(1)
                     }
-                1 -> {
-                    HomePageSection(
-                        haptic = haptic,
-                        topPaddingDp = topPaddingDp,
-                        screenWidthDp = screenWidthDp,
-                        repo = repo,
-                        monoBgMode = monoBgMode,
-                        monoFgMode = monoFgMode,
-                        disc3d = disc3d,
-                        discTiltX = discTiltX,
-                        discTiltY = discTiltY,
-                        dateDisplayMode = dateDisplayMode,
-                        music = music,
-                        paletteArtKey = paletteArtKey,
-                        lyricsDisplayMode = lyricsDisplayMode,
-                        lyricsEnabled = lyricsEnabled,
-                        sleepRemainingMs = sleepRemainingMs,
-                        clockShowSeconds = clockShowSeconds,
-                        clockHorizontal = clockHorizontal,
-                        clock12h = clock12h,
-                        clockBattery = clockBattery,
-                        dateWareki = dateWareki,
-                        labelsWhilePlaying = labelsWhilePlaying,
-                        layoutEditMode = layoutEditMode,
-                        clockOffsetX = clockOffsetX,
-                        clockOffsetY = clockOffsetY,
-                        dateOffsetX = dateOffsetX,
-                        dateOffsetY = dateOffsetY,
-                        batteryOffsetX = batteryOffsetX,
-                        batteryOffsetY = batteryOffsetY,
-                        secondsOffsetX = secondsOffsetX,
-                        secondsOffsetY = secondsOffsetY,
-                        clockPartScale = clockPartScale,
-                        datePartScale = datePartScale,
-                        batteryPartScale = batteryPartScale,
-                        secondsPartScale = secondsPartScale,
-                        lyricsLineOffsetX = lyricsLineOffsetX,
-                        lyricsLineOffsetY = lyricsLineOffsetY,
-                        lyricsLinePartScale = lyricsLinePartScale,
-                        lyricsMultiOffsetX = lyricsMultiOffsetX,
-                        lyricsMultiOffsetY = lyricsMultiOffsetY,
-                        lyricsMultiPartScale = lyricsMultiPartScale,
-                        tonearmScale = tonearmScale,
-                        dopagakiMode = dopagakiMode,
-                        isLyricsBrowsing = isLyricsBrowsing,
-                        pvFullscreen = pvFullscreen,
-                        translationEnabled = translationEnabled,
-                        lineSyncWipe = lineSyncWipe,
-                        vinylRackOpen = vinylRackOpen,
-                        accentColor = accentColor,
-                        subColor = subColor,
-                        thirdColor = thirdColor,
-                        selectedAppForOption = selectedAppForOption,
-                        folderOptionTargetId = folderOptionTargetId,
-                        favSortList = favSortList,
-                        folderParents = folderParents,
-                        folderList = folderList,
-                        folderItemsWithNew = folderItemsWithNew,
-                        folderDiscState = folderDiscState,
-                        folderSelectedIndex = folderSelectedIndex,
-                        homeDiscState = homeDiscState,
-                        homeEntries = homeEntries,
-                        favEditItemCount = favEditItemCount,
-                        homeDiscCount = homeDiscCount,
-                        isBigDiscLayout = isBigDiscLayout,
-                        disc1RadiusDp = disc1RadiusDp,
-                        disc1CenterY = disc1CenterY,
-                        disc2RadiusDp = disc2RadiusDp,
-                        disc2CenterY = disc2CenterY,
-                        lyricsDiscDrop = lyricsDiscDrop,
-                        lyricsTextAngle = lyricsTextAngle,
-                        isHoldingRight = isHoldingRight,
-                        stepAngle = stepAngle,
-                        animatedDisc1CenterX = animatedDisc1CenterX,
-                        animatedDisc2CenterX = animatedDisc2CenterX,
-                        onAppClick = onAppClick,
-                        changePageWithTransition = { p -> changePageWithTransition(p) },
-                        appDiscIconSize = appDiscIconSize,
-                        iconCornerPercent = iconCornerPercent,
-                        appDiscTextSize = appDiscTextSize,
-                        appDiscLetterSpacing = appDiscLetterSpacing,
-                        appDiscStepAngle = appDiscStepAngle,
-                        lyricsFontFamily = lyricsFontFamily,
-                        pvFontFamily = pvFontFamily,
-                        lyricsEnFontArg = lyricsEnFontArg,
-                        lyricWeight = lyricWeight,
-                        homeLyricWeight = homeLyricWeight,
-                        onLayoutEditModeChange = { v -> layoutEditMode = v },
-                        onClockOffsetChange = { x, y -> clockOffsetX = x; clockOffsetY = y },
-                        onDateOffsetChange = { x, y -> dateOffsetX = x; dateOffsetY = y },
-                        onBatteryOffsetChange = { x, y -> batteryOffsetX = x; batteryOffsetY = y },
-                        onSecondsOffsetChange = { x, y -> secondsOffsetX = x; secondsOffsetY = y },
-                        onLyricsLineOffsetChange = { x, y -> lyricsLineOffsetX = x; lyricsLineOffsetY = y },
-                        onLyricsMultiOffsetChange = { x, y -> lyricsMultiOffsetX = x; lyricsMultiOffsetY = y },
-                        onClockPartScaleChange = { v -> clockPartScale = v },
-                        onDatePartScaleChange = { v -> datePartScale = v },
-                        onBatteryPartScaleChange = { v -> batteryPartScale = v },
-                        onSecondsPartScaleChange = { v -> secondsPartScale = v },
-                        onLyricsLinePartScaleChange = { v -> lyricsLinePartScale = v },
-                        onLyricsMultiPartScaleChange = { v -> lyricsMultiPartScale = v },
-                        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-                        onFolderPathChange = { v -> folderPath = v },
-                        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-                        onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
-                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-                        onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
-                        onHoldingRightChange = { v -> isHoldingRight = v },
-                        onVinylRackOpenChange = { v -> vinylRackOpen = v },
-                        onFavSortListChange = { v -> favSortList = v },
-                    )
+                    pvFontScale = repo.prefManager.getPvFontScale()
+                    pvTopOffset = repo.prefManager.getPvTopOffsetDp()
+                    discOffsetX = repo.prefManager.getDiscOffsetX()
+                    discOffsetY = repo.prefManager.getDiscOffsetY()
+                    headerOffsetY = repo.prefManager.getHeaderOffsetY()
+                    dateOffsetX = repo.prefManager.getDateOffsetX().let { if (it.isNaN()) dateOffsetX else it }
+                    dateOffsetY = repo.prefManager.getDateOffsetY().let { if (it.isNaN()) dateOffsetY else it }
+                    batteryOffsetX = repo.prefManager.getBatteryOffsetX().let { if (it.isNaN()) batteryOffsetX else it }
+                    batteryOffsetY = repo.prefManager.getBatteryOffsetY().let { if (it.isNaN()) batteryOffsetY else it }
+                    secondsOffsetX = repo.prefManager.getSecondsOffsetX().let { if (it.isNaN()) secondsOffsetX else it }
+                    secondsOffsetY = repo.prefManager.getSecondsOffsetY().let { if (it.isNaN()) secondsOffsetY else it }
+                    discDropOnPv = repo.prefManager.isDiscDropOnPvEnabled()
+                    pvTextColor = repo.prefManager.getPvTextColor()
+                    pvRuby = repo.prefManager.isPvRubyEnabled()
+                    pvInterludeArt = repo.prefManager.isPvInterludeArtEnabled()
+                    liquidSpeed = repo.prefManager.getLiquidSpeed()
+                    liquidAlpha = repo.prefManager.getLiquidAlpha()
+                    wallpaperBlur = repo.prefManager.getWallpaperBlurDp()
+                    if (!lyricsEnabled) {
+                        com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
+                    } else if (repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
+                        com.example.nissingeppolauncher.service.LyricsOverlayService.start(context)
+                    }
+                    lyricsPvFont = repo.prefManager.getLyricsPvFont()
+                    lyricsEnFont = repo.prefManager.getLyricsEnFont()
+                    lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
+                    lyricsBold = repo.prefManager.isLyricsBold()
+                    lyricsBoldScope = repo.prefManager.getLyricsBoldScope()
+                    karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
+                    dopagakiMode = repo.prefManager.isDopagakiEnabled()
+                    dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
+                },
+                onBack = {
+                    changePageWithTransition(1)
+                },
+                onAppsUpdated = {
+                    refreshApps()
                 }
-                2 -> {
-                    AppListPageSection(
-                        repo = repo,
-                        currentLauncherPage = currentLauncherPage,
-                        monoBgMode = monoBgMode,
-                        monoFgMode = monoFgMode,
-                        disc3d = disc3d,
-                        discTiltX = discTiltX,
-                        discTiltY = discTiltY,
-                        appSortMode = appSortMode,
-                        appSortDescending = appSortDescending,
-                        indexShowEnglish = indexShowEnglish,
-                        indexMode = indexMode,
-                        usageStatsMap = usageStatsMap,
-                        dopagakiMode = dopagakiMode,
-                        accentColor = accentColor,
-                        subColor = subColor,
-                        thirdColor = thirdColor,
-                        searchQuery = searchQuery,
-                        allApps = allApps,
-                        isHideMode = isHideMode,
-                        appListDiscState = appListDiscState,
-                        effBadges = effBadges,
-                        usageTierOf = usageTierOf,
-                        recentLabelOf = recentLabelOf,
-                        indexGroupOf = indexGroupOf,
-                        indexDiscState = indexDiscState,
-                        indexEntries = indexEntries,
-                        disc1CenterY = disc1CenterY,
-                        disc2RadiusDp = disc2RadiusDp,
-                        disc2CenterY = disc2CenterY,
-                        isHoldingLeft = isHoldingLeft,
-                        stepAngle = stepAngle,
-                        animatedDisc1CenterX = animatedDisc1CenterX,
-                        animatedDisc2CenterX = animatedDisc2CenterX,
-                        selectedIndexChar = selectedIndexChar,
-                        onAppClick = onAppClick,
-                        appDiscIconSize = appDiscIconSize,
-                        iconCornerPercent = iconCornerPercent,
-                        appDiscTextSize = appDiscTextSize,
-                        appDiscLetterSpacing = appDiscLetterSpacing,
-                        appDiscStepAngle = appDiscStepAngle,
-                        onIndexSelectedChange = { v -> indexSelected = v },
-                        onHoldingRightChange = { v -> isHoldingRight = v },
-                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-                        snapDiscTo = { st, a -> snapDiscTo(st, a) },
-                    )
-                }
-                3 -> {
-                    FolderPageSection(
-                        monoBgMode = monoBgMode,
-                        monoFgMode = monoFgMode,
-                        disc3d = disc3d,
-                        discTiltX = discTiltX,
-                        discTiltY = discTiltY,
-                        dopagakiMode = dopagakiMode,
-                        accentColor = accentColor,
-                        subColor = subColor,
-                        thirdColor = thirdColor,
-                        allApps = allApps,
-                        foldersMap = foldersMap,
-                        favoriteFolderIds = favoriteFolderIds,
-                        folderIcons = folderIcons,
-                        isEditingFolder = isEditingFolder,
-                        editingSelectedPackages = editingSelectedPackages,
-                        folderParents = folderParents,
-                        folderPath = folderPath,
-                        folderDiscExiting = folderDiscExiting,
-                        folderList = folderList,
-                        isHoldingFolderWheel = isHoldingFolderWheel,
-                        folderDiscState = folderDiscState,
-                        folderAppDiscState = folderAppDiscState,
-                        effBadges = effBadges,
-                        indexDiscState = indexDiscState,
-                        indexEntries = indexEntries,
-                        folderEntries = folderEntries,
-                        selectedFolderId = selectedFolderId,
-                        disc1CenterY = disc1CenterY,
-                        disc2RadiusDp = disc2RadiusDp,
-                        disc2CenterY = disc2CenterY,
-                        isHoldingLeft = isHoldingLeft,
-                        stepAngle = stepAngle,
-                        animatedDisc1CenterX = animatedDisc1CenterX,
-                        animatedDisc2CenterX = animatedDisc2CenterX,
-                        selectedIndexChar = selectedIndexChar,
-                        onAppClick = onAppClick,
-                        appDiscIconSize = appDiscIconSize,
-                        iconCornerPercent = iconCornerPercent,
-                        appDiscTextSize = appDiscTextSize,
-                        appDiscLetterSpacing = appDiscLetterSpacing,
-                        appDiscStepAngle = appDiscStepAngle,
-                        onIndexSelectedChange = { v -> indexSelected = v },
-                        onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
-                        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-                        onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
-                        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-                        onFolderPathChange = { v -> folderPath = v },
-                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-                        onHoldingRightChange = { v -> isHoldingRight = v },
-                        onCreateFolderParentChange = { v -> createFolderParentId = v },
-                        onNewFolderNameInputChange = { v -> newFolderNameInput = v },
-                        onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
-                        snapDiscTo = { st, a -> snapDiscTo(st, a) },
-                        navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
-                    )
-                }
-            }
+            ,
+                changePageWithTransition = { p -> changePageWithTransition(p) },
+                onLayoutEditModeChange = { v -> layoutEditMode = v },
+                onClockOffsetChange = { x, y -> clockOffsetX = x; clockOffsetY = y },
+                onDateOffsetChange = { x, y -> dateOffsetX = x; dateOffsetY = y },
+                onBatteryOffsetChange = { x, y -> batteryOffsetX = x; batteryOffsetY = y },
+                onSecondsOffsetChange = { x, y -> secondsOffsetX = x; secondsOffsetY = y },
+                onLyricsLineOffsetChange = { x, y -> lyricsLineOffsetX = x; lyricsLineOffsetY = y },
+                onLyricsMultiOffsetChange = { x, y -> lyricsMultiOffsetX = x; lyricsMultiOffsetY = y },
+                onClockPartScaleChange = { v -> clockPartScale = v },
+                onDatePartScaleChange = { v -> datePartScale = v },
+                onBatteryPartScaleChange = { v -> batteryPartScale = v },
+                onSecondsPartScaleChange = { v -> secondsPartScale = v },
+                onLyricsLinePartScaleChange = { v -> lyricsLinePartScale = v },
+                onLyricsMultiPartScaleChange = { v -> lyricsMultiPartScale = v },
+                onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+                onFolderPathChange = { v -> folderPath = v },
+                onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+                onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
+                onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+                onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
+                onHoldingRightChange = { v -> isHoldingRight = v },
+                onVinylRackOpenChange = { v -> vinylRackOpen = v },
+                onFavSortListChange = { v -> favSortList = v },
+                onIndexSelectedChange = { v -> indexSelected = v },
+                snapDiscTo = { st, a -> snapDiscTo(st, a) },
+                onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
+                onCreateFolderParentChange = { v -> createFolderParentId = v },
+                onNewFolderNameInputChange = { v -> newFolderNameInput = v },
+                onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
+                navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
+                )
         }
 
-        // 下ダイヤル「自動」: 4秒触らないと引っ込み、下部エリアの長押しで呼び出す
-        var dialRetracted by remember { mutableStateOf(false) }
-        LaunchedEffect(currentLauncherPage) { dialLastTouchMs = System.currentTimeMillis() }
-        LaunchedEffect(vinylRackOpen) { dialLastTouchMs = System.currentTimeMillis() }
-        LaunchedEffect(dialVisibility) {
-            while (true) {
-                if (dialVisibility == "auto" && !dialRetracted && System.currentTimeMillis() - dialLastTouchMs > 4000) {
-                    dialRetracted = true
-                }
-                delay(500)
-            }
-        }
-        val dialOut = dialVisibility == "always" || !dialRetracted
-        val dialAnim by animateFloatAsState(
-            targetValue = if (dialOut) 1f else 0f,
-            animationSpec = tween(durationMillis = 250),
-            label = "dialAnim"
+        DialSection(
+        bottomPaddingDp = bottomPaddingDp,
+        repo = repo,
+        currentLauncherPage = currentLauncherPage,
+        disc3d = disc3d,
+        discTiltX = discTiltX,
+        discTiltY = discTiltY,
+        dialVisibility = dialVisibility,
+        dialLastTouchMs = dialLastTouchMs,
+        dopagakiMode = dopagakiMode,
+        isLyricsBrowsing = isLyricsBrowsing,
+        pvFullscreen = pvFullscreen,
+        vinylRackOpen = vinylRackOpen,
+        accentColor = accentColor,
+        changePageWithTransition = { p -> changePageWithTransition(p) },
+        onDialLastTouchMsChange = { v -> dialLastTouchMs = v },
         )
-
-                // --- 画面下部 ページ切り替え (ボタン式 / ダイヤル式を設定で切替) ---
-        if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
-            PeekPageDial(
-                currentPage = currentLauncherPage,
-                onPageSelected = { targetPage ->
-                    changePageWithTransition(targetPage)
-                },
-                accentColor = accentColor,
-                rainbowGlow = dopagakiMode,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = bottomPaddingDp + 4.dp)
-                    .zIndex(250f)
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.changes.any { it.pressed && !it.previousPressed }) {
-                                    dialRetracted = false
-                                    dialLastTouchMs = System.currentTimeMillis()
-                                }
-                            }
-                        }
-                    }
-                    .graphicsLayer {
-                        alpha = dialAnim
-                        if (disc3d) {
-                            transformOrigin = TransformOrigin(0.5f, 0.5f)
-                            rotationX = 27f + discTiltX.value
-                            rotationY = discTiltY.value
-                            cameraDistance = 6.5f * density
-                        }
-                    }
-            )
-        } else if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
-            BottomPageDial(
-                currentPage = currentLauncherPage,
-                onPageSelected = { targetPage ->
-                    changePageWithTransition(targetPage)
-                },
-                accentColor = accentColor,
-                rainbowGlow = dopagakiMode,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = bottomPaddingDp + 4.dp)
-                    .zIndex(250f)
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.changes.any { it.pressed && !it.previousPressed }) {
-                                    dialRetracted = false
-                                    dialLastTouchMs = System.currentTimeMillis()
-                                }
-                            }
-                        }
-                    }
-                    .graphicsLayer {
-                        alpha = dialAnim
-                        if (disc3d) {
-                            transformOrigin = TransformOrigin(0.5f, 0.5f)
-                            rotationX = 27f + discTiltX.value
-                            rotationY = discTiltY.value
-                            cameraDistance = 6.5f * density
-                        }
-                    }
-            )
-        }
 
         TouchLayerSection(
         haptic = haptic,
@@ -1916,6 +1763,495 @@ fun MainLauncherScreen() {
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
+@Composable
+private fun BoxScope.PagesSection(
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    topPaddingDp: Dp,
+    screenWidthDp: Float,
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    monoBgMode: String,
+    monoFgMode: String,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    dateDisplayMode: String,
+    music: MusicController,
+    paletteArtKey: String,
+    lyricsDisplayMode: String,
+    lyricsEnabled: Boolean,
+    sleepRemainingMs: Long,
+    clockShowSeconds: Boolean,
+    clockHorizontal: Boolean,
+    clock12h: Boolean,
+    clockBattery: Boolean,
+    dateWareki: Boolean,
+    appSortMode: String,
+    appSortDescending: Boolean,
+    indexShowEnglish: Boolean,
+    indexMode: String,
+    labelsWhilePlaying: Boolean,
+    usageStatsMap: Map<String, Long>,
+    layoutEditMode: Boolean,
+    clockOffsetX: Float,
+    dateOffsetX: Float,
+    dateOffsetY: Float,
+    batteryOffsetX: Float,
+    batteryOffsetY: Float,
+    secondsOffsetX: Float,
+    secondsOffsetY: Float,
+    clockPartScale: Float,
+    datePartScale: Float,
+    batteryPartScale: Float,
+    secondsPartScale: Float,
+    lyricsLineOffsetX: Float,
+    lyricsLineOffsetY: Float,
+    lyricsLinePartScale: Float,
+    lyricsMultiOffsetX: Float,
+    lyricsMultiOffsetY: Float,
+    lyricsMultiPartScale: Float,
+    clockOffsetY: Float,
+    tonearmScale: Float,
+    dopagakiMode: Boolean,
+    isLyricsBrowsing: Boolean,
+    pvFullscreen: Boolean,
+    translationEnabled: Boolean,
+    lineSyncWipe: Boolean,
+    vinylRackOpen: Boolean,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    searchQuery: String,
+    selectedAppForOption: AppInfo?,
+    allApps: List<AppInfo>,
+    foldersMap: Map<String, Pair<String, List<String>>>,
+    favoriteFolderIds: List<String>,
+    folderIcons: Map<String, String>,
+    folderOptionTargetId: String?,
+    favSortList: List<HomeEntry>,
+    isEditingFolder: Boolean,
+    editingSelectedPackages: Set<String>,
+    isHideMode: Boolean,
+    folderParents: Map<String, String>,
+    folderPath: List<String>,
+    folderDiscExiting: Boolean,
+    folderList: List<Pair<String, String>>,
+    isHoldingFolderWheel: Boolean,
+    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    folderSelectedIndex: Int,
+    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    homeDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    effBadges: Map<String, Int>,
+    homeEntries: List<HomeEntry>,
+    favEditItemCount: Int,
+    homeDiscCount: Int,
+    usageTierOf: Map<String, Int>,
+    recentLabelOf: Map<String, String>,
+    indexGroupOf: (AppInfo) -> String,
+    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    folderItemsWithNew: List<Pair<String, String>>,
+    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    selectedFolderId: String?,
+    isBigDiscLayout: Boolean,
+    disc1RadiusDp: Float,
+    disc1CenterY: Float,
+    disc2RadiusDp: Float,
+    disc2CenterY: Float,
+    lyricsDiscDrop: Float,
+    lyricsTextAngle: Float,
+    isHoldingLeft: Boolean,
+    isHoldingRight: Boolean,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    animatedDisc2CenterX: Float,
+    selectedIndexChar: String?,
+    onAppClick: (String) -> Unit,
+    appDiscIconSize: Float,
+    iconCornerPercent: Int,
+    appDiscTextSize: Float,
+    appDiscLetterSpacing: Float,
+    appDiscStepAngle: Float,
+    lyricsFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
+    lyricWeight: androidx.compose.ui.text.font.FontWeight,
+    homeLyricWeight: androidx.compose.ui.text.font.FontWeight,
+    onChanged: () -> Unit,
+    onBack: () -> Unit,
+    onAppsUpdated: () -> Unit,
+    changePageWithTransition: (Int) -> Unit,
+    onLayoutEditModeChange: (Boolean) -> Unit,
+    onClockOffsetChange: (Float, Float) -> Unit,
+    onDateOffsetChange: (Float, Float) -> Unit,
+    onBatteryOffsetChange: (Float, Float) -> Unit,
+    onSecondsOffsetChange: (Float, Float) -> Unit,
+    onLyricsLineOffsetChange: (Float, Float) -> Unit,
+    onLyricsMultiOffsetChange: (Float, Float) -> Unit,
+    onClockPartScaleChange: (Float) -> Unit,
+    onDatePartScaleChange: (Float) -> Unit,
+    onBatteryPartScaleChange: (Float) -> Unit,
+    onSecondsPartScaleChange: (Float) -> Unit,
+    onLyricsLinePartScaleChange: (Float) -> Unit,
+    onLyricsMultiPartScaleChange: (Float) -> Unit,
+    onFolderOptionTargetChange: (String?) -> Unit,
+    onFolderPathChange: (List<String>) -> Unit,
+    onPendingFocusFolderChange: (String?) -> Unit,
+    onFolderSelectedIndexChange: (Int) -> Unit,
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
+    onShowFavReorderDialogChange: (Boolean) -> Unit,
+    onHoldingRightChange: (Boolean) -> Unit,
+    onVinylRackOpenChange: (Boolean) -> Unit,
+    onFavSortListChange: (List<HomeEntry>) -> Unit,
+    onIndexSelectedChange: (Int) -> Unit,
+    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
+    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
+    onCreateFolderParentChange: (String?) -> Unit,
+    onNewFolderNameInputChange: (String) -> Unit,
+    onShowCreateFolderDialogChange: (Boolean) -> Unit,
+    navigateFolderAnimated: (() -> Unit) -> Unit
+) {
+    when (currentLauncherPage) {
+        0 -> {
+            // --- 0: 設定画面 ---
+            SettingsPageSection(
+            repo = repo,
+            accentColor = accentColor,
+            disc3d = disc3d,
+            tiltX = discTiltX,
+            tiltY = discTiltY,
+            onChanged = onChanged,
+            onBack = onBack,
+            onAppsUpdated = onAppsUpdated)
+        }
+    1 -> {
+        HomePageSection(
+            haptic = haptic,
+            topPaddingDp = topPaddingDp,
+            screenWidthDp = screenWidthDp,
+            repo = repo,
+            monoBgMode = monoBgMode,
+            monoFgMode = monoFgMode,
+            disc3d = disc3d,
+            discTiltX = discTiltX,
+            discTiltY = discTiltY,
+            dateDisplayMode = dateDisplayMode,
+            music = music,
+            paletteArtKey = paletteArtKey,
+            lyricsDisplayMode = lyricsDisplayMode,
+            lyricsEnabled = lyricsEnabled,
+            sleepRemainingMs = sleepRemainingMs,
+            clockShowSeconds = clockShowSeconds,
+            clockHorizontal = clockHorizontal,
+            clock12h = clock12h,
+            clockBattery = clockBattery,
+            dateWareki = dateWareki,
+            labelsWhilePlaying = labelsWhilePlaying,
+            layoutEditMode = layoutEditMode,
+            clockOffsetX = clockOffsetX,
+            clockOffsetY = clockOffsetY,
+            dateOffsetX = dateOffsetX,
+            dateOffsetY = dateOffsetY,
+            batteryOffsetX = batteryOffsetX,
+            batteryOffsetY = batteryOffsetY,
+            secondsOffsetX = secondsOffsetX,
+            secondsOffsetY = secondsOffsetY,
+            clockPartScale = clockPartScale,
+            datePartScale = datePartScale,
+            batteryPartScale = batteryPartScale,
+            secondsPartScale = secondsPartScale,
+            lyricsLineOffsetX = lyricsLineOffsetX,
+            lyricsLineOffsetY = lyricsLineOffsetY,
+            lyricsLinePartScale = lyricsLinePartScale,
+            lyricsMultiOffsetX = lyricsMultiOffsetX,
+            lyricsMultiOffsetY = lyricsMultiOffsetY,
+            lyricsMultiPartScale = lyricsMultiPartScale,
+            tonearmScale = tonearmScale,
+            dopagakiMode = dopagakiMode,
+            isLyricsBrowsing = isLyricsBrowsing,
+            pvFullscreen = pvFullscreen,
+            translationEnabled = translationEnabled,
+            lineSyncWipe = lineSyncWipe,
+            vinylRackOpen = vinylRackOpen,
+            accentColor = accentColor,
+            subColor = subColor,
+            thirdColor = thirdColor,
+            selectedAppForOption = selectedAppForOption,
+            folderOptionTargetId = folderOptionTargetId,
+            favSortList = favSortList,
+            folderParents = folderParents,
+            folderList = folderList,
+            folderItemsWithNew = folderItemsWithNew,
+            folderDiscState = folderDiscState,
+            folderSelectedIndex = folderSelectedIndex,
+            homeDiscState = homeDiscState,
+            homeEntries = homeEntries,
+            favEditItemCount = favEditItemCount,
+            homeDiscCount = homeDiscCount,
+            isBigDiscLayout = isBigDiscLayout,
+            disc1RadiusDp = disc1RadiusDp,
+            disc1CenterY = disc1CenterY,
+            disc2RadiusDp = disc2RadiusDp,
+            disc2CenterY = disc2CenterY,
+            lyricsDiscDrop = lyricsDiscDrop,
+            lyricsTextAngle = lyricsTextAngle,
+            isHoldingRight = isHoldingRight,
+            stepAngle = stepAngle,
+            animatedDisc1CenterX = animatedDisc1CenterX,
+            animatedDisc2CenterX = animatedDisc2CenterX,
+            onAppClick = onAppClick,
+            changePageWithTransition = changePageWithTransition,
+            appDiscIconSize = appDiscIconSize,
+            iconCornerPercent = iconCornerPercent,
+            appDiscTextSize = appDiscTextSize,
+            appDiscLetterSpacing = appDiscLetterSpacing,
+            appDiscStepAngle = appDiscStepAngle,
+            lyricsFontFamily = lyricsFontFamily,
+            pvFontFamily = pvFontFamily,
+            lyricsEnFontArg = lyricsEnFontArg,
+            lyricWeight = lyricWeight,
+            homeLyricWeight = homeLyricWeight,
+            onLayoutEditModeChange = onLayoutEditModeChange,
+            onClockOffsetChange = onClockOffsetChange,
+            onDateOffsetChange = onDateOffsetChange,
+            onBatteryOffsetChange = onBatteryOffsetChange,
+            onSecondsOffsetChange = onSecondsOffsetChange,
+            onLyricsLineOffsetChange = onLyricsLineOffsetChange,
+            onLyricsMultiOffsetChange = onLyricsMultiOffsetChange,
+            onClockPartScaleChange = onClockPartScaleChange,
+            onDatePartScaleChange = onDatePartScaleChange,
+            onBatteryPartScaleChange = onBatteryPartScaleChange,
+            onSecondsPartScaleChange = onSecondsPartScaleChange,
+            onLyricsLinePartScaleChange = onLyricsLinePartScaleChange,
+            onLyricsMultiPartScaleChange = onLyricsMultiPartScaleChange,
+            onFolderOptionTargetChange = onFolderOptionTargetChange,
+            onFolderPathChange = onFolderPathChange,
+            onPendingFocusFolderChange = onPendingFocusFolderChange,
+            onFolderSelectedIndexChange = onFolderSelectedIndexChange,
+            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
+            onShowFavReorderDialogChange = onShowFavReorderDialogChange,
+            onHoldingRightChange = onHoldingRightChange,
+            onVinylRackOpenChange = onVinylRackOpenChange,
+            onFavSortListChange = onFavSortListChange,
+        )
+    }
+    2 -> {
+        AppListPageSection(
+            repo = repo,
+            currentLauncherPage = currentLauncherPage,
+            monoBgMode = monoBgMode,
+            monoFgMode = monoFgMode,
+            disc3d = disc3d,
+            discTiltX = discTiltX,
+            discTiltY = discTiltY,
+            appSortMode = appSortMode,
+            appSortDescending = appSortDescending,
+            indexShowEnglish = indexShowEnglish,
+            indexMode = indexMode,
+            usageStatsMap = usageStatsMap,
+            dopagakiMode = dopagakiMode,
+            accentColor = accentColor,
+            subColor = subColor,
+            thirdColor = thirdColor,
+            searchQuery = searchQuery,
+            allApps = allApps,
+            isHideMode = isHideMode,
+            appListDiscState = appListDiscState,
+            effBadges = effBadges,
+            usageTierOf = usageTierOf,
+            recentLabelOf = recentLabelOf,
+            indexGroupOf = indexGroupOf,
+            indexDiscState = indexDiscState,
+            indexEntries = indexEntries,
+            disc1CenterY = disc1CenterY,
+            disc2RadiusDp = disc2RadiusDp,
+            disc2CenterY = disc2CenterY,
+            isHoldingLeft = isHoldingLeft,
+            stepAngle = stepAngle,
+            animatedDisc1CenterX = animatedDisc1CenterX,
+            animatedDisc2CenterX = animatedDisc2CenterX,
+            selectedIndexChar = selectedIndexChar,
+            onAppClick = onAppClick,
+            appDiscIconSize = appDiscIconSize,
+            iconCornerPercent = iconCornerPercent,
+            appDiscTextSize = appDiscTextSize,
+            appDiscLetterSpacing = appDiscLetterSpacing,
+            appDiscStepAngle = appDiscStepAngle,
+            onIndexSelectedChange = onIndexSelectedChange,
+            onHoldingRightChange = onHoldingRightChange,
+            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
+            snapDiscTo = snapDiscTo,
+        )
+    }
+    3 -> {
+        FolderPageSection(
+            monoBgMode = monoBgMode,
+            monoFgMode = monoFgMode,
+            disc3d = disc3d,
+            discTiltX = discTiltX,
+            discTiltY = discTiltY,
+            dopagakiMode = dopagakiMode,
+            accentColor = accentColor,
+            subColor = subColor,
+            thirdColor = thirdColor,
+            allApps = allApps,
+            foldersMap = foldersMap,
+            favoriteFolderIds = favoriteFolderIds,
+            folderIcons = folderIcons,
+            isEditingFolder = isEditingFolder,
+            editingSelectedPackages = editingSelectedPackages,
+            folderParents = folderParents,
+            folderPath = folderPath,
+            folderDiscExiting = folderDiscExiting,
+            folderList = folderList,
+            isHoldingFolderWheel = isHoldingFolderWheel,
+            folderDiscState = folderDiscState,
+            folderAppDiscState = folderAppDiscState,
+            effBadges = effBadges,
+            indexDiscState = indexDiscState,
+            indexEntries = indexEntries,
+            folderEntries = folderEntries,
+            selectedFolderId = selectedFolderId,
+            disc1CenterY = disc1CenterY,
+            disc2RadiusDp = disc2RadiusDp,
+            disc2CenterY = disc2CenterY,
+            isHoldingLeft = isHoldingLeft,
+            stepAngle = stepAngle,
+            animatedDisc1CenterX = animatedDisc1CenterX,
+            animatedDisc2CenterX = animatedDisc2CenterX,
+            selectedIndexChar = selectedIndexChar,
+            onAppClick = onAppClick,
+            appDiscIconSize = appDiscIconSize,
+            iconCornerPercent = iconCornerPercent,
+            appDiscTextSize = appDiscTextSize,
+            appDiscLetterSpacing = appDiscLetterSpacing,
+            appDiscStepAngle = appDiscStepAngle,
+            onIndexSelectedChange = onIndexSelectedChange,
+            onFolderSelectedIndexChange = onFolderSelectedIndexChange,
+            onFolderOptionTargetChange = onFolderOptionTargetChange,
+            onEditingSelectedPackagesChange = onEditingSelectedPackagesChange,
+            onPendingFocusFolderChange = onPendingFocusFolderChange,
+            onFolderPathChange = onFolderPathChange,
+            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
+            onHoldingRightChange = onHoldingRightChange,
+            onCreateFolderParentChange = onCreateFolderParentChange,
+            onNewFolderNameInputChange = onNewFolderNameInputChange,
+            onShowCreateFolderDialogChange = onShowCreateFolderDialogChange,
+            snapDiscTo = snapDiscTo,
+            navigateFolderAnimated = navigateFolderAnimated,
+        )
+    }
+}
+}
+
+@Composable
+private fun BoxScope.DialSection(
+    bottomPaddingDp: Dp,
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    dialVisibility: String,
+    dialLastTouchMs: Long,
+    dopagakiMode: Boolean,
+    isLyricsBrowsing: Boolean,
+    pvFullscreen: Boolean,
+    vinylRackOpen: Boolean,
+    accentColor: Color,
+    changePageWithTransition: (Int) -> Unit,
+    onDialLastTouchMsChange: (Long) -> Unit
+) {
+    // 下ダイヤル「自動」: 4秒触らないと引っ込み、下部エリアの長押しで呼び出す
+    var dialRetracted by remember { mutableStateOf(false) }
+    LaunchedEffect(currentLauncherPage) { onDialLastTouchMsChange(System.currentTimeMillis()) }
+    LaunchedEffect(vinylRackOpen) { onDialLastTouchMsChange(System.currentTimeMillis()) }
+    LaunchedEffect(dialVisibility) {
+        while (true) {
+            if (dialVisibility == "auto" && !dialRetracted && System.currentTimeMillis() - dialLastTouchMs > 4000) {
+                dialRetracted = true
+            }
+            delay(500)
+        }
+    }
+    val dialOut = dialVisibility == "always" || !dialRetracted
+    val dialAnim by animateFloatAsState(
+        targetValue = if (dialOut) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "dialAnim"
+    )
+
+            // --- 画面下部 ページ切り替え (ボタン式 / ダイヤル式を設定で切替) ---
+    if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
+        PeekPageDial(
+            currentPage = currentLauncherPage,
+            onPageSelected = { targetPage ->
+                changePageWithTransition(targetPage)
+            },
+            accentColor = accentColor,
+            rainbowGlow = dopagakiMode,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomPaddingDp + 4.dp)
+                .zIndex(250f)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                dialRetracted = false
+                                onDialLastTouchMsChange(System.currentTimeMillis())
+                            }
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    alpha = dialAnim
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                }
+        )
+    } else if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
+        BottomPageDial(
+            currentPage = currentLauncherPage,
+            onPageSelected = { targetPage ->
+                changePageWithTransition(targetPage)
+            },
+            accentColor = accentColor,
+            rainbowGlow = dopagakiMode,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomPaddingDp + 4.dp)
+                .zIndex(250f)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                dialRetracted = false
+                                onDialLastTouchMsChange(System.currentTimeMillis())
+                            }
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    alpha = dialAnim
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                }
+        )
+    }
+}
+
 @Composable
 private fun BoxScope.TouchLayerSection(
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
