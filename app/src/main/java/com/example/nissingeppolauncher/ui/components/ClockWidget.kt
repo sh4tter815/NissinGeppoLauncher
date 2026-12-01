@@ -197,17 +197,14 @@ fun ClockWidget(
                 ) {
                     if (horizontal) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            if (dopagaki) {
-                                DopaFlashText(text = "$hourText:$minuteText", fontSize = 54.sp, lineHeight = 54.sp)
-                            } else {
-                                Text(
-                                    text = "$hourText:$minuteText",
-                                    color = Color.White,
-                                    fontSize = 54.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 54.sp
-                                )
-                            }
+                                                        Text(
+                                text = "$hourText:$minuteText",
+                                color = Color.White,
+                                fontSize = 54.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 54.sp
+                            )
+                        
                             if (hour12) {
                                 Text(
                                     text = ampmText,
@@ -229,17 +226,14 @@ fun ClockWidget(
                         }
                     } else {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        if (dopagaki) {
-                            DopaFlashText(text = hourText, fontSize = 54.sp, lineHeight = 54.sp)
-                        } else {
-                            Text(
-                                text = hourText,
-                                color = Color.White,
-                                fontSize = 54.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 54.sp
-                            )
-                        }
+                                                Text(
+                            text = hourText,
+                            color = Color.White,
+                            fontSize = 54.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 54.sp
+                        )
+                    
                         if (hour12) {
                             Text(
                                 text = ampmText,
@@ -251,17 +245,14 @@ fun ClockWidget(
                         }
                     }
                     Row(verticalAlignment = Alignment.Bottom) {
-                        if (dopagaki) {
-                            DopaFlashText(text = minuteText, fontSize = 54.sp, lineHeight = 54.sp)
-                        } else {
-                            Text(
-                                text = minuteText,
-                                color = Color.White,
-                                fontSize = 54.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 54.sp
-                            )
-                        }
+                                                Text(
+                            text = minuteText,
+                            color = Color.White,
+                            fontSize = 54.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 54.sp
+                        )
+                    
                         if (showSeconds) {
                             Text(
                                 text = ":$secondText",
@@ -287,20 +278,17 @@ fun ClockWidget(
                         ) { openCalendar() },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (dopagaki) {
-                        DopaFlashText(text = dateText, fontSize = 17.sp, maxLines = 1, modifier = Modifier.wrapContentSize(unbounded = true).graphicsLayer { rotationZ = 90f })
-                    } else {
-                        Text(
-                            text = dateText,
-                            color = Color.White.copy(alpha = 0.75f),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .wrapContentSize(unbounded = true)
-                                .graphicsLayer { rotationZ = 90f }
-                        )
-                    }
+                                        Text(
+                        text = dateText,
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .wrapContentSize(unbounded = true)
+                            .graphicsLayer { rotationZ = 90f }
+                    )
+                
                 }
             }
 
@@ -332,9 +320,7 @@ fun ClockWidget(
                         .widthIn(max = 250.dp)
                 ) { line ->
                     val kLine = karaokeLine
-                    if (dopagaki) {
-                        DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else if (kLine != null && kLine.text == line) {
+                    if (kLine != null && kLine.text == line) {
                         KaraokeLyricText(
                             line = kLine,
                             positionMs = karaokePositionMs,
@@ -380,17 +366,14 @@ fun ClockWidget(
             ) {
                 if (horizontal) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        if (dopagaki) {
-                            DopaFlashText(text = "$hourText:$minuteText", fontSize = 54.sp, lineHeight = 54.sp)
-                        } else {
-                            Text(
-                                text = "$hourText:$minuteText",
-                                color = Color.White,
-                                fontSize = 54.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 54.sp
-                            )
-                        }
+                                                Text(
+                            text = "$hourText:$minuteText",
+                            color = Color.White,
+                            fontSize = 54.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 54.sp
+                        )
+                    
                         if (hour12) {
                             Text(
                                 text = ampmText,
@@ -412,17 +395,14 @@ fun ClockWidget(
                     }
                 } else {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    if (dopagaki) {
-                    DopaFlashText(text = hourText, fontSize = 54.sp, lineHeight = 54.sp)
-                    } else {
-                    Text(
-                        text = hourText,
-                        color = Color.White,
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 54.sp
-                    )
-                    }
+                                    Text(
+                    text = hourText,
+                    color = Color.White,
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 54.sp
+                )
+                
                     if (hour12) {
                     Text(
                         text = ampmText,
@@ -434,17 +414,14 @@ fun ClockWidget(
                     }
                 }
                 Row(verticalAlignment = Alignment.Bottom) {
-                    if (dopagaki) {
-                    DopaFlashText(text = minuteText, fontSize = 54.sp, lineHeight = 54.sp)
-                    } else {
-                    Text(
-                        text = minuteText,
-                        color = Color.White,
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 54.sp
-                    )
-                    }
+                                    Text(
+                    text = minuteText,
+                    color = Color.White,
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 54.sp
+                )
+                
                     if (showSeconds) {
                     Text(
                         text = ":$secondText",
@@ -498,9 +475,7 @@ fun ClockWidget(
                         .widthIn(max = 250.dp)
                 ) { line ->
                     val kLine = karaokeLine
-                    if (dopagaki) {
-                        DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else if (kLine != null && kLine.text == line) {
+                    if (kLine != null && kLine.text == line) {
                         KaraokeLyricText(
                             line = kLine,
                             positionMs = karaokePositionMs,
@@ -604,9 +579,7 @@ fun LyricsLineView(
         ) { line ->
             if (line.isNotBlank()) {
                 val kLine = karaokeLine
-                if (dopagaki) {
-                    DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } else if (kLine != null && kLine.text == line) {
+                if (kLine != null && kLine.text == line) {
                     KaraokeLyricText(
                         line = kLine,
                         positionMs = karaokePositionMs,
