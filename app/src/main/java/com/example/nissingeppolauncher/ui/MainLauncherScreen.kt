@@ -1916,7 +1916,7 @@ fun MainLauncherScreen() {
         onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
         onFavoriteFolderIdsChange = { v -> favoriteFolderIds = v },
         onShowDeleteFolderDialogChange = { v -> showDeleteFolderDialog = v },
-        onPendingFocusFolderChange = { v -> pendingFocusFolder = v },
+        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
         onFolderPathChange = { v -> folderPath = v },
         refreshApps = { refreshApps() },
         navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
@@ -1945,7 +1945,6 @@ fun MainLauncherScreen() {
         showLyricSearch = showLyricSearch,
         accentColor = accentColor,
         isSearchActive = isSearchActive,
-        bitmap = bitmap,
         showFavReorderDialog = showFavReorderDialog,
         favSortList = favSortList,
         favoriteOrder = favoriteOrder,
@@ -1973,7 +1972,23 @@ fun MainLauncherScreen() {
         changePageWithTransition = { p -> changePageWithTransition(p) },
         )
 
-        DialogsBSection(
+        DialogsB1Section(
+        context = context,
+        topPaddingDp = topPaddingDp,
+        currentLauncherPage = currentLauncherPage,
+        music = music,
+        lyricsDisplayMode = lyricsDisplayMode,
+        dopagakiMode = dopagakiMode,
+        isLyricsBrowsing = isLyricsBrowsing,
+        pvFullscreen = pvFullscreen,
+        accentColor = accentColor,
+        pvFontFamily = pvFontFamily,
+        onPvFullscreenChange = { v -> pvFullscreen = v },
+        )
+
+        }
+
+        DialogsB2Section(
         context = context,
         topPaddingDp = topPaddingDp,
         coroutineScope = coroutineScope,
@@ -2058,12 +2073,11 @@ fun MainLauncherScreen() {
         onShowDeleteFolderDialogChange = { v -> showDeleteFolderDialog = v },
         onFolderIconsChange = { v -> folderIcons = v },
         onFavoriteFolderIdsChange = { v -> favoriteFolderIds = v },
-        onFolderOptionTargetChange = { v -> folderOptionTarget = v },
+        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
         onShowFolderAppSelectDialogChange = { v -> showFolderAppSelectDialog = v },
         onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
         refreshApps = { refreshApps() },
         )
-        }
     }
 }
 }
@@ -2076,7 +2090,7 @@ fun MainLauncherScreen() {
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
 @Composable
-private fun HeaderSection(
+private fun BoxScope.HeaderSection(
     context: android.content.Context,
     repo: AppRepository,
     currentLauncherPage: Int,
@@ -2515,7 +2529,7 @@ private fun HeaderSection(
 }
 
 @Composable
-private fun DialogsASection(
+private fun BoxScope.DialogsASection(
     context: android.content.Context,
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
     topPaddingDp: Dp,
@@ -2536,7 +2550,6 @@ private fun DialogsASection(
     showLyricSearch: Boolean,
     accentColor: Color,
     isSearchActive: Boolean,
-    bitmap: android.graphics.Bitmap,
     showFavReorderDialog: Boolean,
     favSortList: List<HomeEntry>,
     favoriteOrder: List<String>,
@@ -2847,7 +2860,85 @@ private fun DialogsASection(
 }
 
 @Composable
-private fun DialogsBSection(
+private fun BoxScope.DialogsB1Section(
+    context: android.content.Context,
+    topPaddingDp: Dp,
+    currentLauncherPage: Int,
+    music: MusicController,
+    lyricsDisplayMode: String,
+    dopagakiMode: Boolean,
+    isLyricsBrowsing: Boolean,
+    pvFullscreen: Boolean,
+    accentColor: Color,
+    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    onPvFullscreenChange: (Boolean) -> Unit
+) {
+    // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
+    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = topPaddingDp + 100.dp, end = 22.dp)
+                .size(44.dp)
+                .zIndex(95f)
+                .pressScale()
+                .clickable { onPvFullscreenChange(true) },
+            contentAlignment = Alignment.Center
+        ) {
+            LucideIcon(
+                icon = LucideMaximize,
+                size = 24.dp,
+                color = accentColor
+            )
+        }
+    }
+
+    // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
+    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
+        val skipPosMs = music.positionMs + music.lyricOffsetMs
+        val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
+        val skipCur = music.lyricLines.getOrNull(skipIdx)
+        val skipNext = music.lyricLines.getOrNull(skipIdx + 1)
+        val skipInterlude = when {
+            skipCur == null -> skipIdx < 0 && (music.lyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
+            skipNext == null -> (skipPosMs - skipCur.timeMs) > 8000
+            else -> (skipNext.timeMs - skipCur.timeMs) > 15000 && (skipPosMs - skipCur.timeMs) > 5000
+        }
+        if (skipInterlude) {
+            val skipLabel = when {
+                skipNext != null && skipCur == null -> "前奏をスキップ▷"
+                skipNext != null -> "間奏をスキップ▷"
+                else -> "次の曲へ▷"
+            }
+            val skipTarget = skipNext?.let { (it.timeMs - music.lyricOffsetMs - 300L).coerceAtLeast(0L) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = topPaddingDp + 145.dp + 44.dp, end = 16.dp)
+                    .zIndex(96f),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    text = skipLabel,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 13.sp,
+                    style = LocalTextStyle.current.copy(fontFamily = pvFontFamily),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .pressScale()
+                        .clickable {
+                            android.widget.Toast.makeText(context, if (skipLabel.contains("次の曲")) "次の曲へ" else if (skipLabel.contains("前奏")) "前奏をスキップ" else "間奏をスキップ", android.widget.Toast.LENGTH_SHORT).show()
+                            if (skipTarget != null) music.seekTo(skipTarget) else music.skipToNext()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogsB2Section(
     context: android.content.Context,
     topPaddingDp: Dp,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
@@ -2937,71 +3028,6 @@ private fun DialogsBSection(
     onSelectedAppForOptionChange: (AppInfo?) -> Unit,
     refreshApps: () -> Unit
 ) {
-    // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
-    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = topPaddingDp + 100.dp, end = 22.dp)
-                .size(44.dp)
-                .zIndex(95f)
-                .pressScale()
-                .clickable { onPvFullscreenChange(true) },
-            contentAlignment = Alignment.Center
-        ) {
-            LucideIcon(
-                icon = LucideMaximize,
-                size = 24.dp,
-                color = accentColor
-            )
-        }
-    }
-
-    // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
-    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
-        val skipPosMs = music.positionMs + music.lyricOffsetMs
-        val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
-        val skipCur = music.lyricLines.getOrNull(skipIdx)
-        val skipNext = music.lyricLines.getOrNull(skipIdx + 1)
-        val skipInterlude = when {
-            skipCur == null -> skipIdx < 0 && (music.lyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
-            skipNext == null -> (skipPosMs - skipCur.timeMs) > 8000
-            else -> (skipNext.timeMs - skipCur.timeMs) > 15000 && (skipPosMs - skipCur.timeMs) > 5000
-        }
-        if (skipInterlude) {
-            val skipLabel = when {
-                skipNext != null && skipCur == null -> "前奏をスキップ▷"
-                skipNext != null -> "間奏をスキップ▷"
-                else -> "次の曲へ▷"
-            }
-            val skipTarget = skipNext?.let { (it.timeMs - music.lyricOffsetMs - 300L).coerceAtLeast(0L) }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = topPaddingDp + 145.dp + 44.dp, end = 16.dp)
-                    .zIndex(96f),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Text(
-                    text = skipLabel,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 13.sp,
-                    style = LocalTextStyle.current.copy(fontFamily = pvFontFamily),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .pressScale()
-                        .clickable {
-                            android.widget.Toast.makeText(context, if (skipLabel.contains("次の曲")) "次の曲へ" else if (skipLabel.contains("前奏")) "前奏をスキップ" else "間奏をスキップ", android.widget.Toast.LENGTH_SHORT).show()
-                            if (skipTarget != null) music.seekTo(skipTarget) else music.skipToNext()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                )
-            }
-        }
-    }
-
-    }
-
     // 歌詞の無い曲へ移った等でブラウズ中に行が空になったら、少し待ってからブラウズを自動で閉じる
     // （閉じないと背面のぼかしだけが残り、閉じる手段が無くなってしまうため）
     LaunchedEffect(isLyricsBrowsing, music.lyricLines, music.lyricsLoading) {
@@ -3297,6 +3323,7 @@ private fun DialogsBSection(
             onRefresh = { refreshApps() },
             onDismiss = { onSelectedAppForOptionChange(null) }
         )
+    }
 }
 
 @Composable
