@@ -334,7 +334,7 @@ fun ClockWidget(
                     val kLine = karaokeLine
                     if (dopagaki) {
                         DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else if (kLine != null && kLine.text == line && kLine.words.isNotEmpty()) {
+                    } else if (kLine != null && kLine.text == line) {
                         KaraokeLyricText(
                             line = kLine,
                             positionMs = karaokePositionMs,
@@ -349,7 +349,7 @@ fun ClockWidget(
                     } else {
                         Text(
                             text = lyricMixedFontText(line, lyricEnFontFamily),
-                            color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
+                            color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -500,7 +500,7 @@ fun ClockWidget(
                     val kLine = karaokeLine
                     if (dopagaki) {
                         DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else if (kLine != null && kLine.text == line && kLine.words.isNotEmpty()) {
+                    } else if (kLine != null && kLine.text == line) {
                         KaraokeLyricText(
                             line = kLine,
                             positionMs = karaokePositionMs,
@@ -515,7 +515,7 @@ fun ClockWidget(
                     } else {
                         Text(
                             text = lyricMixedFontText(line, lyricEnFontFamily),
-                            color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
+                            color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -606,7 +606,7 @@ fun LyricsLineView(
                 val kLine = karaokeLine
                 if (dopagaki) {
                     DopaFlashText(text = line, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                } else if (kLine != null && kLine.text == line && kLine.words.isNotEmpty()) {
+                } else if (kLine != null && kLine.text == line) {
                     KaraokeLyricText(
                         line = kLine,
                         positionMs = karaokePositionMs,
@@ -621,7 +621,7 @@ fun LyricsLineView(
                 } else {
                     Text(
                         text = lyricMixedFontText(line, lyricEnFontFamily),
-                        color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
+                        color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
