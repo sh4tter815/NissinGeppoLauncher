@@ -1171,7 +1171,7 @@ fun MainLauncherScreen() {
             }
 
             // リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
-            if (lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
+            if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
               Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
                 LyricsPvLayer(
                     pvTilt3d = disc3d,
@@ -1226,7 +1226,7 @@ fun MainLauncherScreen() {
                     placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
                     appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
                     layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
-                    pvActive = lyricsEnabled && pvEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
+                    pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
                     pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
                     pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
                 )
