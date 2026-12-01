@@ -94,7 +94,7 @@ fun LauncherMultiLineLyrics(
             } else {
                 Text(
                     text = lyricMixedFontText(if (mInterlude) "♪" else (curText ?: ""), enFontFamily),
-                    color = Color.White,
+                    color = if (!mInterlude && curLineObj != null) accentColor else Color.White,
                     fontSize = curBase.sp,
                     fontWeight = lyricWeight,
                     style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = curShadow),
