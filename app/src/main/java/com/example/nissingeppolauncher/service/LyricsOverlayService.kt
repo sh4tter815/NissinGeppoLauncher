@@ -191,7 +191,8 @@ class LyricsOverlayService : Service() {
                         intent.getIntExtra("sub", 0),
                         intent.getIntExtra("third", 0),
                         intent.getIntExtra("background", 0),
-                        intent.getStringExtra("track") ?: ""
+                        intent.getStringExtra("track") ?: "",
+                        intent.getLongExtra("artVersion", 0L)
                     )
                 }
             } catch (e: Exception) {
