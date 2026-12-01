@@ -159,6 +159,7 @@ class LyricsOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        try { AppPreferenceManager(this).loadSharedPaletteIntoState() } catch (e: Exception) { }
         isAlive = true
         lastHeartbeatMs = SystemClock.elapsedRealtime()
         startForegroundWithNotification()
@@ -178,6 +179,25 @@ class LyricsOverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // 前景化を最初に済ませる（startForegroundService の制限時間に間に合わせるため、修復より先に呼ぶ）
         startForegroundWithNotification()
+        // 音楽アプリからのアートワーク・パレット共有（段階①: 色の共有）
+        if (intent?.action == "com.example.nissingeppolauncher.action.PALETTE") {
+            try {
+                val apm = AppPreferenceManager(this)
+                if (intent.getBooleanExtra("cleared", false)) {
+                    apm.clearSharedPalette()
+                } else {
+                    apm.setSharedPalette(
+                        intent.getIntExtra("primary", 0),
+                        intent.getIntExtra("sub", 0),
+                        intent.getIntExtra("third", 0),
+                        intent.getIntExtra("background", 0),
+                        intent.getStringExtra("track") ?: ""
+                    )
+                }
+            } catch (e: Exception) {
+                // パレットの受け取りに失敗してもサービスは続ける
+            }
+        }
         // 自己修復: サービスが生きていても窓だけ剥がれていることがある（HyperOS 等の独自制限）。
         // start のたびに窓の付き具合を確認し、外れていたら作り直す（オンオフし直さなくて済むように）
         try {
