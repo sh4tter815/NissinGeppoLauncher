@@ -703,6 +703,14 @@ fun KaraokeLyricText(
     lineEndMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
+    // 歌唱色の明度が低いとき（グレー・紺・ワインレッドなど）は、暗い背景でも読めるように白いグローを付ける。
+    // カラオケ風（白い下敷き）がONのときは下敷きで読めるので、グローは付けない
+    val sungLum = 0.299f * sungColor.red + 0.587f * sungColor.green + 0.114f * sungColor.blue
+    val effShadow = when {
+        sungUnderlay -> null
+        sungLum < 0.35f -> Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f)
+        else -> shadow
+    }
     if (line.words.isEmpty() && !(lineWipe && lineEndMs > line.timeMs)) {
         // 行同期: ワイプはできないので行全体を歌唱色で塗る。カラオケ風（白い下敷き）がONなら白枠も付ける
         Box(modifier = modifier) {
@@ -736,7 +744,7 @@ fun KaraokeLyricText(
                 textAlign = textAlign,
                 maxLines = maxLines,
                 overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow)
+                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = effShadow)
             )
         }
         return
@@ -877,7 +885,7 @@ fun KaraokeLyricText(
                 textAlign = textAlign,
                 maxLines = maxLines,
                 overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
+                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = effShadow),
                 onTextLayout = { layoutResult = it }
             )
         }

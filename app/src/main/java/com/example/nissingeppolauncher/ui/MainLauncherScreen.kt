@@ -3196,6 +3196,7 @@ fun MainLauncherScreen() {
         // アップデート通知ダイアログ
         if (showUpdateDialog && updateInfo != null) {
             UpdateDialog(
+                accentColor = accentColor,
                 info = updateInfo!!,
                 onDismiss = {
                     showUpdateDialog = false
@@ -3281,109 +3282,87 @@ fun MainLauncherScreen() {
         }
 
         // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
-        if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
-            LyricsBrowseOverlayHost(
-                music = music,
-                repo = repo,
-                context = context,
-                scope = coroutineScope,
-                startIndex = lyricsBrowseStartIndex,
-                lyricsFontFamily = lyricsFontFamily,
-                lyricsEnFontArg = lyricsEnFontArg,
-                currentFontFamily = currentFontFamily,
-                lyricWeight = pagesLyricWeight,
-                accentColor = accentColor,
-                subColor = subColor,
-                thirdColor = thirdColor,
-                topPaddingDp = topPaddingDp,
-                translationEnabled = translationEnabled,
-                onToggleTranslation = {
-                    translationEnabled = !translationEnabled
-                    repo.prefManager.setLyricTranslationEnabled(translationEnabled)
-                },
-                dopagaki = dopagakiMode,
-                onToggleDopagaki = {
-                    dopagakiMode = !dopagakiMode
-                    repo.prefManager.setDopagakiEnabled(dopagakiMode)
-                },
-                pvEnabled = pvEnabled,
-                onTogglePv = {
-                    pvEnabled = !pvEnabled
-                    repo.prefManager.setPvEnabled(pvEnabled)
-                },
-                homeLyricsEnabled = lyricsEnabled,
-                onToggleHomeLyrics = {
-                    lyricsEnabled = !lyricsEnabled
-                    repo.prefManager.setLyricsEnabled(lyricsEnabled)
-                    if (!lyricsEnabled) {
-                        com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-                    }
-                },
-                karaokeUnderlay = karaokeUnderlay,
-                onToggleKaraokeUnderlay = {
-                    karaokeUnderlay = !karaokeUnderlay
-                    repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
-                },
-                lineWipe = lineSyncWipe,
-                onToggleLineWipe = {
-                    lineSyncWipe = !lineSyncWipe
-                    repo.prefManager.setLineSyncWipeEnabled(lineSyncWipe)
-                },
-                boldEnabled = lyricsBold,
-                onToggleBold = {
-                    lyricsBold = !lyricsBold
-                    repo.prefManager.setLyricsBold(lyricsBold)
-                },
-                boldScope = lyricsBoldScope,
-                onBoldScopeChange = { v ->
-                    lyricsBoldScope = v
-                    repo.prefManager.setLyricsBoldScope(v)
-                },
-                underlayHaloDp = karaokeHalo,
-                onOpenSearch = { showLyricSearch = true },
-                onCloseBrowse = { isLyricsBrowsing = false }
-            )
-        }
-
-        // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
-        if (pvFullscreen && currentLauncherPage == 1) {
-            LyricsFullscreenOverlay(
-                pvTilt3d = disc3d,
-                lines = music.lyricLines,
-                positionMs = music.positionMs,
-                lyricOffsetMs = music.lyricOffsetMs,
-                displayMode = lyricsDisplayMode,
-                bold = lyricsBold && lyricsBoldScope != "home",
-                fontFamily = pvFontFamily,
-                enFontFamily = lyricsEnFontArg,
-                lyricWeight = pagesLyricWeight,
-                accentColor = effectiveAccent,
-                subColor = effectiveSub,
-                thirdColor = effectiveThird,
-                karaokeUnderlay = karaokeUnderlay,
-                underlayHaloDp = karaokeHalo,
-                lineWipe = lineSyncWipe,
-                artwork = music.art,
-                artworkBackground = artworkBackground,
-                liquidEnabled = liquidBackground,
-                title = music.trackTitle,
-                artist = music.trackArtist,
-                album = music.trackAlbum,
-                partsEntry = pvPartsEntry,
-                dopagaki = dopagakiMode,
-                tiltX = discTiltX,
-                tiltY = discTiltY,
-                pvFontScale = pvFontScale,
-                pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
-                pvRuby = pvRuby,
-                pvInterludeArt = pvInterludeArt,
-                liquidSpeed = liquidSpeed,
-                liquidAlphaMul = liquidAlpha,
-                onClose = { pvFullscreen = false },
-                onSeek = { pos -> music.seekTo(pos) },
-                onNextTrack = { music.skipToNext() }
-            )
-        }
+        LyricsOverlaysSection(
+            music = music,
+            repo = repo,
+            context = context,
+            scope = coroutineScope,
+            isLyricsBrowsing = isLyricsBrowsing,
+            browseStartIndex = lyricsBrowseStartIndex,
+            lyricsFontFamily = lyricsFontFamily,
+            lyricsEnFontArg = lyricsEnFontArg,
+            currentFontFamily = currentFontFamily,
+            pvFontFamily = pvFontFamily,
+            pagesLyricWeight = pagesLyricWeight,
+            accentColor = accentColor,
+            subColor = subColor,
+            thirdColor = thirdColor,
+            effectiveAccent = effectiveAccent,
+            effectiveSub = effectiveSub,
+            effectiveThird = effectiveThird,
+            topPaddingDp = topPaddingDp,
+            translationEnabled = translationEnabled,
+            onToggleTranslation = {
+                translationEnabled = !translationEnabled
+                repo.prefManager.setLyricTranslationEnabled(translationEnabled)
+            },
+            onToggleDopagaki = {
+                dopagakiMode = !dopagakiMode
+                repo.prefManager.setDopagakiEnabled(dopagakiMode)
+            },
+            onTogglePv = {
+                pvEnabled = !pvEnabled
+                repo.prefManager.setPvEnabled(pvEnabled)
+            },
+            onToggleHomeLyrics = {
+                lyricsEnabled = !lyricsEnabled
+                repo.prefManager.setLyricsEnabled(lyricsEnabled)
+                if (!lyricsEnabled) {
+                com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
+                }
+            },
+            onToggleKaraokeUnderlay = {
+                karaokeUnderlay = !karaokeUnderlay
+                repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
+            },
+            onToggleLineWipe = {
+                lineSyncWipe = !lineSyncWipe
+                repo.prefManager.setLineSyncWipeEnabled(lineSyncWipe)
+            },
+            onToggleBold = {
+                lyricsBold = !lyricsBold
+                repo.prefManager.setLyricsBold(lyricsBold)
+            },
+            dopagakiMode = dopagakiMode,
+            pvEnabled = pvEnabled,
+            lyricsEnabled = lyricsEnabled,
+            karaokeUnderlay = karaokeUnderlay,
+            lineSyncWipe = lineSyncWipe,
+            lyricsBold = lyricsBold,
+            onBoldScopeChange = { v ->
+                lyricsBoldScope = v
+                repo.prefManager.setLyricsBoldScope(v)
+            },
+            lyricsBoldScope = lyricsBoldScope,
+            karaokeHalo = karaokeHalo,
+            onOpenSearch = { showLyricSearch = true },
+            onCloseBrowse = { isLyricsBrowsing = false },
+            pvFullscreen = pvFullscreen,
+            currentPage = currentLauncherPage,
+            lyricsDisplayMode = lyricsDisplayMode,
+            artworkBackground = artworkBackground,
+            liquidBackground = liquidBackground,
+            pvPartsEntry = pvPartsEntry,
+            discTiltX = discTiltX,
+            discTiltY = discTiltY,
+            pvFontScale = pvFontScale,
+            pvTextColor = pvTextColor,
+            pvRuby = pvRuby,
+            pvInterludeArt = pvInterludeArt,
+            liquidSpeed = liquidSpeed,
+            liquidAlpha = liquidAlpha,
+            onCloseFullscreen = { pvFullscreen = false }
+        )
 
         // 非表示モード中は背景を段階的に暗くする
         LaunchedEffect(isHideMode) {
@@ -3922,4 +3901,138 @@ private fun LyricsBrowseOverlayHost(
         underlayHaloDp = underlayHaloDp,
         onClose = onCloseBrowse
     )
+}
+
+// 歌詞ブラウズと全画面オーバーレイの表示ブロック（MainLauncherScreen のメソッドサイズ対策で分離）
+@Composable
+private fun LyricsOverlaysSection(
+    music: MusicController,
+    repo: AppRepository,
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    isLyricsBrowsing: Boolean,
+    browseStartIndex: Int,
+    lyricsFontFamily: FontFamily?,
+    lyricsEnFontArg: FontFamily?,
+    currentFontFamily: FontFamily?,
+    pvFontFamily: FontFamily?,
+    pagesLyricWeight: FontWeight,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    effectiveAccent: Color,
+    effectiveSub: Color,
+    effectiveThird: Color,
+    topPaddingDp: Dp,
+    translationEnabled: Boolean,
+    onToggleTranslation: () -> Unit,
+    dopagakiMode: Boolean,
+    onToggleDopagaki: () -> Unit,
+    pvEnabled: Boolean,
+    onTogglePv: () -> Unit,
+    lyricsEnabled: Boolean,
+    onToggleHomeLyrics: () -> Unit,
+    karaokeUnderlay: Boolean,
+    onToggleKaraokeUnderlay: () -> Unit,
+    lineSyncWipe: Boolean,
+    onToggleLineWipe: () -> Unit,
+    lyricsBold: Boolean,
+    onToggleBold: () -> Unit,
+    lyricsBoldScope: String,
+    onBoldScopeChange: (String) -> Unit,
+    karaokeHalo: Float,
+    onOpenSearch: () -> Unit,
+    onCloseBrowse: () -> Unit,
+    pvFullscreen: Boolean,
+    currentPage: Int,
+    lyricsDisplayMode: String,
+    artworkBackground: Color?,
+    liquidBackground: Boolean,
+    pvPartsEntry: Boolean,
+    discTiltX: androidx.compose.runtime.State<Float>,
+    discTiltY: androidx.compose.runtime.State<Float>,
+    pvFontScale: Float,
+    pvTextColor: String,
+    pvRuby: Boolean,
+    pvInterludeArt: Boolean,
+    liquidSpeed: Float,
+    liquidAlpha: Float,
+    onCloseFullscreen: () -> Unit
+) {
+        if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
+            LyricsBrowseOverlayHost(
+                music = music,
+                repo = repo,
+                context = context,
+                scope = coroutineScope,
+                startIndex = browseStartIndex,
+                lyricsFontFamily = lyricsFontFamily,
+                lyricsEnFontArg = lyricsEnFontArg,
+                currentFontFamily = currentFontFamily,
+                lyricWeight = pagesLyricWeight,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                topPaddingDp = topPaddingDp,
+                translationEnabled = translationEnabled,
+                onToggleTranslation = onToggleTranslation,
+                dopagaki = dopagakiMode,
+                onToggleDopagaki = onToggleDopagaki,
+                pvEnabled = pvEnabled,
+                onTogglePv = onTogglePv,
+                homeLyricsEnabled = lyricsEnabled,
+                onToggleHomeLyrics = onToggleHomeLyrics,
+                karaokeUnderlay = karaokeUnderlay,
+                onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
+                lineWipe = lineSyncWipe,
+                onToggleLineWipe = onToggleLineWipe,
+                boldEnabled = lyricsBold,
+                onToggleBold = onToggleBold,
+                boldScope = lyricsBoldScope,
+                onBoldScopeChange = onBoldScopeChange,
+                underlayHaloDp = karaokeHalo,
+                onOpenSearch = onOpenSearch,
+                onCloseBrowse = onCloseBrowse
+            )
+        }
+
+        // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
+        if (pvFullscreen && currentPage == 1) {
+            LyricsFullscreenOverlay(
+                pvTilt3d = disc3d,
+                lines = music.lyricLines,
+                positionMs = music.positionMs,
+                lyricOffsetMs = music.lyricOffsetMs,
+                displayMode = lyricsDisplayMode,
+                bold = lyricsBold && lyricsBoldScope != "home",
+                fontFamily = pvFontFamily,
+                enFontFamily = lyricsEnFontArg,
+                lyricWeight = pagesLyricWeight,
+                accentColor = effectiveAccent,
+                subColor = effectiveSub,
+                thirdColor = effectiveThird,
+                karaokeUnderlay = karaokeUnderlay,
+                underlayHaloDp = karaokeHalo,
+                lineWipe = lineSyncWipe,
+                artwork = music.art,
+                artworkBackground = artworkBackground,
+                liquidEnabled = liquidBackground,
+                title = music.trackTitle,
+                artist = music.trackArtist,
+                album = music.trackAlbum,
+                partsEntry = pvPartsEntry,
+                dopagaki = dopagakiMode,
+                tiltX = discTiltX,
+                tiltY = discTiltY,
+                pvFontScale = pvFontScale,
+                pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
+                pvRuby = pvRuby,
+                pvInterludeArt = pvInterludeArt,
+                liquidSpeed = liquidSpeed,
+                liquidAlphaMul = liquidAlpha,
+                onClose = onCloseFullscreen,
+                onSeek = { pos -> music.seekTo(pos) },
+                onNextTrack = { music.skipToNext() }
+            )
+        }
 }
