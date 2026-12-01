@@ -1496,6 +1496,7 @@ fun MainLauncherScreen() {
                         onIndexSelectedChange = { v -> indexSelected = v },
                         onHoldingRightChange = { v -> isHoldingRight = v },
                         onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+                        snapDiscTo = { st, a -> snapDiscTo(st, a) },
                     )
                 }
                 3 -> {
@@ -1552,6 +1553,8 @@ fun MainLauncherScreen() {
                         onCreateFolderParentChange = { v -> createFolderParentId = v },
                         onNewFolderNameInputChange = { v -> newFolderNameInput = v },
                         onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
+                        snapDiscTo = { st, a -> snapDiscTo(st, a) },
+                        navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
                     )
                 }
             }
@@ -3014,7 +3017,8 @@ private fun AppListPageSection(
     appDiscStepAngle: Float,
     onIndexSelectedChange: (Int) -> Unit,
     onHoldingRightChange: (Boolean) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
+    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit
 ) {
     // --- 2: アプリ一覧画面 ---
     DiscWheel(
@@ -3228,7 +3232,9 @@ private fun FolderPageSection(
     onHoldingRightChange: (Boolean) -> Unit,
     onCreateFolderParentChange: (String?) -> Unit,
     onNewFolderNameInputChange: (String) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit
+    onShowCreateFolderDialogChange: (Boolean) -> Unit,
+    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
+    navigateFolderAnimated: (() -> Unit) -> Unit
 ) {
     // --- 3: フォルダ画面 ---
     if (isEditingFolder) {
