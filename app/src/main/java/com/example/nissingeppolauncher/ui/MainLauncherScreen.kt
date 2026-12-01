@@ -1648,218 +1648,45 @@ fun MainLauncherScreen() {
             )
         }
 
-        // --- フォルダページ通常時: 左半分は共通部品の操作レイヤーでフォルダホイールを駆動 ---
-        if (!isTransitioning && currentLauncherPage == 3 && !isEditingFolder) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                ) {
-                    DiscTouchHalf(
-                        state = folderDiscState,
-                        isRight = false,
-                        radiusPx = with(LocalDensity.current) { disc1RadiusDp.dp.toPx() },
-                        isReverseScroll = { repo.prefManager.isReverseScroll() },
-                        modifier = Modifier.fillMaxSize(),
-                        onHoldingChanged = { holding ->
-                            isHoldingFolderWheel = holding
-                            if (!holding && selectedFolderId == "NEW_FOLDER") {
-                                newFolderNameInput = ""
-                            }
-                        },
-                        discCenterXPx = with(LocalDensity.current) { animatedDisc1CenterX.dp.toPx() },
-                        discCenterYPx = with(LocalDensity.current) { (disc1CenterY - topPaddingDp.value - 60f).dp.toPx() },
-                        onItemTap = { idx ->
-                            val tappedId = folderItemsWithNew.getOrNull(idx)?.first
-                            if (tappedId == "__BACK") {
-                                navigateFolderAnimated {
-                                    pendingFocusFolderId = folderPath.lastOrNull()
-                                    folderPath = folderPath.dropLast(1)
-                                }
-                            } else if (tappedId == "NEW_FOLDER" && idx == folderSelectedIndex) {
-                                createFolderParentId = currentFolderParentId
-                                newFolderNameInput = ""
-                                showCreateFolderDialog = true
-                            } else {
-                                folderDiscState.animateToIndex(idx)
-                                if (tappedId == "NEW_FOLDER") {
-                                    newFolderNameInput = ""
-                                }
-                            }
-                        },
-                        onItemLongPress = { idx ->
-                            val id = folderItemsWithNew.getOrNull(idx)?.first
-                            if (id != null && id != "NEW_FOLDER" && id != "__BACK") {
-                                folderOptionTargetId = id
-                            }
-                        }
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
-            }
-        }
-
-        // --- タッチ操作パネル (左半分: アプリ一覧(2) & フォルダ(3)) ---
-        if (!isTransitioning && (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                        .pointerInput(currentLauncherPage, isEditingFolder, indexDiscState, stepAngle) {
-                            awaitPointerEventScope {
-                                try {
-                                    while (true) {
-                                        val down = awaitFirstDown(requireUnconsumed = false)
-                                        val isIndexWheel = (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))
-                                        if (isIndexWheel) {
-                                            isHoldingLeft = true
-                                        } else {
-                                            isHoldingFolderWheel = true
-                                        }
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-
-                                        var lastY = down.position.y
-                                        var maxDist = 0f
-                                        val downTimeMs = System.currentTimeMillis()
-                                        var accumulatedDy = 0f
-                                        var currentStepCount = if (isIndexWheel) {
-                                            (-indexDiscState.rawRotation / stepAngle).roundToInt()
-                                        } else {
-                                            (-folderWheelRotationAnim.value / folderStepAngle).roundToInt().coerceIn(0, folderItemsWithNew.size - 1)
-                                        }
-                                        val stepThreshold = 40f // スワイプの感度調整
-
-                                        drag(down.id) { change ->
-                                            change.consume()
-                                            maxDist = maxOf(maxDist, (change.position - down.position).getDistance())
-                                            // パネル駆動でもスクロール中フラグを立てる（索引の文字表示などが isScrolling を見ているため）
-                                            if (isIndexWheel) indexDiscState.isScrolling = true
-                                            val rawDeltaY = change.position.y - lastY
-                                            val deltaY = rawDeltaY * (if (repo.prefManager.isReverseScroll()) -1f else 1f)
-                                            lastY = change.position.y
-                                            accumulatedDy += deltaY
-
-                                            while (accumulatedDy >= stepThreshold) {
-                                                accumulatedDy -= stepThreshold
-                                                currentStepCount++
-                                                if (isIndexWheel) {
-                                                    val targetRotation = -currentStepCount * stepAngle
-                                                    indexDiscState.rawRotation = targetRotation
-                                                    coroutineScope.launch {
-                                                        indexDiscState.rotationAnim.animateTo(
-                                                            targetValue = targetRotation,
-                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                        )
-                                                    }
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                } else {
-                                                    if (folderItemsWithNew.isNotEmpty()) {
-                                                        val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
-                                                        val maxFolderRotation = 0f
-                                                        val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
-                                                        currentStepCount = clampedStep
-                                                        val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
-                                                        coroutineScope.launch {
-                                                            folderWheelRotationAnim.animateTo(
-                                                                targetValue = targetRotation,
-                                                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                            )
-                                                        }
-                                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                    }
-                                                }
-                                            }
-
-                                            while (accumulatedDy <= -stepThreshold) {
-                                                accumulatedDy += stepThreshold
-                                                currentStepCount--
-                                                if (isIndexWheel) {
-                                                    val targetRotation = -currentStepCount * stepAngle
-                                                    indexDiscState.rawRotation = targetRotation
-                                                    coroutineScope.launch {
-                                                        indexDiscState.rotationAnim.animateTo(
-                                                            targetValue = targetRotation,
-                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                        )
-                                                    }
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                } else {
-                                                    if (folderItemsWithNew.isNotEmpty()) {
-                                                        val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
-                                                        val maxFolderRotation = 0f
-                                                        val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
-                                                        currentStepCount = clampedStep
-                                                        val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
-                                                        coroutineScope.launch {
-                                                            folderWheelRotationAnim.animateTo(
-                                                                targetValue = targetRotation,
-                                                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                            )
-                                                        }
-                                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 指を離した瞬間: 索引ダイヤルのタップを数え、5回タップで非表示アプリリストを開く
-                                        if (currentLauncherPage == 2 && !isEditingFolder) {
-                                            val heldMs = System.currentTimeMillis() - downTimeMs
-                                            if (maxDist < 14f && heldMs < 300L) {
-                                                val nowTap = System.currentTimeMillis()
-                                                indexTapCount = if (nowTap - lastIndexTapMs < 3000L) indexTapCount + 1 else 1
-                                                lastIndexTapMs = nowTap
-                                                if (indexTapCount >= 5) {
-                                                    indexTapCount = 0
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    if (repo.prefManager.isUsePasscodeForHidden()) {
-                                                        showPasscodeDialog = true
-                                                    } else {
-                                                        isHideMode = true
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        if (currentLauncherPage == 3 && folderItemsWithNew.isNotEmpty()) {
-                                            if (selectedFolderId == "NEW_FOLDER") {
-                                                newFolderNameInput = ""
-                                            }
-                                        }
-
-                                        isHoldingLeft = false
-                                        isHoldingFolderWheel = false
-                                        indexDiscState.isScrolling = false
-                                    }
-                                } finally {
-                                    isHoldingLeft = false
-                                    isHoldingFolderWheel = false
-                                    indexDiscState.isScrolling = false
-                                }
-                            }
-                        }
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
-            }
-        }
+        TouchLayerSection(
+        haptic = haptic,
+        view = view,
+        topPaddingDp = topPaddingDp,
+        bottomPaddingDp = bottomPaddingDp,
+        coroutineScope = coroutineScope,
+        repo = repo,
+        currentLauncherPage = currentLauncherPage,
+        isTransitioning = isTransitioning,
+        isEditingFolder = isEditingFolder,
+        indexTapCount = indexTapCount,
+        lastIndexTapMs = lastIndexTapMs,
+        folderPath = folderPath,
+        navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
+        folderWheelRotationAnim = folderWheelRotationAnim,
+        folderDiscState = folderDiscState,
+        folderSelectedIndex = folderSelectedIndex,
+        indexDiscState = indexDiscState,
+        folderStepAngle = folderStepAngle,
+        currentFolderParentId = currentFolderParentId,
+        folderItemsWithNew = folderItemsWithNew,
+        selectedFolderId = selectedFolderId,
+        disc1RadiusDp = disc1RadiusDp,
+        disc1CenterY = disc1CenterY,
+        stepAngle = stepAngle,
+        animatedDisc1CenterX = animatedDisc1CenterX,
+        onIsHoldingFolderWheelChange = { v -> isHoldingFolderWheel = v },
+        onIsHoldingLeftChange = { v -> isHoldingLeft = v },
+        onNewFolderNameInputChange = { v -> newFolderNameInput = v },
+        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+        onFolderPathChange = { v -> folderPath = v },
+        onCreateFolderParentChange = { v -> createFolderParentId = v },
+        onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
+        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+        onShowPasscodeDialogChange = { v -> showPasscodeDialog = v },
+        onIsHideModeChange = { v -> isHideMode = v },
+        onIndexTapCountChange = { v -> indexTapCount = v },
+        onLastIndexTapMsChange = { v -> lastIndexTapMs = v },
+        )
 
 
     // 昇順/降順の切替
@@ -2089,6 +1916,260 @@ fun MainLauncherScreen() {
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
+@Composable
+private fun BoxScope.TouchLayerSection(
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    view: android.view.View,
+    topPaddingDp: Dp,
+    bottomPaddingDp: Dp,
+    coroutineScope: kotlinx.coroutines.CoroutineScope,
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    isTransitioning: Boolean,
+    isEditingFolder: Boolean,
+    indexTapCount: Int,
+    lastIndexTapMs: Long,
+    folderPath: List<String>,
+    navigateFolderAnimated: (()->Unit)->Unit,
+    folderWheelRotationAnim: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    folderDiscState: DiscCarouselState,
+    folderSelectedIndex: Int,
+    indexDiscState: DiscCarouselState,
+    folderStepAngle: Float,
+    currentFolderParentId: String?,
+    folderItemsWithNew: List<Pair<String, String>>,
+    selectedFolderId: String?,
+    disc1RadiusDp: Float,
+    disc1CenterY: Float,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    onIsHoldingFolderWheelChange: (Boolean) -> Unit,
+    onIsHoldingLeftChange: (Boolean) -> Unit,
+    onNewFolderNameInputChange: (String) -> Unit,
+    onPendingFocusFolderChange: (String?) -> Unit,
+    onFolderPathChange: (List<String>) -> Unit,
+    onCreateFolderParentChange: (String?) -> Unit,
+    onShowCreateFolderDialogChange: (Boolean) -> Unit,
+    onFolderOptionTargetChange: (String?) -> Unit,
+    onShowPasscodeDialogChange: (Boolean) -> Unit,
+    onIsHideModeChange: (Boolean) -> Unit,
+    onIndexTapCountChange: (Int) -> Unit,
+    onLastIndexTapMsChange: (Long) -> Unit
+) {
+    // --- フォルダページ通常時: 左半分は共通部品の操作レイヤーでフォルダホイールを駆動 ---
+    if (!isTransitioning && currentLauncherPage == 3 && !isEditingFolder) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f)
+            ) {
+                DiscTouchHalf(
+                    state = folderDiscState,
+                    isRight = false,
+                    radiusPx = with(LocalDensity.current) { disc1RadiusDp.dp.toPx() },
+                    isReverseScroll = { repo.prefManager.isReverseScroll() },
+                    modifier = Modifier.fillMaxSize(),
+                    onHoldingChanged = { holding ->
+                        onIsHoldingFolderWheelChange(holding)
+                        if (!holding && selectedFolderId == "NEW_FOLDER") {
+                            onNewFolderNameInputChange("")
+                        }
+                    },
+                    discCenterXPx = with(LocalDensity.current) { animatedDisc1CenterX.dp.toPx() },
+                    discCenterYPx = with(LocalDensity.current) { (disc1CenterY - topPaddingDp.value - 60f).dp.toPx() },
+                    onItemTap = { idx ->
+                        val tappedId = folderItemsWithNew.getOrNull(idx)?.first
+                        if (tappedId == "__BACK") {
+                            navigateFolderAnimated {
+                                onPendingFocusFolderChange(folderPath.lastOrNull())
+                                onFolderPathChange(folderPath.dropLast(1))
+                            }
+                        } else if (tappedId == "NEW_FOLDER" && idx == folderSelectedIndex) {
+                            onCreateFolderParentChange(currentFolderParentId)
+                            onNewFolderNameInputChange("")
+                            onShowCreateFolderDialogChange(true)
+                        } else {
+                            folderDiscState.animateToIndex(idx)
+                            if (tappedId == "NEW_FOLDER") {
+                                onNewFolderNameInputChange("")
+                            }
+                        }
+                    },
+                    onItemLongPress = { idx ->
+                        val id = folderItemsWithNew.getOrNull(idx)?.first
+                        if (id != null && id != "NEW_FOLDER" && id != "__BACK") {
+                            onFolderOptionTargetChange(id)
+                        }
+                    }
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f)
+            )
+        }
+    }
+
+    // --- タッチ操作パネル (左半分: アプリ一覧(2) & フォルダ(3)) ---
+    if (!isTransitioning && (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f)
+                    .pointerInput(currentLauncherPage, isEditingFolder, indexDiscState, stepAngle) {
+                        awaitPointerEventScope {
+                            try {
+                                while (true) {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val isIndexWheel = (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))
+                                    if (isIndexWheel) {
+                                        onIsHoldingLeftChange(true)
+                                    } else {
+                                        onIsHoldingFolderWheelChange(true)
+                                    }
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+
+                                    var lastY = down.position.y
+                                    var maxDist = 0f
+                                    val downTimeMs = System.currentTimeMillis()
+                                    var accumulatedDy = 0f
+                                    var currentStepCount = if (isIndexWheel) {
+                                        (-indexDiscState.rawRotation / stepAngle).roundToInt()
+                                    } else {
+                                        (-folderWheelRotationAnim.value / folderStepAngle).roundToInt().coerceIn(0, folderItemsWithNew.size - 1)
+                                    }
+                                    val stepThreshold = 40f // スワイプの感度調整
+
+                                    drag(down.id) { change ->
+                                        change.consume()
+                                        maxDist = maxOf(maxDist, (change.position - down.position).getDistance())
+                                        // パネル駆動でもスクロール中フラグを立てる（索引の文字表示などが isScrolling を見ているため）
+                                        if (isIndexWheel) indexDiscState.isScrolling = true
+                                        val rawDeltaY = change.position.y - lastY
+                                        val deltaY = rawDeltaY * (if (repo.prefManager.isReverseScroll()) -1f else 1f)
+                                        lastY = change.position.y
+                                        accumulatedDy += deltaY
+
+                                        while (accumulatedDy >= stepThreshold) {
+                                            accumulatedDy -= stepThreshold
+                                            currentStepCount++
+                                            if (isIndexWheel) {
+                                                val targetRotation = -currentStepCount * stepAngle
+                                                indexDiscState.rawRotation = targetRotation
+                                                coroutineScope.launch {
+                                                    indexDiscState.rotationAnim.animateTo(
+                                                        targetValue = targetRotation,
+                                                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                    )
+                                                }
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                            } else {
+                                                if (folderItemsWithNew.isNotEmpty()) {
+                                                    val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
+                                                    val maxFolderRotation = 0f
+                                                    val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
+                                                    currentStepCount = clampedStep
+                                                    val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
+                                                    coroutineScope.launch {
+                                                        folderWheelRotationAnim.animateTo(
+                                                            targetValue = targetRotation,
+                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                }
+                                            }
+                                        }
+
+                                        while (accumulatedDy <= -stepThreshold) {
+                                            accumulatedDy += stepThreshold
+                                            currentStepCount--
+                                            if (isIndexWheel) {
+                                                val targetRotation = -currentStepCount * stepAngle
+                                                indexDiscState.rawRotation = targetRotation
+                                                coroutineScope.launch {
+                                                    indexDiscState.rotationAnim.animateTo(
+                                                        targetValue = targetRotation,
+                                                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                    )
+                                                }
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                            } else {
+                                                if (folderItemsWithNew.isNotEmpty()) {
+                                                    val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
+                                                    val maxFolderRotation = 0f
+                                                    val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
+                                                    currentStepCount = clampedStep
+                                                    val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
+                                                    coroutineScope.launch {
+                                                        folderWheelRotationAnim.animateTo(
+                                                            targetValue = targetRotation,
+                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 指を離した瞬間: 索引ダイヤルのタップを数え、5回タップで非表示アプリリストを開く
+                                    if (currentLauncherPage == 2 && !isEditingFolder) {
+                                        val heldMs = System.currentTimeMillis() - downTimeMs
+                                        if (maxDist < 14f && heldMs < 300L) {
+                                            val nowTap = System.currentTimeMillis()
+                                            onIndexTapCountChange(if (nowTap - lastIndexTapMs < 3000L) indexTapCount + 1 else 1)
+                                            onLastIndexTapMsChange(nowTap)
+                                            if (indexTapCount >= 5) {
+                                                onIndexTapCountChange(0)
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                if (repo.prefManager.isUsePasscodeForHidden()) {
+                                                    onShowPasscodeDialogChange(true)
+                                                } else {
+                                                    onIsHideModeChange(true)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    if (currentLauncherPage == 3 && folderItemsWithNew.isNotEmpty()) {
+                                        if (selectedFolderId == "NEW_FOLDER") {
+                                            onNewFolderNameInputChange("")
+                                        }
+                                    }
+
+                                    onIsHoldingLeftChange(false)
+                                    onIsHoldingFolderWheelChange(false)
+                                    indexDiscState.isScrolling = false
+                                }
+                            } finally {
+                                onIsHoldingLeftChange(false)
+                                onIsHoldingFolderWheelChange(false)
+                                indexDiscState.isScrolling = false
+                            }
+                        }
+                    }
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f)
+            )
+        }
+    }
+}
+
 @Composable
 private fun BoxScope.HeaderSection(
     context: android.content.Context,
