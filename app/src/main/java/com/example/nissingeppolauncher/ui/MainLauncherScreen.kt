@@ -401,7 +401,6 @@ fun MainLauncherScreen() {
     // 歌詞の対訳（洋楽向け）: 歌詞ブラウズ内のボタンでON/OFFする
     var translationEnabled by remember { mutableStateOf(false) }
     var karaokeUnderlay by remember { mutableStateOf(repo.prefManager.isKaraokeUnderlayEnabled()) }
-    var lineSyncWipe by remember { mutableStateOf(repo.prefManager.isLineSyncWipeEnabled()) }
     LaunchedEffect(Unit) {
         translationEnabled = repo.prefManager.isLyricTranslationEnabled()
     }
@@ -1122,87 +1121,126 @@ fun MainLauncherScreen() {
                 }
             }
         ) {
-                BackdropSection(
-                topPaddingDp = topPaddingDp,
-                screenWidthDp = screenWidthDp,
-                repo = repo,
-                currentLauncherPage = currentLauncherPage,
-                matchArtwork = matchArtwork,
-                matchWallpaper = matchWallpaper,
-                bgMode = bgMode,
-                useArtworkBg = useArtworkBg,
-                liquidBackground = liquidBackground,
-                disc3d = disc3d,
-                discTiltX = discTiltX,
-                discTiltY = discTiltY,
-                music = music,
-                artworkBackground = artworkBackground,
-                wallpaperBackground = wallpaperBackground,
-                lyricsDisplayMode = lyricsDisplayMode,
-                lyricsEnabled = lyricsEnabled,
-                powerSaveActive = powerSaveActive,
-                pvFontScale = pvFontScale,
-                pvTopOffset = pvTopOffset,
-                layoutEditMode = layoutEditMode,
-                discOffsetY = discOffsetY,
-                headerOffsetY = headerOffsetY,
-                headerTopDp = headerTopDp,
-                pvOffsetX = pvOffsetX,
-                pvWidthDp = pvWidthDp,
-                pvHeightDp = pvHeightDp,
-                pvEffWidth = pvEffWidth,
-                pvEffHeight = pvEffHeight,
-                tonearmScale = tonearmScale,
-                pvTextColor = pvTextColor,
-                pvRuby = pvRuby,
-                pvInterludeArt = pvInterludeArt,
-                liquidSpeed = liquidSpeed,
-                liquidAlpha = liquidAlpha,
-                wallpaperBlur = wallpaperBlur,
-                lyricsBold = lyricsBold,
-                lyricsBoldScope = lyricsBoldScope,
-                pvPartsEntry = pvPartsEntry,
-                dopagakiMode = dopagakiMode,
-                pvFlashColor = pvFlashColor,
-                pvLineIndex = pvLineIndex,
-                isLyricsBrowsing = isLyricsBrowsing,
-                pvFullscreen = pvFullscreen,
-                appWidgetManager = appWidgetManager,
-                appWidgetHost = appWidgetHost,
-                widgetPlacements = widgetPlacements,
-                translationEnabled = translationEnabled,
-                vinylRackOpen = vinylRackOpen,
-                autoAccent = autoAccent,
-                accentColor = accentColor,
-                effectiveAccent = effectiveAccent,
-                effectiveSub = effectiveSub,
-                effectiveThird = effectiveThird,
-                customBackgroundPath = customBackgroundPath,
-                nightWallpaperActive = nightWallpaperActive,
-                backgroundUpdateKey = backgroundUpdateKey,
-                hideDimStep = hideDimStep,
-                disc1RadiusDp = disc1RadiusDp,
-                disc1CenterX = disc1CenterX,
-                disc1CenterY = disc1CenterY,
-                disc2CenterX = disc2CenterX,
-                disc2CenterY = disc2CenterY,
-                lyricsDiscDrop = lyricsDiscDrop,
-                animatedDisc1CenterX = animatedDisc1CenterX,
-                pvFontFamily = pvFontFamily,
-                lyricsEnFontArg = lyricsEnFontArg,
-                onPvOffsetXChange = { v -> pvOffsetX = v },
-                onPvTopOffsetChange = { v -> pvTopOffset = v },
-                onPvWidthDpChange = { v -> pvWidthDp = v },
-                onPvHeightDpChange = { v -> pvHeightDp = v },
-                onDiscOffsetYChange = { v -> discOffsetY = v },
-                onTonearmScaleChange = { v -> tonearmScale = v },
-                onHeaderOffsetYChange = { v -> headerOffsetY = v },
-                onLayoutEditModeChange = { v -> layoutEditMode = v },
-                onShowWidgetPickerChange = { v -> showWidgetPicker = v },
-                onPvFlashColorChange = { v -> pvFlashColor = v },
-                onPvLineIndexChange = { v -> pvLineIndex = v },
-                onWidgetPlacementsChange = { v -> widgetPlacements = v },
+                WallpaperBackground(
+                    liquidSpeed = liquidSpeed,
+                    liquidAlphaMul = liquidAlpha,
+                    wallpaperBlurDp = wallpaperBlur,
+                    customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
+                    updateKey = backgroundUpdateKey,
+                    isHome = (currentLauncherPage == 1),
+                    currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
+                    dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
+                    artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
+                    liquidEnabled = liquidBackground,
+                    liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
+                    liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,
+                    liquidThird = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 240, 360).toFloat(), 0.72f, 1f) else effectiveThird,
+                    staticMode = powerSaveActive || isLyricsBrowsing || pvFullscreen
                 )
+
+            // 非表示モード中は背景だけを段階的に暗くする（円盤や文字などのUIは暗くしない）
+            if (currentLauncherPage == 2 && hideDimStep > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.15f * hideDimStep))
+                )
+            }
+
+
+            if (dopagakiMode && currentLauncherPage == 1) {
+                // ドパガキ中は画面の縁に虹色の回る枠を出す
+            }
+
+            // ===== 歌詞の読み込み中表示 =====
+            if (music.lyricsLoading && currentLauncherPage == 1) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = topPaddingDp + 185.dp)
+                        .zIndex(58f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator(color = accentColor, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "取得中…",
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 12.sp,
+                        style = LocalTextStyle.current.copy(
+                            shadow = Shadow(color = accentColor.copy(alpha = 0.55f), blurRadius = 12f)
+                        )
+                    )
+                }
+            }
+
+            // リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
+            if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
+              Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
+                LyricsPvLayer(
+                    pvTilt3d = disc3d,
+                    lines = music.lyricLines,
+                    positionMs = music.positionMs,
+                    lyricOffsetMs = music.lyricOffsetMs,
+                    bold = lyricsBold && lyricsBoldScope != "pages",
+                    fontFamily = pvFontFamily,
+                    accentColor = effectiveAccent,
+                    screenWidthDp = pvEffWidth,
+                    translationEnabled = translationEnabled,
+                    translations = music.translations,
+                    pvFontScale = pvFontScale * (pvEffHeight / 200f),
+                    pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
+                    pvRuby = pvRuby,
+                    pvInterludeArt = pvInterludeArt,
+                    pvTopDp = topPaddingDp + 165.dp + pvTopOffset.dp,
+                    interludeTopDp = topPaddingDp + 145.dp,
+                    translationTopDp = topPaddingDp + 320.dp,
+                    partsEntry = pvPartsEntry,
+                    dopagaki = dopagakiMode,
+                    enFontFamily = lyricsEnFontArg,
+                    tiltX = discTiltX,
+                    tiltY = discTiltY,
+                    onAccentFlash = { pvFlashColor = it },
+                    onSeek = { pos -> music.seekTo(pos) },
+                    onNextTrack = { music.skipToNext() },
+                    onLineChange = { pvLineIndex = it }
+                )
+              }
+            }
+
+            // レイアウト編集モードの各種ハンドル（別コンポーザブルに分離）
+            LayoutEditHandles(
+                repo = repo, accentColor = accentColor, layoutEditMode = layoutEditMode, currentPage = currentLauncherPage,
+                topPaddingDp = topPaddingDp, headerTopDp = headerTopDp, screenWidthDp = screenWidthDp,
+                pvOffset = rememberUpdatedState(pvOffsetX), onPvOffsetChange = { pvOffsetX = it },
+                pvTop = rememberUpdatedState(pvTopOffset), onPvTopChange = { pvTopOffset = it },
+                pvWidth = rememberUpdatedState(pvWidthDp), onPvWidthChange = { pvWidthDp = it },
+                pvHeight = rememberUpdatedState(pvHeightDp), onPvHeightChange = { pvHeightDp = it },
+                pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight,
+                disc1CenterX = disc1CenterX, disc1CenterY = disc1CenterY, disc2CenterX = disc2CenterX, disc2CenterY = disc2CenterY,
+                discOffsetY = rememberUpdatedState(discOffsetY), onDiscOffsetYChange = { discOffsetY = it },
+                animatedDisc1CenterX = animatedDisc1CenterX, disc1RadiusDp = disc1RadiusDp, lyricsDiscDrop = lyricsDiscDrop,
+                tonearmScale = rememberUpdatedState(tonearmScale), onTonearmScaleChange = { tonearmScale = it },
+                headerOffsetY = rememberUpdatedState(headerOffsetY), onHeaderOffsetYChange = { headerOffsetY = it }
+            )
+
+            // 他社製ウィジェット（ホームのみ）
+            if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
+                HomeWidgetsLayer(
+                    placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
+                    appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
+                    layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
+                    pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
+                    pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
+                    pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
+                )
+            }
+
+            // レイアウト編集モード: 完了ボタンとヒント（全ページ共通）
+            LayoutEditFinishBar(
+                accentColor = accentColor, topPaddingDp = topPaddingDp, currentPage = currentLauncherPage,
+                layoutEditMode = layoutEditMode, onFinish = { layoutEditMode = false }, onAddWidget = { showWidgetPicker = true }
+            )
 
             // --- メインコンテンツ描画 (0: 設定, 1: ホーム, 2: アプリ一覧, 3: フォルダ) ---
             Box(
@@ -1210,502 +1248,1238 @@ fun MainLauncherScreen() {
                     .fillMaxSize()
                     .graphicsLayer { alpha = transitionAlpha }
             ) {
-                PagesSection(
-
-                currentLauncherPage = currentLauncherPage,
-
-                haptic = haptic,
-
-                topPaddingDp = topPaddingDp,
-
-                screenWidthDp = screenWidthDp,
-
-                repo = repo,
-
-                monoBgMode = monoBgMode,
-
-                monoFgMode = monoFgMode,
-
-                disc3d = disc3d,
-
-                discTiltX = discTiltX,
-
-                discTiltY = discTiltY,
-
-                dateDisplayMode = dateDisplayMode,
-
-                music = music,
-
-                paletteArtKey = paletteArtKey,
-
-                lyricsDisplayMode = lyricsDisplayMode,
-
-                lyricsEnabled = lyricsEnabled,
-
-                sleepRemainingMs = sleepRemainingMs,
-
-                clockShowSeconds = clockShowSeconds,
-
-                clockHorizontal = clockHorizontal,
-
-                clock12h = clock12h,
-
-                clockBattery = clockBattery,
-
-                dateWareki = dateWareki,
-
-                labelsWhilePlaying = labelsWhilePlaying,
-
-                layoutEditMode = layoutEditMode,
-
-                clockOffsetX = clockOffsetX,
-
-                dateOffsetX = dateOffsetX,
-
-                dateOffsetY = dateOffsetY,
-
-                batteryOffsetX = batteryOffsetX,
-
-                batteryOffsetY = batteryOffsetY,
-
-                secondsOffsetX = secondsOffsetX,
-
-                secondsOffsetY = secondsOffsetY,
-
-                clockPartScale = clockPartScale,
-
-                datePartScale = datePartScale,
-
-                batteryPartScale = batteryPartScale,
-
-                secondsPartScale = secondsPartScale,
-
-                lyricsLineOffsetX = lyricsLineOffsetX,
-
-                lyricsLineOffsetY = lyricsLineOffsetY,
-
-                lyricsLinePartScale = lyricsLinePartScale,
-
-                lyricsMultiOffsetX = lyricsMultiOffsetX,
-
-                lyricsMultiOffsetY = lyricsMultiOffsetY,
-
-                lyricsMultiPartScale = lyricsMultiPartScale,
-
-                clockOffsetY = clockOffsetY,
-
-                tonearmScale = tonearmScale,
-
-                dopagakiMode = dopagakiMode,
-
-                isLyricsBrowsing = isLyricsBrowsing,
-
-                pvFullscreen = pvFullscreen,
-
-                translationEnabled = translationEnabled,
-
-                lineSyncWipe = lineSyncWipe,
-
-                vinylRackOpen = vinylRackOpen,
-
-                accentColor = accentColor,
-
-                subColor = subColor,
-
-                thirdColor = thirdColor,
-
-                selectedAppForOption = selectedAppForOption,
-
-                folderOptionTargetId = folderOptionTargetId,
-
-                favSortList = favSortList,
-
-                folderParents = folderParents,
-
-                folderList = folderList,
-
-                folderDiscState = folderDiscState,
-
-                folderSelectedIndex = folderSelectedIndex,
-
-                homeDiscState = homeDiscState,
-
-                homeEntries = homeEntries,
-
-                favEditItemCount = favEditItemCount,
-
-                homeDiscCount = homeDiscCount,
-
-                folderItemsWithNew = folderItemsWithNew,
-
-                isBigDiscLayout = isBigDiscLayout,
-
-                disc1RadiusDp = disc1RadiusDp,
-
-                disc1CenterY = disc1CenterY,
-
-                disc2RadiusDp = disc2RadiusDp,
-
-                disc2CenterY = disc2CenterY,
-
-                lyricsDiscDrop = lyricsDiscDrop,
-
-                lyricsTextAngle = lyricsTextAngle,
-
-                isHoldingRight = isHoldingRight,
-
-                stepAngle = stepAngle,
-
-                animatedDisc1CenterX = animatedDisc1CenterX,
-
-                animatedDisc2CenterX = animatedDisc2CenterX,
-
-                onAppClick = onAppClick,
-
-                appDiscIconSize = appDiscIconSize,
-
-                iconCornerPercent = iconCornerPercent,
-
-                appDiscTextSize = appDiscTextSize,
-
-                appDiscLetterSpacing = appDiscLetterSpacing,
-
-                appDiscStepAngle = appDiscStepAngle,
-
-                lyricsFontFamily = lyricsFontFamily,
-
-                pvFontFamily = pvFontFamily,
-
-                lyricsEnFontArg = lyricsEnFontArg,
-
-                lyricWeight = lyricWeight,
-
-                homeLyricWeight = homeLyricWeight,
-
-                onChanged = {
-                    accentHex = repo.prefManager.getAccentColorHex()
-subHex = repo.prefManager.getSubColorHex()
-thirdHex = repo.prefManager.getThirdColorHex()
-monoBgMode = repo.prefManager.getMonoBgMode()
-monoFgMode = repo.prefManager.getMonoFgMode()
-                    customBackgroundPath = repo.prefManager.getCustomBackgroundPath()
-                    backgroundUpdateKey = System.currentTimeMillis()
-                    customFontPath = repo.prefManager.getCustomFontPath()
-                    useCustomFont = repo.prefManager.isUseCustomFont()
-                    fontChoice = repo.prefManager.getFontChoice()
-                    lyricsDisplayMode = repo.prefManager.getLyricsDisplayMode()
-                    lyricsEnabled = repo.prefManager.isLyricsEnabled()
-                    clockShowSeconds = repo.prefManager.isClockShowSeconds()
-                    clockHorizontal = repo.prefManager.isClockHorizontal()
-                    clock12h = repo.prefManager.isClock12h()
-                    clockBattery = repo.prefManager.isClockShowBattery()
-                    dateWareki = repo.prefManager.isDateWareki()
-                    pageTransitionSpeed = repo.prefManager.getPageTransitionSpeed()
-                    dialVisibility = repo.prefManager.getDialVisibility()
-                    powerSaveMode = repo.prefManager.getPowerSaveMode()
-                    keepScreenOn = repo.prefManager.isKeepScreenOn()
-                    notificationBadges = repo.prefManager.isNotificationBadgesEnabled()
-                    appSortMode = repo.prefManager.getAppSortMode()
-                    appSortDescending = repo.prefManager.isAppSortDescending()
-                    indexShowEnglish = repo.prefManager.isIndexShowEnglish()
-                    indexMode = repo.prefManager.getIndexMode()
-                    indexHideEmpty = repo.prefManager.isIndexHideEmptyEnabled()
-                    labelsWhilePlaying = repo.prefManager.isLabelsWhilePlayingEnabled()
-                    clockOffsetX = repo.prefManager.getClockOffsetXDp()
-                    clockOffsetY = repo.prefManager.getClockOffsetYDp()
-                    lyricsLineOffsetX = repo.prefManager.getLyricsLineOffsetXDp()
-                    lyricsLineOffsetY = repo.prefManager.getLyricsLineOffsetYDp()
-                    lyricsMultiOffsetX = repo.prefManager.getLyricsMultiOffsetXDp()
-                    lyricsMultiOffsetY = repo.prefManager.getLyricsMultiOffsetYDp()
-                    pvOffsetX = repo.prefManager.getPvOffsetXDp()
-                    pvTopOffset = repo.prefManager.getPvTopOffsetDp()
-                    if (repo.prefManager.isLayoutEditRequested()) {
-                        repo.prefManager.clearLayoutEditRequest()
-                        layoutEditMode = true
-                        if (currentLauncherPage != 1) changePageWithTransition(1)
+                when (currentLauncherPage) {
+                    0 -> {
+                        // --- 0: 設定画面 ---
+                        SettingsScreen(
+                            repo = repo,
+                            onBack = {
+                                changePageWithTransition(1)
+                            },
+                            onChanged = {
+                                accentHex = repo.prefManager.getAccentColorHex()
+        subHex = repo.prefManager.getSubColorHex()
+        thirdHex = repo.prefManager.getThirdColorHex()
+        monoBgMode = repo.prefManager.getMonoBgMode()
+        monoFgMode = repo.prefManager.getMonoFgMode()
+                                customBackgroundPath = repo.prefManager.getCustomBackgroundPath()
+                                backgroundUpdateKey = System.currentTimeMillis()
+                                customFontPath = repo.prefManager.getCustomFontPath()
+                                useCustomFont = repo.prefManager.isUseCustomFont()
+                                fontChoice = repo.prefManager.getFontChoice()
+                                lyricsDisplayMode = repo.prefManager.getLyricsDisplayMode()
+                                lyricsEnabled = repo.prefManager.isLyricsEnabled()
+                                clockShowSeconds = repo.prefManager.isClockShowSeconds()
+                                clockHorizontal = repo.prefManager.isClockHorizontal()
+                                clock12h = repo.prefManager.isClock12h()
+                                clockBattery = repo.prefManager.isClockShowBattery()
+                                dateWareki = repo.prefManager.isDateWareki()
+                                pageTransitionSpeed = repo.prefManager.getPageTransitionSpeed()
+                                dialVisibility = repo.prefManager.getDialVisibility()
+                                powerSaveMode = repo.prefManager.getPowerSaveMode()
+                                keepScreenOn = repo.prefManager.isKeepScreenOn()
+                                notificationBadges = repo.prefManager.isNotificationBadgesEnabled()
+                                appSortMode = repo.prefManager.getAppSortMode()
+                                appSortDescending = repo.prefManager.isAppSortDescending()
+                                indexShowEnglish = repo.prefManager.isIndexShowEnglish()
+                                indexMode = repo.prefManager.getIndexMode()
+                                indexHideEmpty = repo.prefManager.isIndexHideEmptyEnabled()
+                                labelsWhilePlaying = repo.prefManager.isLabelsWhilePlayingEnabled()
+                                clockOffsetX = repo.prefManager.getClockOffsetXDp()
+                                clockOffsetY = repo.prefManager.getClockOffsetYDp()
+                                lyricsLineOffsetX = repo.prefManager.getLyricsLineOffsetXDp()
+                                lyricsLineOffsetY = repo.prefManager.getLyricsLineOffsetYDp()
+                                lyricsMultiOffsetX = repo.prefManager.getLyricsMultiOffsetXDp()
+                                lyricsMultiOffsetY = repo.prefManager.getLyricsMultiOffsetYDp()
+                                pvOffsetX = repo.prefManager.getPvOffsetXDp()
+                                pvTopOffset = repo.prefManager.getPvTopOffsetDp()
+                                if (repo.prefManager.isLayoutEditRequested()) {
+                                    repo.prefManager.clearLayoutEditRequest()
+                                    layoutEditMode = true
+                                    if (currentLauncherPage != 1) changePageWithTransition(1)
+                                }
+                                pvFontScale = repo.prefManager.getPvFontScale()
+                                pvTopOffset = repo.prefManager.getPvTopOffsetDp()
+                                discOffsetX = repo.prefManager.getDiscOffsetX()
+                                discOffsetY = repo.prefManager.getDiscOffsetY()
+                                headerOffsetY = repo.prefManager.getHeaderOffsetY()
+                                dateOffsetX = repo.prefManager.getDateOffsetX().let { if (it.isNaN()) dateOffsetX else it }
+                                dateOffsetY = repo.prefManager.getDateOffsetY().let { if (it.isNaN()) dateOffsetY else it }
+                                batteryOffsetX = repo.prefManager.getBatteryOffsetX().let { if (it.isNaN()) batteryOffsetX else it }
+                                batteryOffsetY = repo.prefManager.getBatteryOffsetY().let { if (it.isNaN()) batteryOffsetY else it }
+                                secondsOffsetX = repo.prefManager.getSecondsOffsetX().let { if (it.isNaN()) secondsOffsetX else it }
+                                secondsOffsetY = repo.prefManager.getSecondsOffsetY().let { if (it.isNaN()) secondsOffsetY else it }
+                                discDropOnPv = repo.prefManager.isDiscDropOnPvEnabled()
+                                pvTextColor = repo.prefManager.getPvTextColor()
+                                pvRuby = repo.prefManager.isPvRubyEnabled()
+                                pvInterludeArt = repo.prefManager.isPvInterludeArtEnabled()
+                                liquidSpeed = repo.prefManager.getLiquidSpeed()
+                                liquidAlpha = repo.prefManager.getLiquidAlpha()
+                                wallpaperBlur = repo.prefManager.getWallpaperBlurDp()
+                                if (!lyricsEnabled) {
+                                    com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
+                                } else if (repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
+                                    com.example.nissingeppolauncher.service.LyricsOverlayService.start(context)
+                                }
+                                lyricsPvFont = repo.prefManager.getLyricsPvFont()
+                                lyricsEnFont = repo.prefManager.getLyricsEnFont()
+                                lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
+                                lyricsBold = repo.prefManager.isLyricsBold()
+                                lyricsBoldScope = repo.prefManager.getLyricsBoldScope()
+                                karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
+                                dopagakiMode = repo.prefManager.isDopagakiEnabled()
+                                dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
+                            },
+                            onAppsUpdated = {
+                                refreshApps()
+                            },
+                            accentColor = accentColor,
+                            disc3d = disc3d,
+                            tiltX = discTiltX,
+                            tiltY = discTiltY
+                        )
                     }
-                    pvFontScale = repo.prefManager.getPvFontScale()
-                    pvTopOffset = repo.prefManager.getPvTopOffsetDp()
-                    discOffsetX = repo.prefManager.getDiscOffsetX()
-                    discOffsetY = repo.prefManager.getDiscOffsetY()
-                    headerOffsetY = repo.prefManager.getHeaderOffsetY()
-                    dateOffsetX = repo.prefManager.getDateOffsetX().let { if (it.isNaN()) dateOffsetX else it }
-                    dateOffsetY = repo.prefManager.getDateOffsetY().let { if (it.isNaN()) dateOffsetY else it }
-                    batteryOffsetX = repo.prefManager.getBatteryOffsetX().let { if (it.isNaN()) batteryOffsetX else it }
-                    batteryOffsetY = repo.prefManager.getBatteryOffsetY().let { if (it.isNaN()) batteryOffsetY else it }
-                    secondsOffsetX = repo.prefManager.getSecondsOffsetX().let { if (it.isNaN()) secondsOffsetX else it }
-                    secondsOffsetY = repo.prefManager.getSecondsOffsetY().let { if (it.isNaN()) secondsOffsetY else it }
-                    discDropOnPv = repo.prefManager.isDiscDropOnPvEnabled()
-                    pvTextColor = repo.prefManager.getPvTextColor()
-                    pvRuby = repo.prefManager.isPvRubyEnabled()
-                    pvInterludeArt = repo.prefManager.isPvInterludeArtEnabled()
-                    liquidSpeed = repo.prefManager.getLiquidSpeed()
-                    liquidAlpha = repo.prefManager.getLiquidAlpha()
-                    wallpaperBlur = repo.prefManager.getWallpaperBlurDp()
-                    if (!lyricsEnabled) {
-                        com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-                    } else if (repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
-                        com.example.nissingeppolauncher.service.LyricsOverlayService.start(context)
+                1 -> {
+                    // --- 1: ホーム画面 ---
+                        LayoutClockPart(
+                            offsetX = clockOffsetX,
+                            offsetY = clockOffsetY,
+                            onOffsetChange = { dx, dy -> clockOffsetX += dx; clockOffsetY += dy },
+                            onOffsetSave = { repo.prefManager.setClockOffset(clockOffsetX, clockOffsetY) },
+                            scale = clockPartScale,
+                            onScaleChange = { d -> clockPartScale = (clockPartScale + d).coerceIn(0.5f, 2.5f) },
+                            onScaleSave = { repo.prefManager.setLayoutScale("clock", clockPartScale) },
+                            layoutEditMode = layoutEditMode,
+                            onEnterLayoutEdit = { layoutEditMode = true },
+                            accentColor = accentColor,
+                            topPaddingDp = topPaddingDp
+                        ) {
+                            Column {
+                            ClockWidget(
+                                showDate = false,
+                                showSeconds = false,
+                                horizontal = clockHorizontal,
+                                hour12 = clock12h,
+                                showBattery = false,
+                                wareki = dateWareki,
+                                modifier = Modifier.graphicsLayer {
+                                                                        if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                                lyricsLine = "",
+                                translationText = "",
+                                karaokeLine = null,
+                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
+                                karaokeSungColor = accentColor,
+                                lyricFontFamily = lyricsFontFamily,
+                                lyricEnFontFamily = lyricsEnFontArg,
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                glowColor = accentColor,
+                                rainbowGlow = dopagakiMode
+                            )
+                            if (sleepRemainingMs > 0L) {
+                                val totalSec = sleepRemainingMs / 1000L
+                                val sleepText = if (totalSec >= 3600L) {
+                                    "スリープまで %d:%02d:%02d".format(totalSec / 3600L, (totalSec % 3600L) / 60L, totalSec % 60L)
+                                } else {
+                                    "スリープまで %d:%02d".format(totalSec / 60L, totalSec % 60L)
+                                }
+                                Text(text = sleepText, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+                            }
+                            }
+                        }
+
+
+                    // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
+                    if (lyricsEnabled && lyricsDisplayMode == "line" && !isLyricsBrowsing && (music.currentLineText.isNotBlank() || layoutEditMode)) {
+                        LayoutClockPart(
+                            offsetX = lyricsLineOffsetX,
+                            offsetY = lyricsLineOffsetY,
+                            onOffsetChange = { dx, dy -> lyricsLineOffsetX += dx; lyricsLineOffsetY += dy },
+                            onOffsetSave = { repo.prefManager.setLyricsLineOffset(lyricsLineOffsetX, lyricsLineOffsetY) },
+                            scale = lyricsLinePartScale,
+                            onScaleChange = { d -> lyricsLinePartScale = (lyricsLinePartScale + d).coerceIn(0.5f, 2.5f) },
+                            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_line", lyricsLinePartScale) },
+                            layoutEditMode = layoutEditMode,
+                            onEnterLayoutEdit = { layoutEditMode = true },
+                            accentColor = accentColor,
+                            topPaddingDp = topPaddingDp
+                        ) {
+                            LyricsLineView(
+                                lyricsLine = if (music.currentLineText.isNotBlank()) music.currentLineText else "現在の行のサンプル",
+                                translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
+                                karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
+                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
+                                karaokeSungColor = accentColor,
+                                lyricFontFamily = lyricsFontFamily,
+                                lyricEnFontFamily = lyricsEnFontArg,
+                                glowColor = accentColor,
+                                rainbowGlow = dopagakiMode,
+                                dopagaki = dopagakiMode
+                            )
+                        }
                     }
-                    lyricsPvFont = repo.prefManager.getLyricsPvFont()
-                    lyricsEnFont = repo.prefManager.getLyricsEnFont()
-                    lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
-                    lyricsBold = repo.prefManager.isLyricsBold()
-                    lyricsBoldScope = repo.prefManager.getLyricsBoldScope()
-                    karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
-                    dopagakiMode = repo.prefManager.isDopagakiEnabled()
-                    dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
-                },
 
-                onBack = {
-                    changePageWithTransition(1)
-                },
-
-                onAppsUpdated = {
-                    refreshApps()
-                },
-
-                changePageWithTransition = { p -> changePageWithTransition(p) },
-
-                onLayoutEditModeChange = { v -> layoutEditMode = v },
-
-                onClockOffsetChange = { x, y -> clockOffsetX = x; clockOffsetY = y },
-
-                onDateOffsetChange = { x, y -> dateOffsetX = x; dateOffsetY = y },
-
-                onBatteryOffsetChange = { x, y -> batteryOffsetX = x; batteryOffsetY = y },
-
-                onSecondsOffsetChange = { x, y -> secondsOffsetX = x; secondsOffsetY = y },
-
-                onLyricsLineOffsetChange = { x, y -> lyricsLineOffsetX = x; lyricsLineOffsetY = y },
-
-                onLyricsMultiOffsetChange = { x, y -> lyricsMultiOffsetX = x; lyricsMultiOffsetY = y },
-
-                onClockPartScaleChange = { v -> clockPartScale = v },
-
-                onDatePartScaleChange = { v -> datePartScale = v },
-
-                onBatteryPartScaleChange = { v -> batteryPartScale = v },
-
-                onSecondsPartScaleChange = { v -> secondsPartScale = v },
-
-                onLyricsLinePartScaleChange = { v -> lyricsLinePartScale = v },
-
-                onLyricsMultiPartScaleChange = { v -> lyricsMultiPartScale = v },
-
-                onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-
-                onFolderPathChange = { v -> folderPath = v },
-
-                onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-
-                onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
-
-                onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-
-                onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
-
-                onHoldingRightChange = { v -> isHoldingRight = v },
-
-                onVinylRackOpenChange = { v -> vinylRackOpen = v },
-
-                onFavSortListChange = { v -> favSortList = v },
-                )
-                PagesSection2(
-
-                repo = repo,
-
-                currentLauncherPage = currentLauncherPage,
-
-                monoBgMode = monoBgMode,
-
-                monoFgMode = monoFgMode,
-
-                disc3d = disc3d,
-
-                discTiltX = discTiltX,
-
-                discTiltY = discTiltY,
-
-                appSortMode = appSortMode,
-
-                appSortDescending = appSortDescending,
-
-                indexShowEnglish = indexShowEnglish,
-
-                indexMode = indexMode,
-
-                usageStatsMap = usageStatsMap,
-
-                dopagakiMode = dopagakiMode,
-
-                accentColor = accentColor,
-
-                subColor = subColor,
-
-                thirdColor = thirdColor,
-
-                searchQuery = searchQuery,
-
-                allApps = allApps,
-
-                foldersMap = foldersMap,
-
-                favoriteFolderIds = favoriteFolderIds,
-
-                folderIcons = folderIcons,
-
-                isEditingFolder = isEditingFolder,
-
-                editingSelectedPackages = editingSelectedPackages,
-
-                isHideMode = isHideMode,
-
-                folderParents = folderParents,
-
-                folderPath = folderPath,
-
-                folderDiscExiting = folderDiscExiting,
-
-                folderList = folderList,
-
-                isHoldingFolderWheel = isHoldingFolderWheel,
-
-                folderDiscState = folderDiscState,
-
-                folderAppDiscState = folderAppDiscState,
-
-                appListDiscState = appListDiscState,
-
-                effBadges = effBadges,
-
-                usageTierOf = usageTierOf,
-
-                recentLabelOf = recentLabelOf,
-
-                indexGroupOf = indexGroupOf,
-
-                indexDiscState = indexDiscState,
-
-                indexEntries = indexEntries,
-
-                folderEntries = folderEntries,
-
-                selectedFolderId = selectedFolderId,
-
-                disc1CenterY = disc1CenterY,
-
-                disc2RadiusDp = disc2RadiusDp,
-
-                disc2CenterY = disc2CenterY,
-
-                isHoldingLeft = isHoldingLeft,
-
-                stepAngle = stepAngle,
-
-                animatedDisc1CenterX = animatedDisc1CenterX,
-
-                animatedDisc2CenterX = animatedDisc2CenterX,
-
-                selectedIndexChar = selectedIndexChar,
-
-                onAppClick = onAppClick,
-
-                appDiscIconSize = appDiscIconSize,
-
-                iconCornerPercent = iconCornerPercent,
-
-                appDiscTextSize = appDiscTextSize,
-
-                appDiscLetterSpacing = appDiscLetterSpacing,
-
-                appDiscStepAngle = appDiscStepAngle,
-
-                onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-
-                onFolderPathChange = { v -> folderPath = v },
-
-                onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-
-                onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
-
-                onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-
-                onHoldingRightChange = { v -> isHoldingRight = v },
-
-                onIndexSelectedChange = { v -> indexSelected = v },
-
-                snapDiscTo = { st, a -> snapDiscTo(st, a) },
-
-                onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
-
-                onCreateFolderParentChange = { v -> createFolderParentId = v },
-
-                onNewFolderNameInputChange = { v -> newFolderNameInput = v },
-
-                onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
-
-                navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
-                )
+                    // 日付（時計から分離。レイアウト編集で個別に移動できる）
+                        LayoutClockPart(
+                            offsetX = dateOffsetX,
+                            offsetY = dateOffsetY,
+                            onOffsetChange = { dx, dy -> dateOffsetX += dx; dateOffsetY += dy },
+                            onOffsetSave = { repo.prefManager.setDateOffset(dateOffsetX, dateOffsetY) },
+                            scale = datePartScale,
+                            onScaleChange = { d -> datePartScale = (datePartScale + d).coerceIn(0.5f, 2.5f) },
+                            onScaleSave = { repo.prefManager.setLayoutScale("date", datePartScale) },
+                            layoutEditMode = layoutEditMode,
+                            onEnterLayoutEdit = { layoutEditMode = true },
+                            accentColor = accentColor,
+                            topPaddingDp = topPaddingDp
+                        ) {
+                            ClockWidget(
+                                showTime = false,
+                                showBattery = false,
+                                wareki = dateWareki,
+                                modifier = Modifier.graphicsLayer {
+                                                                        if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                glowColor = accentColor,
+                                rainbowGlow = dopagakiMode
+                            )
+                        }
+                    // バッテリー（時計から分離。レイアウト編集で個別に移動できる）
+                        if (clockBattery) {
+                            LayoutClockPart(
+                                offsetX = batteryOffsetX,
+                                offsetY = batteryOffsetY,
+                                onOffsetChange = { dx, dy -> batteryOffsetX += dx; batteryOffsetY += dy },
+                                onOffsetSave = { repo.prefManager.setBatteryOffset(batteryOffsetX, batteryOffsetY) },
+                                scale = batteryPartScale,
+                                onScaleChange = { d -> batteryPartScale = (batteryPartScale + d).coerceIn(0.5f, 2.5f) },
+                                onScaleSave = { repo.prefManager.setLayoutScale("battery", batteryPartScale) },
+                                layoutEditMode = layoutEditMode,
+                                onEnterLayoutEdit = { layoutEditMode = true },
+                                accentColor = accentColor,
+                                topPaddingDp = topPaddingDp
+                            ) {
+                            ClockWidget(
+                                showTime = false,
+                                showDate = false,
+                                showBattery = true,
+                                secondsOnly = false,
+                                wareki = dateWareki,
+                                modifier = Modifier.graphicsLayer {
+                                                                        if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                glowColor = accentColor,
+                                rainbowGlow = dopagakiMode
+                            )
+                            }
+                        }
+
+                    // 秒（時計から分離。レイアウト編集で個別に移動できる）
+                        if (clockShowSeconds) {
+                            LayoutClockPart(
+                                offsetX = secondsOffsetX,
+                                offsetY = secondsOffsetY,
+                                onOffsetChange = { dx, dy -> secondsOffsetX += dx; secondsOffsetY += dy },
+                                onOffsetSave = { repo.prefManager.setSecondsOffset(secondsOffsetX, secondsOffsetY) },
+                                scale = secondsPartScale,
+                                onScaleChange = { d -> secondsPartScale = (secondsPartScale + d).coerceIn(0.5f, 2.5f) },
+                                onScaleSave = { repo.prefManager.setLayoutScale("seconds", secondsPartScale) },
+                                layoutEditMode = layoutEditMode,
+                                onEnterLayoutEdit = { layoutEditMode = true },
+                                accentColor = accentColor,
+                                topPaddingDp = topPaddingDp
+                            ) {
+                            ClockWidget(
+                                showTime = false,
+                                showDate = false,
+                                showBattery = false,
+                                secondsOnly = true,
+                                wareki = dateWareki,
+                                modifier = Modifier.graphicsLayer {
+                                                                        if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                                glowColor = accentColor,
+                                rainbowGlow = dopagakiMode
+                            )
+                            }
+                        }
+
+                    // 複数行歌詞（時計から分離。レイアウト編集で個別に移動できる）
+                    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (music.lyricLines.isNotEmpty() || layoutEditMode)) {
+                        LayoutClockPart(
+                            offsetX = lyricsMultiOffsetX,
+                            offsetY = lyricsMultiOffsetY,
+                            onOffsetChange = { dx, dy -> lyricsMultiOffsetX += dx; lyricsMultiOffsetY += dy },
+                            onOffsetSave = { repo.prefManager.setLyricsMultiOffset(lyricsMultiOffsetX, lyricsMultiOffsetY) },
+                            scale = lyricsMultiPartScale,
+                            onScaleChange = { d -> lyricsMultiPartScale = (lyricsMultiPartScale + d).coerceIn(0.5f, 2.5f) },
+                            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_multi", lyricsMultiPartScale) },
+                            layoutEditMode = layoutEditMode,
+                            onEnterLayoutEdit = { layoutEditMode = true },
+                            accentColor = accentColor,
+                            topPaddingDp = topPaddingDp
+                        ) {
+                            LauncherMultiLineLyrics(
+                                lines = if (music.lyricLines.isNotEmpty()) music.lyricLines else listOf(
+                                    LyricLine(timeMs = 0L, text = "前の行のサンプル"),
+                                    LyricLine(timeMs = 1000L, text = "今の行のサンプル"),
+                                    LyricLine(timeMs = 2000L, text = "次の行のサンプル")
+                                ),
+                                positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
+                                lyricOffsetMs = music.lyricOffsetMs,
+                                translationEnabled = translationEnabled,
+                                translations = music.translations,
+                                fontFamily = pvFontFamily,
+                                enFontFamily = lyricsEnFontArg,
+                                lyricWeight = homeLyricWeight,
+                                accentColor = accentColor,
+                                screenWidthDp = screenWidthDp,
+                                topPaddingDp = topPaddingDp,
+                                dopagaki = dopagakiMode,
+                                inLayoutPart = true
+                            )
+                        }
+                    }
+
+                    if (!vinylRackOpen) {
+                    DiscCarousel(
+                        itemCount = homeDiscCount,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                                                if (disc3d) {
+                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                    rotationX = 27f + discTiltX.value
+                                    rotationY = discTiltY.value
+                                    cameraDistance = 6.5f * density
+                                }
+                            },
+                        discCenterXDp = animatedDisc2CenterX,
+                        discCenterYDp = disc2CenterY + lyricsDiscDrop,
+                        discRadiusDp = disc2RadiusDp,
+                        stepAngle = appDiscStepAngle,
+                        isRightDisc = true,
+                        isLoopable = false,
+                        fadeLabelsOnScroll = false,
+                        state = homeDiscState,
+                        onHoldingChanged = { isHoldingRight = it },
+                        onEmptyTap = { },
+                        onLongPressEmpty = if (!layoutEditMode && !pvFullscreen && !isLyricsBrowsing) {
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                layoutEditMode = true
+                            }
+                        } else null
+                    ) { index, rad, labelAlpha, isSelected ->
+                        val homeEntry = homeEntries.getOrNull(index)
+                        if (homeEntry is HomeEntry.Folder) {
+                            DiscFolderItem(
+                                entry = homeEntry.folder,
+                                discCenterXDp = animatedDisc2CenterX,
+                                discCenterYDp = disc2CenterY + lyricsDiscDrop,
+                                discRadiusDp = disc2RadiusDp,
+                                rad = rad,
+                                labelAlpha = labelAlpha,
+                                textSizeSp = appDiscTextSize,
+                                iconSizeDp = appDiscIconSize,
+                                iconCornerPercent = iconCornerPercent,
+                                letterSpacingSp = appDiscLetterSpacing,
+                                accentColor = accentColor,
+                                subColor = subColor,
+                                thirdColor = thirdColor,
+                                monoBgMode = monoBgMode,
+                                monoFgMode = monoFgMode,
+                                isFocused = isSelected,
+                                iconTilt3d = disc3d,
+                                onFolderClick = { fid ->
+                                    if (isSelected) {
+                                        val chain = mutableListOf<String>()
+                                        var parent = folderParents[fid]
+                                        while (parent != null) {
+                                            chain.add(0, parent)
+                                            parent = folderParents[parent]
+                                        }
+                                        pendingFocusFolderId = fid
+                                        folderPath = chain
+                                        // 移動先の階層の子フォルダ一覧から対象の位置を求める
+                                        // （この時点の folderItemsWithNew は移動前の階層のものなので使えない）
+                                        val newChildren = folderList.filter { folderParents[it.first] == chain.lastOrNull() }
+                                        val targetIdx = newChildren.indexOfFirst { it.first == fid }
+                                        if (targetIdx >= 0) {
+                                            folderSelectedIndex = targetIdx
+                                            // フォルダページ未表示の間は円盤の項目数が前回表示時のまま残り、
+                                            // animateToIndex の範囲クランプで別のフォルダに合ってしまうため先に同期する
+                                            folderDiscState.itemCount = newChildren.size + 1 + if (chain.isNotEmpty()) 1 else 0
+                                            folderDiscState.animateToIndex(targetIdx)
+                                        }
+                                        changePageWithTransition(3)
+                                    } else {
+                                        homeDiscState.animateToIndex(index)
+                                    }
+                                },
+                                onAppClick = { },
+                                onAppLongClick = { },
+                                onNewFolderClick = { },
+                                onFolderLongClick = { fid -> folderOptionTargetId = fid },
+                                showLabels = labelsWhilePlaying || !isBigDiscLayout,
+                                isFavorite = true
+                            )
+                        }
+                        if (favEditItemCount == 1 && index == homeEntries.size) {
+                            val editOuterR = disc2RadiusDp + 8f
+                            val editInnerR = disc2RadiusDp - 18f
+                            val editLabelX = animatedDisc2CenterX + editOuterR * cos(rad)
+                            val editLabelY = disc2CenterY + lyricsDiscDrop + editOuterR * sin(rad)
+                            val editIconX = animatedDisc2CenterX + editInnerR * cos(rad)
+                            val editIconY = disc2CenterY + lyricsDiscDrop + editInnerR * sin(rad)
+                            val openFavReorder = {
+                                if (isSelected) {
+                                    favSortList = homeEntries
+                                    showFavReorderDialog = true
+                                } else {
+                                    homeDiscState.animateToIndex(index)
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .offset(x = (editIconX - ((appDiscIconSize + 14f) / 2f)).dp, y = (editIconY - ((appDiscIconSize + 14f) / 2f)).dp)
+                                    .size((appDiscIconSize + 14f).dp)
+                                    .pressScale()
+                                    .clickable { openFavReorder() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WhiteEditIcon(size = 20.dp, color = Color.White)
+                            }
+                            if (!isBigDiscLayout) {
+                                Box(
+                                    modifier = Modifier
+                                        .offset(x = (editLabelX - 240f).dp, y = (editLabelY - 22f).dp)
+                                        .width(240.dp)
+                                        .height(44.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.End,
+                                        modifier = Modifier
+                                            .wrapContentSize()
+                                            .clickable { openFavReorder() }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "並び替え",
+                                            color = if (isSelected) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
+                                            fontSize = appDiscTextSize.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            letterSpacing = appDiscLetterSpacing.sp,
+                                            textAlign = TextAlign.End,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (homeEntry is HomeEntry.App) {
+                            DiscAppItem(
+                                item = homeEntry.item,
+                                discCenterXDp = animatedDisc2CenterX,
+                                discCenterYDp = disc2CenterY + lyricsDiscDrop,
+                                discRadiusDp = disc2RadiusDp,
+                                rad = rad,
+                                labelAlpha = labelAlpha,
+                                textSizeSp = appDiscTextSize,
+                                iconSizeDp = appDiscIconSize,
+                                iconCornerPercent = iconCornerPercent,
+                                letterSpacingSp = appDiscLetterSpacing,
+                                accentColor = accentColor,
+                                subColor = subColor,
+                                thirdColor = thirdColor,
+                                monoBgMode = monoBgMode,
+                                monoFgMode = monoFgMode,
+                                selectedPackages = null,
+                                iconTilt3d = disc3d,
+                                rainbowGlow = dopagakiMode,
+                                showLabels = labelsWhilePlaying || !isBigDiscLayout,
+                                isFocused = isSelected,
+                                onAppClick = { app ->
+                                    if (isSelected) onAppClick(app.packageName) else homeDiscState.animateToIndex(index)
+                                },
+                                onLongClick = { selectedAppForOption = it }
+                            )
+                        }
+                    }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(50f)
+                            .graphicsLayer {
+                                                                if (disc3d) {
+                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                    rotationX = 27f + discTiltX.value
+                                    rotationY = discTiltY.value
+                                    cameraDistance = 6.5f * density
+                                }
+                            }
+                    ) {
+                        MusicVinylWidget(
+                            modifier = Modifier.fillMaxSize(),
+                            discCenterXDp = animatedDisc1CenterX,
+                            discCenterYDp = disc1CenterY + lyricsDiscDrop,
+                            discRadiusDp = disc1RadiusDp,
+                            accentColor = accentColor,
+                            subColor = subColor,
+                            thirdColor = thirdColor,
+                            paletteArtKey = paletteArtKey,
+                            rainbowGlow = dopagakiMode,
+                            textStartAngle = lyricsTextAngle,
+                            artworkTilt3d = disc3d,
+                            tonearmScaleOverride = tonearmScale,
+                            spinFrozen = isLyricsBrowsing || pvFullscreen,
+                            onRackVisibilityChanged = { vinylRackOpen = it },
+                            onThemeSettingsRequest = {
+                                repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
+                                changePageWithTransition(0)
+                            }
+                        )
+                    }
+                }
+                2 -> {
+                    // --- 2: アプリ一覧画面 ---
+                    DiscWheel(
+                        entries = indexEntries,
+                        side = DiscSide.LEFT,
+                        accentColor = subColor,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                if (disc3d) {
+                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                    rotationX = 27f + discTiltX.value
+                                    rotationY = discTiltY.value
+                                    cameraDistance = 6.5f * density
+                                }
+                            },
+                        state = indexDiscState,
+                        iconSizeDp = appDiscIconSize,
+                        gesturesEnabled = false,
+                        holdExpand = true,
+                        holdActive = isHoldingLeft,
+                        fadeLabelsOnScroll = false,
+                        accentSelectedLabel = true,
+                        verticalRestLabel = true,
+                        stepAngle = stepAngle,
+                        isLoopable = true,
+                        discCenterXDp = animatedDisc1CenterX,
+                        discCenterYDp = disc1CenterY,
+                        textSizeSp = appDiscTextSize,
+                        letterSpacingSp = appDiscLetterSpacing,
+                        dotMarkers = true,
+                        restLabelText = selectedIndexChar,
+                        onFocusChange = { indexSelected = it }
+                    )
+
+                    val displayedApps = remember(searchQuery, allApps, isHideMode, appSortMode, usageStatsMap, appSortDescending) {
+                        if (isHideMode) {
+                            allApps.filter { it.isHidden }
+                        } else if (searchQuery.isNotBlank()) {
+                            allApps.filter {
+                                (it.label.contains(searchQuery, ignoreCase = true) ||
+                                        it.customYomi.contains(searchQuery, ignoreCase = true) ||
+                                        it.customYomiKana.contains(searchQuery, ignoreCase = true) ||
+                                        it.initialJapanese.contains(searchQuery, ignoreCase = true) ||
+                                        it.searchAliases.any { alias -> alias.contains(searchQuery, ignoreCase = true) }) && !it.isHidden
+                            }
+                        } else {
+                            val base = allApps.filter { !it.isHidden }
+                            if (appSortMode == "usage" || appSortMode == "recent") {
+                                if (appSortDescending) {
+                                    base.sortedWith(compareByDescending<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
+                                } else {
+                                    base.sortedWith(compareBy<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
+                                }
+                            } else if (appSortDescending) {
+                                base.reversed()
+                            } else {
+                                base
+                            }
+                        }
+                    }
+
+                    val appDiscItems = remember(displayedApps, effBadges, appSortMode, searchQuery, isHideMode, indexMode, indexShowEnglish, appSortDescending, usageTierOf, recentLabelOf) { buildDiscItems(displayedApps, appSortMode == "name" || appSortMode == "usage" || appSortMode == "recent" || searchQuery.isNotBlank() || isHideMode, effBadges, indexGroupOf) }
+                    LaunchedEffect(selectedIndexChar) {
+                        if (!selectedIndexChar.isNullOrEmpty() && appDiscItems.isNotEmpty()) {
+                            val targetIndex = appDiscItems.indexOfFirst { item ->
+                                when (item) {
+                                    is DiscItem.IndexEntry -> item.char.equals(selectedIndexChar, ignoreCase = true)
+                                    is DiscItem.AppEntry -> indexGroupOf(item.app).equals(selectedIndexChar, ignoreCase = true)
+                                }
+                            }
+                            if (targetIndex != -1) {
+                                val rawTarget = -targetIndex * appDiscStepAngle
+                                val loopable = !isHideMode && searchQuery.isBlank()
+                                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                                snapDiscTo(appListDiscState, targetAngle)
+                            }
+                        }
+                    }
+                    LaunchedEffect(appDiscItems, isHideMode, searchQuery) {
+                        snapshotFlow {
+                            if (appDiscItems.isEmpty()) null else {
+                                val raw = Math.round(-appListDiscState.rawRotation / appDiscStepAngle)
+                                val idx = if (!isHideMode && searchQuery.isBlank()) {
+                                    ((raw % appDiscItems.size) + appDiscItems.size) % appDiscItems.size
+                                } else {
+                                    raw.coerceIn(0, appDiscItems.size - 1)
+                                }
+                                (appDiscItems.getOrNull(idx) as? DiscItem.AppEntry)?.app?.packageName
+                            }
+                        }.distinctUntilChanged().collect { pkg ->
+                            if (pkg != null) repo.prefManager.saveAppListFocusPackage(pkg)
+                        }
+                    }
+                    var appFocusRestored by remember { mutableStateOf(false) }
+                    LaunchedEffect(appDiscItems, currentLauncherPage) {
+                        if (currentLauncherPage == 2 && !appFocusRestored && appDiscItems.isNotEmpty()) {
+                            appFocusRestored = true
+                            val pkg = repo.prefManager.getAppListFocusPackage()
+                            val targetIndex = appDiscItems.indexOfFirst { (it as? DiscItem.AppEntry)?.app?.packageName == pkg }
+                            if (targetIndex >= 0) {
+                                val rawTarget = -targetIndex * appDiscStepAngle
+                                val loopable = !isHideMode && searchQuery.isBlank()
+                                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                                snapDiscTo(appListDiscState, targetAngle)
+                            }
+                        }
+                    }
+                    DiscCarousel(
+                        itemCount = appDiscItems.size,
+                        modifier = Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                        discCenterXDp = animatedDisc2CenterX,
+                        discCenterYDp = disc2CenterY,
+                        discRadiusDp = disc2RadiusDp,
+                        stepAngle = appDiscStepAngle,
+                        isRightDisc = true,
+                        isLoopable = (!isHideMode && searchQuery.isBlank()),
+                        fadeLabelsOnScroll = false,
+                        state = appListDiscState,
+                        onHoldingChanged = { isHoldingRight = it }
+                    ) { index, rad, labelAlpha, isSelected ->
+                        val di = appDiscItems.getOrNull(index)
+                        if (di != null) {
+                            DiscAppItem(
+                                item = di,
+                                discCenterXDp = animatedDisc2CenterX,
+                                discCenterYDp = disc2CenterY,
+                                discRadiusDp = disc2RadiusDp,
+                                rad = rad,
+                                labelAlpha = labelAlpha,
+                                textSizeSp = appDiscTextSize,
+                                iconSizeDp = appDiscIconSize,
+                                iconCornerPercent = iconCornerPercent,
+                                letterSpacingSp = appDiscLetterSpacing,
+                                accentColor = accentColor,
+                                subColor = subColor,
+                                thirdColor = thirdColor,
+                                monoBgMode = monoBgMode,
+                                monoFgMode = monoFgMode,
+                                selectedPackages = null,
+                                iconTilt3d = disc3d,
+                                rainbowGlow = dopagakiMode,
+                                isFocused = isSelected,
+                                onAppClick = { app ->
+                                    if (isSelected) onAppClick(app.packageName) else appListDiscState.animateToIndex(index)
+                                },
+                                onLongClick = { selectedAppForOption = it }
+                            )
+                        }
+                    }
+                }
+                3 -> {
+                    // --- 3: フォルダ画面 ---
+                    if (isEditingFolder) {
+                        DiscWheel(
+                            entries = indexEntries,
+                            side = DiscSide.LEFT,
+                            accentColor = subColor,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                            state = indexDiscState,
+                            iconSizeDp = appDiscIconSize,
+                            gesturesEnabled = false,
+                            holdExpand = true,
+                            holdActive = isHoldingLeft,
+                            fadeLabelsOnScroll = false,
+                            accentSelectedLabel = true,
+                            verticalRestLabel = true,
+                            stepAngle = stepAngle,
+                            isLoopable = true,
+                            discCenterXDp = animatedDisc1CenterX,
+                            discCenterYDp = disc1CenterY,
+                            textSizeSp = appDiscTextSize,
+                            letterSpacingSp = appDiscLetterSpacing,
+                            dotMarkers = true,
+                            restLabelText = selectedIndexChar,
+                            onFocusChange = { indexSelected = it }
+                        )
+                    } else {
+                        // 左側: フォルダ選択ダイヤル
+                        DiscWheel(
+                            entries = folderEntries,
+                            iconSizeDp = appDiscIconSize,
+                            side = DiscSide.LEFT,
+                            accentColor = accentColor,
+                            modifier = Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                            state = folderDiscState,
+                            gesturesEnabled = false,
+                            holdExpand = true,
+                            holdActive = isHoldingFolderWheel,
+                            focusedLabelOnly = true,
+                            fadeLabelsOnScroll = false,
+                            accentSelectedLabel = true,
+                            verticalRestLabel = true,
+                            textSizeSp = appDiscTextSize,
+                            letterSpacingSp = appDiscLetterSpacing,
+                            stepAngle = appDiscStepAngle,
+                            discCenterXDp = animatedDisc1CenterX,
+                            discCenterYDp = disc1CenterY,
+                            onFocusChange = { folderSelectedIndex = it },
+                            onEntryLongClick = { idx ->
+                                val e = folderEntries.getOrNull(idx)
+                                if (e != null && e.id != "NEW_FOLDER" && e.id != "__BACK") {
+                                    folderOptionTargetId = e.id
+                                }
+                            }
+                        )
+                    }
+
+                    // 右側: 通常時はフォルダ内アプリ、編集時は全アプリ（チェック付き）
+                    val folderPackages = remember(selectedFolderId, foldersMap) {
+                        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
+                            foldersMap[selectedFolderId]?.second ?: emptyList()
+                        } else {
+                            emptyList()
+                        }
+                    }
+
+                    val discApps = if (isEditingFolder) {
+                        allApps
+                    } else {
+                        allApps.filter { folderPackages.contains(it.packageName) }
+                    }
+
+                    val editDiscItems = remember(discApps, isEditingFolder, effBadges) { if (isEditingFolder) buildDiscItems(discApps, true, effBadges) else emptyList() }
+                    // 通常時の右円: フォーカス中フォルダの子フォルダ＋アプリ＋新規作成
+                    val childFoldersOfSelected = remember(folderList, folderParents, selectedFolderId) {
+                        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
+                            folderList.filter { folderParents[it.first] == selectedFolderId }
+                        } else emptyList()
+                    }
+                    val sortedChildFolders = remember(childFoldersOfSelected, favoriteFolderIds) {
+                        val favs = favoriteFolderIds.mapNotNull { fid -> childFoldersOfSelected.firstOrNull { it.first == fid } }
+                        favs + childFoldersOfSelected.filter { it.first !in favoriteFolderIds }
+                    }
+                    val folderRightEntries = remember(sortedChildFolders, discApps, selectedFolderId, isEditingFolder, folderPath, folderIcons) {
+                        if (isEditingFolder || selectedFolderId == null || selectedFolderId == "NEW_FOLDER" || selectedFolderId == "__BACK") emptyList()
+                        else sortedChildFolders.map { FolderDiscEntry.Folder(it.first, it.second, folderIcons[it.first] ?: "") } +
+                            discApps.map { FolderDiscEntry.App(it) } +
+                            listOf(FolderDiscEntry.NewFolder) +
+                            (if (folderPath.isNotEmpty()) listOf(FolderDiscEntry.Back) else emptyList())
+                    }
+                    val rightItemCount = if (isEditingFolder) editDiscItems.size else folderRightEntries.size
+                    LaunchedEffect(selectedIndexChar, isEditingFolder) {
+                        val char = if (isEditingFolder) selectedIndexChar else null
+                        if (!char.isNullOrEmpty() && editDiscItems.isNotEmpty()) {
+                            val targetIndex = editDiscItems.indexOfFirst { item ->
+                                when (item) {
+                                    is DiscItem.IndexEntry -> item.char.equals(char, ignoreCase = true)
+                                    is DiscItem.AppEntry -> (item.app.initialJapanese == char) || (item.app.initialEnglish.equals(char, ignoreCase = true))
+                                }
+                            }
+                            if (targetIndex != -1) {
+                                val targetAngle = (-targetIndex * appDiscStepAngle).coerceIn(-((editDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                                snapDiscTo(folderAppDiscState, targetAngle)
+                            }
+                        }
+                    }
+                    DiscCarousel(
+                        itemCount = rightItemCount,
+                        modifier = Modifier.fillMaxSize()
+                                .graphicsLayer {
+                                    if (disc3d) {
+                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                                        rotationX = 27f + discTiltX.value
+                                        rotationY = discTiltY.value
+                                        cameraDistance = 6.5f * density
+                                    }
+                                },
+                        discCenterXDp = animatedDisc2CenterX,
+                        discCenterYDp = disc2CenterY,
+                        discRadiusDp = disc2RadiusDp,
+                        stepAngle = appDiscStepAngle,
+                        isRightDisc = true,
+                        isLoopable = false,
+                        fadeLabelsOnScroll = false,
+                        state = folderAppDiscState,
+                        forceSlideOut = folderDiscExiting,
+                        contentKey = folderPath.joinToString("/"),
+                        onHoldingChanged = { isHoldingRight = it }
+                    ) { index, rad, labelAlpha, isSelected ->
+                        if (isEditingFolder) {
+                            val di = editDiscItems.getOrNull(index)
+                            if (di != null) {
+                                DiscAppItem(
+                                    item = di,
+                                    discCenterXDp = animatedDisc2CenterX,
+                                    discCenterYDp = disc2CenterY,
+                                    discRadiusDp = disc2RadiusDp,
+                                    rad = rad,
+                                    labelAlpha = labelAlpha,
+                                    textSizeSp = appDiscTextSize,
+                                    iconSizeDp = appDiscIconSize,
+                                    iconCornerPercent = iconCornerPercent,
+                                    letterSpacingSp = appDiscLetterSpacing,
+                                    accentColor = accentColor,
+                                    subColor = subColor,
+                                    thirdColor = thirdColor,
+                                    monoBgMode = monoBgMode,
+                                    monoFgMode = monoFgMode,
+                                    selectedPackages = editingSelectedPackages,
+                                    iconTilt3d = disc3d,
+                                    rainbowGlow = dopagakiMode,
+                                    isFocused = isSelected,
+                                    onAppClick = { app ->
+                                        if (isSelected) {
+                                            val updated = editingSelectedPackages.toMutableSet()
+                                            if (updated.contains(app.packageName)) {
+                                                updated.remove(app.packageName)
+                                            } else {
+                                                updated.add(app.packageName)
+                                            }
+                                            editingSelectedPackages = updated
+                                        } else {
+                                            folderAppDiscState.animateToIndex(index)
+                                        }
+                                    },
+                                    onLongClick = { }
+                                )
+                            }
+                        } else {
+                            val fe = folderRightEntries.getOrNull(index)
+                            if (fe != null) {
+                                DiscFolderItem(
+                                    entry = fe,
+                                    discCenterXDp = animatedDisc2CenterX,
+                                    discCenterYDp = disc2CenterY,
+                                    discRadiusDp = disc2RadiusDp,
+                                    rad = rad,
+                                    labelAlpha = labelAlpha,
+                                    textSizeSp = appDiscTextSize,
+                                    iconSizeDp = appDiscIconSize,
+                                    iconCornerPercent = iconCornerPercent,
+                                    letterSpacingSp = appDiscLetterSpacing,
+                                    accentColor = accentColor,
+                                    subColor = subColor,
+                                    thirdColor = thirdColor,
+                                    monoBgMode = monoBgMode,
+                                    monoFgMode = monoFgMode,
+                                    isFocused = isSelected,
+                                    iconTilt3d = disc3d,
+                                    onFolderClick = { fid ->
+                                        if (isSelected) {
+                                            val cur = selectedFolderId
+                                            if (cur != null && cur != "NEW_FOLDER" && cur != "__BACK") {
+                                                navigateFolderAnimated {
+                                                    pendingFocusFolderId = fid
+                                                    folderPath = folderPath + cur
+                                                }
+                                            }
+                                        } else {
+                                            folderAppDiscState.animateToIndex(index)
+                                        }
+                                    },
+                                    onAppClick = { app ->
+                                        if (isSelected) onAppClick(app.packageName) else folderAppDiscState.animateToIndex(index)
+                                    },
+                                    onAppLongClick = { app -> selectedAppForOption = app },
+                                    isFavorite = (fe as? FolderDiscEntry.Folder)?.folderId?.let { it in favoriteFolderIds } == true,
+                                    onBackClick = {
+                                        if (isSelected && folderPath.isNotEmpty()) {
+                                            navigateFolderAnimated {
+                                                pendingFocusFolderId = folderPath.lastOrNull()
+                                                folderPath = folderPath.dropLast(1)
+                                            }
+                                        } else {
+                                            folderAppDiscState.animateToIndex(index)
+                                        }
+                                    },
+                                    onFolderLongClick = { fid ->
+                                        folderOptionTargetId = fid
+                                    },
+                                    onNewFolderClick = {
+                                        if (isSelected) {
+                                            createFolderParentId = selectedFolderId
+                                            newFolderNameInput = ""
+                                            showCreateFolderDialog = true
+                                        } else {
+                                            folderAppDiscState.animateToIndex(index)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        DialSection(
-        bottomPaddingDp = bottomPaddingDp,
-        repo = repo,
-        currentLauncherPage = currentLauncherPage,
-        disc3d = disc3d,
-        discTiltX = discTiltX,
-        discTiltY = discTiltY,
-        dialVisibility = dialVisibility,
-        dialLastTouchMs = dialLastTouchMs,
-        dopagakiMode = dopagakiMode,
-        isLyricsBrowsing = isLyricsBrowsing,
-        pvFullscreen = pvFullscreen,
-        vinylRackOpen = vinylRackOpen,
-        accentColor = accentColor,
-        changePageWithTransition = { p -> changePageWithTransition(p) },
-        onDialLastTouchMsChange = { v -> dialLastTouchMs = v },
+        // 下ダイヤル「自動」: 4秒触らないと引っ込み、下部エリアの長押しで呼び出す
+        var dialRetracted by remember { mutableStateOf(false) }
+        LaunchedEffect(currentLauncherPage) { dialLastTouchMs = System.currentTimeMillis() }
+        LaunchedEffect(vinylRackOpen) { dialLastTouchMs = System.currentTimeMillis() }
+        LaunchedEffect(dialVisibility) {
+            while (true) {
+                if (dialVisibility == "auto" && !dialRetracted && System.currentTimeMillis() - dialLastTouchMs > 4000) {
+                    dialRetracted = true
+                }
+                delay(500)
+            }
+        }
+        val dialOut = dialVisibility == "always" || !dialRetracted
+        val dialAnim by animateFloatAsState(
+            targetValue = if (dialOut) 1f else 0f,
+            animationSpec = tween(durationMillis = 250),
+            label = "dialAnim"
         )
 
-        TouchLayerSection(
-        haptic = haptic,
-        view = view,
-        topPaddingDp = topPaddingDp,
-        bottomPaddingDp = bottomPaddingDp,
-        coroutineScope = coroutineScope,
-        repo = repo,
-        currentLauncherPage = currentLauncherPage,
-        isTransitioning = isTransitioning,
-        isEditingFolder = isEditingFolder,
-        indexTapCount = indexTapCount,
-        lastIndexTapMs = lastIndexTapMs,
-        folderPath = folderPath,
-        navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
-        folderWheelRotationAnim = folderWheelRotationAnim,
-        folderDiscState = folderDiscState,
-        folderSelectedIndex = folderSelectedIndex,
-        indexDiscState = indexDiscState,
-        folderStepAngle = folderStepAngle,
-        currentFolderParentId = currentFolderParentId,
-        folderItemsWithNew = folderItemsWithNew,
-        selectedFolderId = selectedFolderId,
-        disc1RadiusDp = disc1RadiusDp,
-        disc1CenterY = disc1CenterY,
-        stepAngle = stepAngle,
-        animatedDisc1CenterX = animatedDisc1CenterX,
-        onIsHoldingFolderWheelChange = { v -> isHoldingFolderWheel = v },
-        onIsHoldingLeftChange = { v -> isHoldingLeft = v },
-        onNewFolderNameInputChange = { v -> newFolderNameInput = v },
-        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-        onFolderPathChange = { v -> folderPath = v },
-        onCreateFolderParentChange = { v -> createFolderParentId = v },
-        onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
-        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-        onShowPasscodeDialogChange = { v -> showPasscodeDialog = v },
-        onIsHideModeChange = { v -> isHideMode = v },
-        onIndexTapCountChange = { v -> indexTapCount = v },
-        onLastIndexTapMsChange = { v -> lastIndexTapMs = v },
-        )
+                // --- 画面下部 ページ切り替え (ボタン式 / ダイヤル式を設定で切替) ---
+        if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
+            PeekPageDial(
+                currentPage = currentLauncherPage,
+                onPageSelected = { targetPage ->
+                    changePageWithTransition(targetPage)
+                },
+                accentColor = accentColor,
+                rainbowGlow = dopagakiMode,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomPaddingDp + 4.dp)
+                    .zIndex(250f)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                    dialRetracted = false
+                                    dialLastTouchMs = System.currentTimeMillis()
+                                }
+                            }
+                        }
+                    }
+                    .graphicsLayer {
+                        alpha = dialAnim
+                        if (disc3d) {
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            rotationX = 27f + discTiltX.value
+                            rotationY = discTiltY.value
+                            cameraDistance = 6.5f * density
+                        }
+                    }
+            )
+        } else if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
+            BottomPageDial(
+                currentPage = currentLauncherPage,
+                onPageSelected = { targetPage ->
+                    changePageWithTransition(targetPage)
+                },
+                accentColor = accentColor,
+                rainbowGlow = dopagakiMode,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = bottomPaddingDp + 4.dp)
+                    .zIndex(250f)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                    dialRetracted = false
+                                    dialLastTouchMs = System.currentTimeMillis()
+                                }
+                            }
+                        }
+                    }
+                    .graphicsLayer {
+                        alpha = dialAnim
+                        if (disc3d) {
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            rotationX = 27f + discTiltX.value
+                            rotationY = discTiltY.value
+                            cameraDistance = 6.5f * density
+                        }
+                    }
+            )
+        }
+
+        // --- フォルダページ通常時: 左半分は共通部品の操作レイヤーでフォルダホイールを駆動 ---
+        if (!isTransitioning && currentLauncherPage == 3 && !isEditingFolder) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                ) {
+                    DiscTouchHalf(
+                        state = folderDiscState,
+                        isRight = false,
+                        radiusPx = with(LocalDensity.current) { disc1RadiusDp.dp.toPx() },
+                        isReverseScroll = { repo.prefManager.isReverseScroll() },
+                        modifier = Modifier.fillMaxSize(),
+                        onHoldingChanged = { holding ->
+                            isHoldingFolderWheel = holding
+                            if (!holding && selectedFolderId == "NEW_FOLDER") {
+                                newFolderNameInput = ""
+                            }
+                        },
+                        discCenterXPx = with(LocalDensity.current) { animatedDisc1CenterX.dp.toPx() },
+                        discCenterYPx = with(LocalDensity.current) { (disc1CenterY - topPaddingDp.value - 60f).dp.toPx() },
+                        onItemTap = { idx ->
+                            val tappedId = folderItemsWithNew.getOrNull(idx)?.first
+                            if (tappedId == "__BACK") {
+                                navigateFolderAnimated {
+                                    pendingFocusFolderId = folderPath.lastOrNull()
+                                    folderPath = folderPath.dropLast(1)
+                                }
+                            } else if (tappedId == "NEW_FOLDER" && idx == folderSelectedIndex) {
+                                createFolderParentId = currentFolderParentId
+                                newFolderNameInput = ""
+                                showCreateFolderDialog = true
+                            } else {
+                                folderDiscState.animateToIndex(idx)
+                                if (tappedId == "NEW_FOLDER") {
+                                    newFolderNameInput = ""
+                                }
+                            }
+                        },
+                        onItemLongPress = { idx ->
+                            val id = folderItemsWithNew.getOrNull(idx)?.first
+                            if (id != null && id != "NEW_FOLDER" && id != "__BACK") {
+                                folderOptionTargetId = id
+                            }
+                        }
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                )
+            }
+        }
+
+        // --- タッチ操作パネル (左半分: アプリ一覧(2) & フォルダ(3)) ---
+        if (!isTransitioning && (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                        .pointerInput(currentLauncherPage, isEditingFolder, indexDiscState, stepAngle) {
+                            awaitPointerEventScope {
+                                try {
+                                    while (true) {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val isIndexWheel = (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))
+                                        if (isIndexWheel) {
+                                            isHoldingLeft = true
+                                        } else {
+                                            isHoldingFolderWheel = true
+                                        }
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+
+                                        var lastY = down.position.y
+                                        var maxDist = 0f
+                                        val downTimeMs = System.currentTimeMillis()
+                                        var accumulatedDy = 0f
+                                        var currentStepCount = if (isIndexWheel) {
+                                            (-indexDiscState.rawRotation / stepAngle).roundToInt()
+                                        } else {
+                                            (-folderWheelRotationAnim.value / folderStepAngle).roundToInt().coerceIn(0, folderItemsWithNew.size - 1)
+                                        }
+                                        val stepThreshold = 40f // スワイプの感度調整
+
+                                        drag(down.id) { change ->
+                                            change.consume()
+                                            maxDist = maxOf(maxDist, (change.position - down.position).getDistance())
+                                            // パネル駆動でもスクロール中フラグを立てる（索引の文字表示などが isScrolling を見ているため）
+                                            if (isIndexWheel) indexDiscState.isScrolling = true
+                                            val rawDeltaY = change.position.y - lastY
+                                            val deltaY = rawDeltaY * (if (repo.prefManager.isReverseScroll()) -1f else 1f)
+                                            lastY = change.position.y
+                                            accumulatedDy += deltaY
+
+                                            while (accumulatedDy >= stepThreshold) {
+                                                accumulatedDy -= stepThreshold
+                                                currentStepCount++
+                                                if (isIndexWheel) {
+                                                    val targetRotation = -currentStepCount * stepAngle
+                                                    indexDiscState.rawRotation = targetRotation
+                                                    coroutineScope.launch {
+                                                        indexDiscState.rotationAnim.animateTo(
+                                                            targetValue = targetRotation,
+                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                } else {
+                                                    if (folderItemsWithNew.isNotEmpty()) {
+                                                        val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
+                                                        val maxFolderRotation = 0f
+                                                        val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
+                                                        currentStepCount = clampedStep
+                                                        val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
+                                                        coroutineScope.launch {
+                                                            folderWheelRotationAnim.animateTo(
+                                                                targetValue = targetRotation,
+                                                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                            )
+                                                        }
+                                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    }
+                                                }
+                                            }
+
+                                            while (accumulatedDy <= -stepThreshold) {
+                                                accumulatedDy += stepThreshold
+                                                currentStepCount--
+                                                if (isIndexWheel) {
+                                                    val targetRotation = -currentStepCount * stepAngle
+                                                    indexDiscState.rawRotation = targetRotation
+                                                    coroutineScope.launch {
+                                                        indexDiscState.rotationAnim.animateTo(
+                                                            targetValue = targetRotation,
+                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                        )
+                                                    }
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                } else {
+                                                    if (folderItemsWithNew.isNotEmpty()) {
+                                                        val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
+                                                        val maxFolderRotation = 0f
+                                                        val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
+                                                        currentStepCount = clampedStep
+                                                        val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
+                                                        coroutineScope.launch {
+                                                            folderWheelRotationAnim.animateTo(
+                                                                targetValue = targetRotation,
+                                                                animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
+                                                            )
+                                                        }
+                                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // 指を離した瞬間: 索引ダイヤルのタップを数え、5回タップで非表示アプリリストを開く
+                                        if (currentLauncherPage == 2 && !isEditingFolder) {
+                                            val heldMs = System.currentTimeMillis() - downTimeMs
+                                            if (maxDist < 14f && heldMs < 300L) {
+                                                val nowTap = System.currentTimeMillis()
+                                                indexTapCount = if (nowTap - lastIndexTapMs < 3000L) indexTapCount + 1 else 1
+                                                lastIndexTapMs = nowTap
+                                                if (indexTapCount >= 5) {
+                                                    indexTapCount = 0
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    if (repo.prefManager.isUsePasscodeForHidden()) {
+                                                        showPasscodeDialog = true
+                                                    } else {
+                                                        isHideMode = true
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if (currentLauncherPage == 3 && folderItemsWithNew.isNotEmpty()) {
+                                            if (selectedFolderId == "NEW_FOLDER") {
+                                                newFolderNameInput = ""
+                                            }
+                                        }
+
+                                        isHoldingLeft = false
+                                        isHoldingFolderWheel = false
+                                        indexDiscState.isScrolling = false
+                                    }
+                                } finally {
+                                    isHoldingLeft = false
+                                    isHoldingFolderWheel = false
+                                    indexDiscState.isScrolling = false
+                                }
+                            }
+                        }
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
+                )
+            }
+        }
 
 
     // 昇順/降順の切替
@@ -1737,193 +2511,1067 @@ monoFgMode = repo.prefManager.getMonoFgMode()
         }
     }
 
-        HeaderSection(
-        context = context,
-        repo = repo,
-        currentLauncherPage = currentLauncherPage,
-        appSortMode = appSortMode,
-        appSortDescending = appSortDescending,
-        headerTopDp = headerTopDp,
-        accentColor = accentColor,
-        searchQuery = searchQuery,
-        foldersMap = foldersMap,
-        favoriteFolderIds = favoriteFolderIds,
-        isEditingFolder = isEditingFolder,
-        editingFolderNameInput = editingFolderNameInput,
-        editingSelectedPackages = editingSelectedPackages,
-        isHideMode = isHideMode,
-        folderPath = folderPath,
-        selectedFolderId = selectedFolderId,
-        selectedFolderName = selectedFolderName,
-        onIsHideModeChange = { v -> isHideMode = v },
-        onSearchQueryChange = { v -> searchQuery = v },
-        onIsEditingFolderChange = { v -> isEditingFolder = v },
-        onEditingFolderNameInputChange = { v -> editingFolderNameInput = v },
-        onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
-        onFavoriteFolderIdsChange = { v -> favoriteFolderIds = v },
-        onShowDeleteFolderDialogChange = { v -> showDeleteFolderDialog = v },
-        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
-        onFolderPathChange = { v -> folderPath = v },
-        refreshApps = { refreshApps() },
-        navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
-        cycleAppSort = cycleAppSort,
-        toggleAppSortDirection = toggleAppSortDirection,
-        )
+        // --- 画面上部 検索ボックス / 非表示リストを閉じるボタン ---
+        if (currentLauncherPage == 2) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(150f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Box(
+                    modifier = Modifier.padding(top = headerTopDp + 10.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                if (isHideMode) {
+                    Row(
+                        modifier = Modifier
+                            .width(320.dp)
+                            .height(48.dp)
+                            .pressScale()
+                            .clickable { isHideMode = false }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "非表示リストを閉じる ✕",
+                            color = Color(0xFFFF5252),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .width(320.dp)
+                            .height(48.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        WhiteSearchIcon(size = 18.dp, color = Color.White.copy(alpha = 0.85f))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        BasicTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center
+                            ),
+                            cursorBrush = SolidColor(accentColor),
+                            modifier = Modifier.weight(1f)
+                        ) { innerTextField ->
+                            Box(contentAlignment = Alignment.Center) {
+                                if (searchQuery.isEmpty()) {
+                                    Text(
+                                        text = "アプリを検索…",
+                                        color = Color.White.copy(alpha = 0.85f),
+                                        fontSize = 14.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
 
-        DialogsASection(
-        context = context,
-        haptic = haptic,
-        topPaddingDp = topPaddingDp,
-        repo = repo,
-        keyboardController = keyboardController,
-        currentLauncherPage = currentLauncherPage,
-        music = music,
-        layoutEditMode = layoutEditMode,
-        isLyricsBrowsing = isLyricsBrowsing,
-        pvFullscreen = pvFullscreen,
-        updateInfo = updateInfo,
-        showUpdateDialog = showUpdateDialog,
-        appWidgetManager = appWidgetManager,
-        appWidgetHost = appWidgetHost,
-        showWidgetPicker = showWidgetPicker,
-        proceedAfterWidgetBind = proceedAfterWidgetBind,
-        widgetBindLauncher = widgetBindLauncher,
-        showLyricSearch = showLyricSearch,
-        accentColor = accentColor,
-        isSearchActive = isSearchActive,
-        showFavReorderDialog = showFavReorderDialog,
-        favSortList = favSortList,
-        favoriteOrder = favoriteOrder,
-        favDragKey = favDragKey,
-        favDragOffset = favDragOffset,
-        isEditingFolder = isEditingFolder,
-        monoBgResolved = monoBgResolved,
-        monoFgResolved = monoFgResolved,
-        onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
-        onFavDragKeyChange = { v -> favDragKey = v },
-        onFavDragOffsetChange = { v -> favDragOffset = v },
-        onFavSortListChange = { v -> favSortList = v },
-        onFavoriteOrderChange = { v -> favoriteOrder = v },
-        onIsLyricsBrowsingChange = { v -> isLyricsBrowsing = v },
-        onPvFullscreenChange = { v -> pvFullscreen = v },
-        onIsEditingFolderChange = { v -> isEditingFolder = v },
-        onIsSearchActiveChange = { v -> isSearchActive = v },
-        onSearchQueryChange = { v -> searchQuery = v },
-        onShowWidgetPickerChange = { v -> showWidgetPicker = v },
-        onPendingWidgetIdChange = { v -> pendingWidgetId = v },
-        onLayoutEditModeChange = { v -> layoutEditMode = v },
-        onShowLyricSearchChange = { v -> showLyricSearch = v },
-        onLyricsBrowseStartIndexChange = { v -> lyricsBrowseStartIndex = v },
-        onShowUpdateDialogChange = { v -> showUpdateDialog = v },
-        changePageWithTransition = { p -> changePageWithTransition(p) },
-        )
+                        if (searchQuery.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "✕",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 15.sp,
+                                modifier = Modifier
+                                    .pressScale()
+                                    .clickable { searchQuery = "" }
+                                    .padding(4.dp)
+                            )
+                        }
+                    }
+                }
+                }
+            }
+        }
 
-        DialogsB1Section(
-        context = context,
-        topPaddingDp = topPaddingDp,
-        currentLauncherPage = currentLauncherPage,
-        music = music,
-        lyricsDisplayMode = lyricsDisplayMode,
-        dopagakiMode = dopagakiMode,
-        isLyricsBrowsing = isLyricsBrowsing,
-        pvFullscreen = pvFullscreen,
-        accentColor = accentColor,
-        pvFontFamily = pvFontFamily,
-        onPvFullscreenChange = { v -> pvFullscreen = v },
-        )
+
+        // --- 画面上部 ソートバー (アプリ一覧(2)用、フォルダ画面の編集バーと同じ形式) ---
+        if (currentLauncherPage == 2 && !isHideMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(150f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(top = headerTopDp + 66.dp)
+                        .width(320.dp)
+                        .height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // 左半分: 現在の並び順（タップでも切り替わる）
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pressScale(0.96f)
+                            .clickable { cycleAppSort() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = when (appSortMode) { "usage" -> "よく使う順"; "recent" -> "最近使った順"; else -> "名前順" },
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // 中央区切り線
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(Color.White.copy(alpha = 0.2f))
+                    )
+
+                    // 右半分: 昇順/降順の切替
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pressScale(0.96f)
+                            .clickable { toggleAppSortDirection() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (appSortDescending) "降順" else "昇順",
+                            color = brightTextColor(accentColor),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // --- 画面上部 フォルダ名＆編集バー / 新規作成バー (フォルダ画面(3)用、半透明ダークグラス) ---
+        if (currentLauncherPage == 3) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(150f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Box(
+                    modifier = Modifier.padding(top = headerTopDp + 10.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                if (selectedFolderId != null && selectedFolderId != "__BACK") {
+                    Row(
+                        modifier = Modifier
+                            .width(320.dp)
+                            .height(48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isEditingFolder) {
+                            // 編集モード中: 左半分 = 適用、右半分 = キャンセル
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .pressScale(0.96f)
+                                    .clickable {
+                                        val name = editingFolderNameInput.ifBlank { selectedFolderName }
+                                        repo.prefManager.saveFolder(selectedFolderId, name, editingSelectedPackages.toList())
+                                        refreshApps()
+                                        isEditingFolder = false
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    WhiteCheckIcon(size = 18.dp, color = Color(0xFF4CAF50))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "適用",
+                                        color = Color(0xFF4CAF50),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            // 中央区切り線
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .background(Color.White.copy(alpha = 0.2f))
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .pressScale(0.96f)
+                                    .clickable {
+                                        isEditingFolder = false
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    WhiteCloseIcon(size = 18.dp, color = Color.Gray)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "キャンセル",
+                                        color = Color.LightGray,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        } else {
+                            // 通常時: 左半分 = 編集、右半分 = 削除
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .pressScale(0.96f)
+                                    .clickable {
+                                        editingFolderNameInput = selectedFolderName
+                                        editingSelectedPackages = (foldersMap[selectedFolderId]?.second ?: emptyList()).toSet()
+                                        isEditingFolder = true
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    WhiteEditIcon(size = 18.dp, color = accentColor)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "編集",
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            // 中央区切り線
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .background(Color.White.copy(alpha = 0.2f))
+                            )
+
+                            // お気に入りトグル（選択中フォルダが対象。一番上の階層のフォルダもここで登録できる）
+                            val selFav = selectedFolderId in favoriteFolderIds
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .pressScale(0.96f)
+                                    .clickable {
+                                        favoriteFolderIds = repo.prefManager.toggleFavoriteFolder(selectedFolderId)
+                                        android.widget.Toast.makeText(context, if (selFav) "お気に入りから外しました" else "お気に入りに追加しました", android.widget.Toast.LENGTH_SHORT).show()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = if (selFav) "★" else "☆",
+                                        color = if (selFav) accentColor else Color.Gray,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "お気に入り",
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            // 中央区切り線
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .background(Color.White.copy(alpha = 0.2f))
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .pressScale(0.96f)
+                                    .clickable {
+                                        showDeleteFolderDialog = true
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    WhiteDeleteIcon(size = 18.dp, color = Color(0xFFFF5252))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "削除",
+                                        color = Color(0xFFFF5252),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
+
+        // --- 現在地チップ（フォルダ階層。タップで1つ戻る） ---
+        if (currentLauncherPage == 3 && folderPath.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = headerTopDp + 70.dp)
+                    .zIndex(150f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                DiscInfoChip(
+                    label = "‹ " + (foldersMap[folderPath.last()]?.first ?: "フォルダ"),
+                    accentColor = accentColor,
+                    onClick = {
+                        navigateFolderAnimated {
+                            pendingFocusFolderId = folderPath.lastOrNull()
+                            folderPath = folderPath.dropLast(1)
+                        }
+                    }
+                )
+            }
+        }
+
+        // --- 画面上部 フォルダ名編集欄 (編集モード中) ---
+        if (currentLauncherPage == 3 && isEditingFolder) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = headerTopDp + 102.dp)
+                    .zIndex(150f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Row(
+                    modifier = Modifier
+                        .width(320.dp)
+                        .height(44.dp)
+                        .background(Color(0x99101728), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicTextField(
+                        value = editingFolderNameInput,
+                        onValueChange = { editingFolderNameInput = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            fontFamily = LocalLauncherFontFamily.current
+                        ),
+                        cursorBrush = SolidColor(accentColor),
+                        modifier = Modifier.weight(1f)
+                    ) { innerTextField ->
+                        Box(contentAlignment = Alignment.Center) {
+                            if (editingFolderNameInput.isEmpty()) {
+                                Text(
+                                    text = "フォルダ名を入力...",
+                                    color = Color.Gray.copy(alpha = 0.7f),
+                                    fontSize = 14.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            innerTextField()
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- システムの戻るキー対応 ---
+        // お気に入りの並び替えダイアログ（右端のつまみをドラッグして入れ替え）
+        if (showFavReorderDialog) {
+            BlurDialog(onDismissRequest = { showFavReorderDialog = false }) {
+
+                    Text("お気に入りの並び替え", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column {
+                        if (favSortList.isEmpty()) {
+                            Text("お気に入りがありません。", color = Color.LightGray, fontSize = 13.sp)
+                        }
+                        favSortList.forEach { entry ->
+                            val rowKey = homeEntryKey(entry)
+                            key(rowKey) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                        .zIndex(if (favDragKey == rowKey) 1f else 0f)
+                                        .graphicsLayer { translationY = if (favDragKey == rowKey) favDragOffset else 0f }
+                                        .background(if (favDragKey == rowKey) Color(0xFF37474F) else Color.Transparent)
+                                ) {
+                                    when (entry) {
+                                        is HomeEntry.App -> {
+                                            val app = entry.app
+                                            if (app.iconBitmap != null) {
+                                                Image(bitmap = app.iconBitmap, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
+                                            } else {
+                                                Box(modifier = Modifier.size(32.dp))
+                                            }
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Text(app.label, color = Color.White, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                        }
+                                        is HomeEntry.Folder -> {
+                                            Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                                                FilledFolderIcon(size = 32.dp, color = monoBgResolved.copy(alpha = 0.30f))
+                                                if (entry.folder.iconKind.isNotBlank()) {
+                                                    Box(modifier = Modifier.offset(y = 3.dp)) {
+                                                        DiscGlyph(entry.folder.iconKind, monoFgResolved, sizeDp = 13f)
+                                                    }
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Text(entry.folder.name, color = Color.White, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier.size(44.dp).pointerInput(rowKey) {
+                                            detectDragGestures(
+                                                onDragStart = { favDragKey = rowKey; favDragOffset = 0f },
+                                                onDragEnd = { favDragKey = null; favDragOffset = 0f },
+                                                onDragCancel = { favDragKey = null; favDragOffset = 0f },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    favDragOffset += amount.y
+                                                    val rowPx = 52.dp.toPx()
+                                                    while (true) {
+                                                        val idx = favSortList.indexOfFirst { homeEntryKey(it) == rowKey }
+                                                        if (idx < 0) break
+                                                        if (favDragOffset > rowPx / 2f && idx < favSortList.lastIndex) {
+                                                            val next = favSortList.toMutableList()
+                                                            val tmp = next[idx]; next[idx] = next[idx + 1]; next[idx + 1] = tmp
+                                                            favSortList = next
+                                                            favoriteOrder = next.map { homeEntryKey(it) }
+                                                            repo.prefManager.setFavoriteOrder(favoriteOrder)
+                                                            favDragOffset -= rowPx
+                                                        } else if (favDragOffset < -rowPx / 2f && idx > 0) {
+                                                            val next = favSortList.toMutableList()
+                                                            val tmp = next[idx]; next[idx] = next[idx - 1]; next[idx - 1] = tmp
+                                                            favSortList = next
+                                                            favoriteOrder = next.map { homeEntryKey(it) }
+                                                            repo.prefManager.setFavoriteOrder(favoriteOrder)
+                                                            favDragOffset += rowPx
+                                                        } else break
+                                                    }
+                                                }
+                                            )
+                                        },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("≡", color = Color.LightGray, fontSize = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .pressScale()
+                            .clickable { showFavReorderDialog = false }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text("閉じる", color = accentColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+            }
+        }
+
+        BackHandler(enabled = currentLauncherPage != 1 || isSearchActive || isEditingFolder || isLyricsBrowsing || pvFullscreen) {
+            if (isLyricsBrowsing) {
+                isLyricsBrowsing = false
+            } else if (pvFullscreen) {
+                pvFullscreen = false
+            } else if (isEditingFolder) {
+                isEditingFolder = false
+            } else if (isSearchActive) {
+                isSearchActive = false
+                searchQuery = ""
+                keyboardController?.hide()
+            } else if (currentLauncherPage != 1) {
+                changePageWithTransition(1)
+            }
+        }
+        // ウィジェット選択ダイアログ（自前。システム標準のピッカーはこの端末だと開くときに落ちるため使わない）
+        if (showWidgetPicker) {
+            val providers = remember(showWidgetPicker) {
+                try {
+                    appWidgetManager.installedProviders.sortedBy { it.loadLabel(context.packageManager).lowercase() }
+                } catch (_: Exception) { emptyList() }
+            }
+            Dialog(onDismissRequest = { showWidgetPicker = false }) {
+                DialogBlurBehind()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 540.dp)
+                        .padding(18.dp)
+                ) {
+                    Text(text = "ウィジェットを追加", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                        items(providers) { info ->
+                            val label = remember(info.provider) { try { info.loadLabel(context.packageManager) } catch (_: Exception) { info.provider.packageName } }
+                            val preview = remember(info.provider) {
+                                try {
+                                    val d = info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
+                                        ?: info.loadIcon(context, context.resources.displayMetrics.densityDpi)
+                                    if (d != null) {
+                                        val bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+                                        val cv = android.graphics.Canvas(bmp)
+                                        d.setBounds(0, 0, 96, 96)
+                                        d.draw(cv)
+                                        bmp
+                                    } else null
+                                } catch (_: Exception) { null }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .pressScale(0.97f)
+                                    .clickable {
+                                        showWidgetPicker = false
+                                        val wid = appWidgetHost.allocateAppWidgetId()
+                                        val bound = try { appWidgetManager.bindAppWidgetIdIfAllowed(wid, info.provider) } catch (_: Exception) { false }
+                                        if (bound) {
+                                            proceedAfterWidgetBind(wid)
+                                        } else {
+                                            pendingWidgetId = wid
+                                            widgetBindLauncher.launch(
+                                                android.content.Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
+                                                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
+                                                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                            ) {
+                                if (preview != null) {
+                                    Image(bitmap = preview.asImageBitmap(), contentDescription = null, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
+                                } else {
+                                    Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.12f)))
+                                }
+                                Column(modifier = Modifier.padding(start = 12.dp)) {
+                                    Text(text = label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                    Text(text = "${info.minWidth} × ${info.minHeight} dp", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)).pressScale(0.97f).clickable { showWidgetPicker = false }.padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(text = "キャンセル", color = Color.White, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+
+        BackHandler(enabled = layoutEditMode) {
+            layoutEditMode = false
+        }
+
+        // 歌詞ボタン: 時計と同じ高さ、画面右側。タップで歌詞全文表示（歌詞が無いときはタグ検索）、長押しで歌詞を再取得
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = topPaddingDp + 48.dp, end = 22.dp)
+                    .size(44.dp)
+                    .zIndex(95f)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (music.lyricLines.isEmpty()) {
+                                // 歌詞が取得できていないときは、タグを指定して手動検索できるようにする
+                                showLyricSearch = true
+                            } else {
+                                lyricsBrowseStartIndex = music.lyricLines.indexOfLast {
+                                    it.timeMs <= music.positionMs + music.lyricOffsetMs
+                                }.coerceAtLeast(0)
+                                isLyricsBrowsing = true
+                            }
+                        },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+                            music.lyricLines = emptyList()
+                            music.currentLineText = ""
+                            music.refreshLyrics()
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                LucideIcon(
+                    icon = LucideListMusic,
+                    size = 24.dp,
+                    color = accentColor,
+                    modifier = Modifier.blur(6.dp)
+                )
+                LucideIcon(
+                    icon = LucideListMusic,
+                    size = 24.dp,
+                    color = accentColor
+                )
+            }
+        }
+
+        // タグ指定で歌詞を検索するダイアログ
+        if (showLyricSearch) {
+            LyricTagSearchDialog(
+                currentTitle = music.trackTitle,
+                currentArtist = music.trackArtist,
+                currentAlbum = music.trackAlbum,
+                currentLines = music.lyricLines,
+                onApply = { applied, source ->
+                    music.lyricLines = applied
+                    music.lyricsSource = source
+                },
+                onCleared = {
+                    music.lyricLines = emptyList()
+                    music.lyricsSource = ""
+                    music.refreshLyrics()
+                },
+                onReload = {
+                    LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
+                    music.lyricLines = emptyList()
+                    music.currentLineText = ""
+                    music.refreshLyrics()
+                },
+                onDismiss = { showLyricSearch = false }
+            )
+        }
+
+        // アップデート通知ダイアログ
+        if (showUpdateDialog && updateInfo != null) {
+            UpdateDialog(
+                info = updateInfo!!,
+                onDismiss = {
+                    showUpdateDialog = false
+                    UpdateChecker.markDismissed(context, updateInfo!!.buildNumber)
+                }
+            )
+        }
+
+        // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = topPaddingDp + 100.dp, end = 22.dp)
+                    .size(44.dp)
+                    .zIndex(95f)
+                    .pressScale()
+                    .clickable { pvFullscreen = true },
+                contentAlignment = Alignment.Center
+            ) {
+                LucideIcon(
+                    icon = LucideMaximize,
+                    size = 24.dp,
+                    color = accentColor
+                )
+            }
+        }
+
+        // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
+            val skipPosMs = music.positionMs + music.lyricOffsetMs
+            val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
+            val skipCur = music.lyricLines.getOrNull(skipIdx)
+            val skipNext = music.lyricLines.getOrNull(skipIdx + 1)
+            val skipInterlude = when {
+                skipCur == null -> skipIdx < 0 && (music.lyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
+                skipNext == null -> (skipPosMs - skipCur.timeMs) > 8000
+                else -> (skipNext.timeMs - skipCur.timeMs) > 15000 && (skipPosMs - skipCur.timeMs) > 5000
+            }
+            if (skipInterlude) {
+                val skipLabel = when {
+                    skipNext != null && skipCur == null -> "前奏をスキップ▷"
+                    skipNext != null -> "間奏をスキップ▷"
+                    else -> "次の曲へ▷"
+                }
+                val skipTarget = skipNext?.let { (it.timeMs - music.lyricOffsetMs - 300L).coerceAtLeast(0L) }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = topPaddingDp + 145.dp + 44.dp, end = 16.dp)
+                        .zIndex(96f),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = skipLabel,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                        style = LocalTextStyle.current.copy(fontFamily = pvFontFamily),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .pressScale()
+                            .clickable {
+                                android.widget.Toast.makeText(context, if (skipLabel.contains("次の曲")) "次の曲へ" else if (skipLabel.contains("前奏")) "前奏をスキップ" else "間奏をスキップ", android.widget.Toast.LENGTH_SHORT).show()
+                                if (skipTarget != null) music.seekTo(skipTarget) else music.skipToNext()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
+        }
 
         }
 
-        DialogsB2Section(
-        context = context,
-        topPaddingDp = topPaddingDp,
-        coroutineScope = coroutineScope,
-        repo = repo,
-        currentLauncherPage = currentLauncherPage,
-        liquidBackground = liquidBackground,
-        disc3d = disc3d,
-        discTiltX = discTiltX,
-        discTiltY = discTiltY,
-        music = music,
-        artworkBackground = artworkBackground,
-        lyricsDisplayMode = lyricsDisplayMode,
-        lyricsEnabled = lyricsEnabled,
-        pvFontScale = pvFontScale,
-        pvTextColor = pvTextColor,
-        pvRuby = pvRuby,
-        pvInterludeArt = pvInterludeArt,
-        liquidSpeed = liquidSpeed,
-        liquidAlpha = liquidAlpha,
-        lyricsBold = lyricsBold,
-        lyricsBoldScope = lyricsBoldScope,
-        karaokeHalo = karaokeHalo,
-        pvPartsEntry = pvPartsEntry,
-        dopagakiMode = dopagakiMode,
-        pvEnabled = pvEnabled,
-        isLyricsBrowsing = isLyricsBrowsing,
-        pvFullscreen = pvFullscreen,
-        lyricsBrowseStartIndex = lyricsBrowseStartIndex,
-        translationEnabled = translationEnabled,
-        karaokeUnderlay = karaokeUnderlay,
-        lineSyncWipe = lineSyncWipe,
-        accentColor = accentColor,
-        subColor = subColor,
-        thirdColor = thirdColor,
-        effectiveAccent = effectiveAccent,
-        effectiveSub = effectiveSub,
-        effectiveThird = effectiveThird,
-        showWelcomeTutorial = showWelcomeTutorial,
-        showIndexTutorial = showIndexTutorial,
-        showHideTutorial = showHideTutorial,
-        selectedAppForOption = selectedAppForOption,
-        allApps = allApps,
-        foldersMap = foldersMap,
-        favoriteFolderIds = favoriteFolderIds,
-        folderIcons = folderIcons,
-        folderOptionTargetId = folderOptionTargetId,
-        showFolderAppSelectDialog = showFolderAppSelectDialog,
-        showDeleteFolderDialog = showDeleteFolderDialog,
-        isHideMode = isHideMode,
-        hideDimStep = hideDimStep,
-        showPasscodeDialog = showPasscodeDialog,
-        newFolderNameInput = newFolderNameInput,
-        folderParents = folderParents,
-        showCreateFolderDialog = showCreateFolderDialog,
-        createFolderParentId = createFolderParentId,
-        selectedFolderId = selectedFolderId,
-        selectedFolderName = selectedFolderName,
-        currentFontFamily = currentFontFamily,
-        lyricsFontFamily = lyricsFontFamily,
-        pvFontFamily = pvFontFamily,
-        lyricsEnFontArg = lyricsEnFontArg,
-        pagesLyricWeight = pagesLyricWeight,
-        onPvFullscreenChange = { v -> pvFullscreen = v },
-        onIsLyricsBrowsingChange = { v -> isLyricsBrowsing = v },
-        onTranslationEnabledChange = { v -> translationEnabled = v },
-        onDopagakiModeChange = { v -> dopagakiMode = v },
-        onPvEnabledChange = { v -> pvEnabled = v },
-        onLyricsEnabledChange = { v -> lyricsEnabled = v },
-        onKaraokeUnderlayChange = { v -> karaokeUnderlay = v },
-        onLineSyncWipeChange = { v -> lineSyncWipe = v },
-        onLyricsBoldChange = { v -> lyricsBold = v },
-        onLyricsBoldScopeChange = { v -> lyricsBoldScope = v },
-        onShowLyricSearchChange = { v -> showLyricSearch = v },
-        onHideDimStepChange = { v -> hideDimStep = v },
-        onShowPasscodeDialogChange = { v -> showPasscodeDialog = v },
-        onIsHideModeChange = { v -> isHideMode = v },
-        onShowWelcomeTutorialChange = { v -> showWelcomeTutorial = v },
-        onShowIndexTutorialChange = { v -> showIndexTutorial = v },
-        onShowHideTutorialChange = { v -> showHideTutorial = v },
-        onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
-        onNewFolderNameInputChange = { v -> newFolderNameInput = v },
-        onShowDeleteFolderDialogChange = { v -> showDeleteFolderDialog = v },
-        onFolderIconsChange = { v -> folderIcons = v },
-        onFavoriteFolderIdsChange = { v -> favoriteFolderIds = v },
-        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
-        onShowFolderAppSelectDialogChange = { v -> showFolderAppSelectDialog = v },
-        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
-        refreshApps = { refreshApps() },
-        )
+        // 歌詞の無い曲へ移った等でブラウズ中に行が空になったら、少し待ってからブラウズを自動で閉じる
+        // （閉じないと背面のぼかしだけが残り、閉じる手段が無くなってしまうため）
+        LaunchedEffect(isLyricsBrowsing, music.lyricLines, music.lyricsLoading) {
+            if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
+                delay(600)
+                if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
+                    isLyricsBrowsing = false
+                }
+            }
+        }
+
+        // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
+        if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
+            LyricsBrowseOverlayHost(
+                music = music,
+                repo = repo,
+                context = context,
+                scope = coroutineScope,
+                startIndex = lyricsBrowseStartIndex,
+                lyricsFontFamily = lyricsFontFamily,
+                lyricsEnFontArg = lyricsEnFontArg,
+                currentFontFamily = currentFontFamily,
+                lyricWeight = pagesLyricWeight,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                topPaddingDp = topPaddingDp,
+                translationEnabled = translationEnabled,
+                onToggleTranslation = {
+                    translationEnabled = !translationEnabled
+                    repo.prefManager.setLyricTranslationEnabled(translationEnabled)
+                },
+                dopagaki = dopagakiMode,
+                onToggleDopagaki = {
+                    dopagakiMode = !dopagakiMode
+                    repo.prefManager.setDopagakiEnabled(dopagakiMode)
+                },
+                pvEnabled = pvEnabled,
+                onTogglePv = {
+                    pvEnabled = !pvEnabled
+                    repo.prefManager.setPvEnabled(pvEnabled)
+                },
+                homeLyricsEnabled = lyricsEnabled,
+                onToggleHomeLyrics = {
+                    lyricsEnabled = !lyricsEnabled
+                    repo.prefManager.setLyricsEnabled(lyricsEnabled)
+                    if (!lyricsEnabled) {
+                        com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
+                    }
+                },
+                karaokeUnderlay = karaokeUnderlay,
+                onToggleKaraokeUnderlay = {
+                    karaokeUnderlay = !karaokeUnderlay
+                    repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
+                },
+                boldEnabled = lyricsBold,
+                onToggleBold = {
+                    lyricsBold = !lyricsBold
+                    repo.prefManager.setLyricsBold(lyricsBold)
+                },
+                boldScope = lyricsBoldScope,
+                onBoldScopeChange = { v ->
+                    lyricsBoldScope = v
+                    repo.prefManager.setLyricsBoldScope(v)
+                },
+                underlayHaloDp = karaokeHalo,
+                onOpenSearch = { showLyricSearch = true },
+                onCloseBrowse = { isLyricsBrowsing = false }
+            )
+        }
+
+        // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
+        if (pvFullscreen && currentLauncherPage == 1) {
+            LyricsFullscreenOverlay(
+                pvTilt3d = disc3d,
+                lines = music.lyricLines,
+                positionMs = music.positionMs,
+                lyricOffsetMs = music.lyricOffsetMs,
+                displayMode = lyricsDisplayMode,
+                bold = lyricsBold && lyricsBoldScope != "home",
+                fontFamily = pvFontFamily,
+                enFontFamily = lyricsEnFontArg,
+                lyricWeight = pagesLyricWeight,
+                accentColor = effectiveAccent,
+                subColor = effectiveSub,
+                thirdColor = effectiveThird,
+                karaokeUnderlay = karaokeUnderlay,
+                underlayHaloDp = karaokeHalo,
+                artwork = music.art,
+                artworkBackground = artworkBackground,
+                liquidEnabled = liquidBackground,
+                title = music.trackTitle,
+                artist = music.trackArtist,
+                album = music.trackAlbum,
+                partsEntry = pvPartsEntry,
+                dopagaki = dopagakiMode,
+                tiltX = discTiltX,
+                tiltY = discTiltY,
+                pvFontScale = pvFontScale,
+                pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
+                pvRuby = pvRuby,
+                pvInterludeArt = pvInterludeArt,
+                liquidSpeed = liquidSpeed,
+                liquidAlphaMul = liquidAlpha,
+                onClose = { pvFullscreen = false },
+                onSeek = { pos -> music.seekTo(pos) },
+                onNextTrack = { music.skipToNext() }
+            )
+        }
+
+        // 非表示モード中は背景を段階的に暗くする
+        LaunchedEffect(isHideMode) {
+            if (isHideMode) {
+                for (i in 1..3) { delay(110); hideDimStep = i }
+            } else if (hideDimStep > 0) {
+                for (i in 2 downTo 0) { delay(80); hideDimStep = i }
+            }
+        }
+        // --- ダイアログ類 ---
+        // 0. パスコード認証ダイアログ (非表示リスト用)
+        if (showPasscodeDialog) {
+            PasscodeDialog(
+                accentColor = accentColor,
+                onDismiss = { showPasscodeDialog = false },
+                onSuccess = {
+                    isHideMode = true
+                }
+            )
+        }
+
+        // 0.0 ウェルカムチュートリアル
+        if (showWelcomeTutorial) {
+            TutorialDialog(
+                title = "インストールしていただきありがとうございます",
+                message = "インストールしていただきありがとうございます！\n\nアプリをお気に入り登録するには、アプリ一覧（三本線）でアプリを長押しし、「お気に入りに追加」をタップします。",
+                onDismiss = { dontShow ->
+                    if (dontShow) {
+                        repo.prefManager.setFirstWelcomeTutorialShown(true)
+                    }
+                    showWelcomeTutorial = false
+                }
+            )
+        }
+
+        // 0.1 インデックスダイヤル解説チュートリアル
+        if (showIndexTutorial) {
+            TutorialDialog(
+                title = "インデックスダイヤルの使い方",
+                message = "左側の円（インデックスダイヤル）を上下にスワイプして回転させると、頭文字（あ・か・さ・た・な…）ごとにアプリリストを素早くジャンプ・スクロールできます。",
+                onDismiss = { dontShow ->
+                    if (dontShow) {
+                        repo.prefManager.setFirstIndexTutorialShown(true)
+                    }
+                    showIndexTutorial = false
+                    if (!repo.prefManager.isFirstHideTutorialShown()) {
+                        showHideTutorial = true
+                    }
+                }
+            )
+        }
+
+        // 0.2 非表示リスト右スワイプチュートリアル
+        if (showHideTutorial) {
+            TutorialDialog(
+                title = "非表示リストの開き方",
+                message = "アプリ一覧の左にある索引ダイヤルを5回タップすると、パスコード認証を経て「非表示アプリリスト」を開くことができます。",
+                onDismiss = { dontShow ->
+                    if (dontShow) {
+                        repo.prefManager.setFirstHideTutorialShown(true)
+                    }
+                    showHideTutorial = false
+                }
+            )
+        }
+
+
+
+        // 3. フォルダ削除確認ダイアログ
+        // --- 新規フォルダ作成ダイアログ ---
+        if (showCreateFolderDialog) {
+                        BlurDialog(onDismissRequest = { showCreateFolderDialog = false }) {
+                Text("新規フォルダ", color = Color.White, fontSize = 18.sp)
+                Spacer(modifier = Modifier.height(10.dp))
+                BasicTextField(
+                        value = newFolderNameInput,
+                        onValueChange = { newFolderNameInput = it },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+                        cursorBrush = SolidColor(accentColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color.Gray.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .padding(12.dp)
+                    ) { innerTextField ->
+                        Box {
+                            if (newFolderNameInput.isEmpty()) {
+                                Text("フォルダ名を入力...", color = Color.Gray.copy(alpha = 0.7f), fontSize = 14.sp)
+                            }
+                            innerTextField()
+                        }
+                    }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { showCreateFolderDialog = false }) {
+                        Text("キャンセル", color = Color.Gray)
+                    }
+                    TextButton(
+                        onClick = {
+                            val name = newFolderNameInput.ifBlank { "新規フォルダ" }
+                            val newId = System.currentTimeMillis().toString()
+                            repo.prefManager.saveFolder(newId, name, emptyList())
+                            if (createFolderParentId != null) repo.prefManager.setFolderParent(newId, createFolderParentId)
+                            refreshApps()
+                            newFolderNameInput = ""
+                            showCreateFolderDialog = false
+                        }
+                    ) {
+                        Text("作成", color = accentColor, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        if (showDeleteFolderDialog && selectedFolderId != null && selectedFolderId != "__BACK") {
+                        BlurDialog(onDismissRequest = { showDeleteFolderDialog = false }) {
+                Text("フォルダの削除", color = Color.White, fontSize = 18.sp)
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                        text = "「$selectedFolderName」を削除してもよろしいですか？（フォルダ内のアプリ自体はアンインストールされません）",
+                        color = Color.LightGray,
+                        fontSize = 14.sp
+                    )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { showDeleteFolderDialog = false }) {
+                        Text("キャンセル", color = Color.Gray)
+                    }
+                    TextButton(
+                        onClick = {
+                            val delId = selectedFolderId
+                            if (delId != null && delId != "__BACK" && delId != "NEW_FOLDER") {
+                                val delParent = folderParents[delId]
+                                // 子フォルダは、削除するフォルダの親へ付け替える
+                                foldersMap.keys.filter { folderParents[it] == delId }.forEach { childId ->
+                                    repo.prefManager.setFolderParent(childId, delParent)
+                                }
+                                // 中のアプリは親フォルダへ移す（ルートの場合はフォルダから外れるだけ）
+                                if (delParent != null) {
+                                    val merged = (foldersMap[delParent]?.second ?: emptyList()).toMutableList()
+                                    (foldersMap[delId]?.second ?: emptyList()).forEach { pkg ->
+                                        if (!merged.contains(pkg)) merged.add(pkg)
+                                    }
+                                    repo.prefManager.saveFolder(delParent, foldersMap[delParent]?.first ?: "", merged)
+                                }
+                                repo.prefManager.deleteFolder(delId)
+                                repo.prefManager.setFolderIcon(delId, null)
+                                folderIcons = repo.prefManager.getFolderIcons()
+                                repo.prefManager.setFolderParent(delId, null)
+                            }
+                            refreshApps()
+                            showDeleteFolderDialog = false
+                        }
+                    ) {
+                        Text("削除", color = Color(0xFFFF5252), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // フォルダの長押しポップアップ（お気に入り切替・アイコン変更）
+        folderOptionTargetId?.let { fid ->
+            FolderOptionDialog(
+                folderName = foldersMap[fid]?.first ?: "",
+                isFavorite = fid in favoriteFolderIds,
+                currentIconKind = folderIcons[fid] ?: "",
+                accentColor = accentColor,
+                onToggleFavorite = {
+                    favoriteFolderIds = repo.prefManager.toggleFavoriteFolder(fid)
+                },
+                onPickIcon = { kind ->
+                    repo.prefManager.setFolderIcon(fid, kind)
+                    folderIcons = repo.prefManager.getFolderIcons()
+                },
+                onDismiss = { folderOptionTargetId = null }
+            )
+        }
+
+        // 3. フォルダ内アプリ選択モーダル
+        if (showFolderAppSelectDialog && selectedFolderId != null) {
+            FolderAppSelectDialog(
+                folderName = selectedFolderName,
+                allApps = allApps,
+                selectedPackages = foldersMap[selectedFolderId]?.second ?: emptyList(),
+                onDismiss = { showFolderAppSelectDialog = false },
+                onSave = { updatedPackages ->
+                    repo.prefManager.saveFolder(selectedFolderId, selectedFolderName, updatedPackages)
+                    refreshApps()
+                }
+            )
+        }
+
+        // 4. アプリ長押し設定ダイアログ
+        selectedAppForOption?.let { app ->
+            AppOptionDialogHost(
+                app = app,
+                repo = repo,
+                foldersMap = foldersMap,
+                coroutineScope = coroutineScope,
+                onRefresh = { refreshApps() },
+                onDismiss = { selectedAppForOption = null }
+            )
+        }
     }
 }
 }
@@ -1935,3310 +3583,6 @@ monoFgMode = repo.prefManager.getMonoFgMode()
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
-@Composable
-private fun BoxScope.BackdropSection(
-    topPaddingDp: Dp,
-    screenWidthDp: Float,
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    matchArtwork: Boolean,
-    matchWallpaper: Boolean,
-    bgMode: String,
-    useArtworkBg: Boolean,
-    liquidBackground: Boolean,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    music: MusicController,
-    artworkBackground: Color?,
-    wallpaperBackground: Color?,
-    lyricsDisplayMode: String,
-    lyricsEnabled: Boolean,
-    powerSaveActive: Boolean,
-    pvFontScale: Float,
-    pvTopOffset: Float,
-    layoutEditMode: Boolean,
-    discOffsetY: Float,
-    headerOffsetY: Float,
-    headerTopDp: Dp,
-    pvOffsetX: Float,
-    pvWidthDp: Float,
-    pvHeightDp: Float,
-    pvEffWidth: Float,
-    pvEffHeight: Float,
-    tonearmScale: Float,
-    pvTextColor: String,
-    pvRuby: Boolean,
-    pvInterludeArt: Boolean,
-    liquidSpeed: Float,
-    liquidAlpha: Float,
-    wallpaperBlur: Float,
-    lyricsBold: Boolean,
-    lyricsBoldScope: String,
-    pvPartsEntry: Boolean,
-    dopagakiMode: Boolean,
-    pvFlashColor: Color?,
-    pvLineIndex: Int,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    appWidgetManager: android.appwidget.AppWidgetManager,
-    appWidgetHost: android.appwidget.AppWidgetHost,
-    widgetPlacements: List<com.example.nissingeppolauncher.data.WidgetPlacement>,
-    translationEnabled: Boolean,
-    vinylRackOpen: Boolean,
-    autoAccent: Boolean,
-    accentColor: Color,
-    effectiveAccent: Color,
-    effectiveSub: Color,
-    effectiveThird: Color,
-    customBackgroundPath: String?,
-    nightWallpaperActive: Boolean,
-    backgroundUpdateKey: Long,
-    hideDimStep: Int,
-    disc1RadiusDp: Float,
-    disc1CenterX: Float,
-    disc1CenterY: Float,
-    disc2CenterX: Float,
-    disc2CenterY: Float,
-    lyricsDiscDrop: Float,
-    animatedDisc1CenterX: Float,
-    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
-    onPvOffsetXChange: (Float) -> Unit,
-    onPvTopOffsetChange: (Float) -> Unit,
-    onPvWidthDpChange: (Float) -> Unit,
-    onPvHeightDpChange: (Float) -> Unit,
-    onDiscOffsetYChange: (Float) -> Unit,
-    onTonearmScaleChange: (Float) -> Unit,
-    onHeaderOffsetYChange: (Float) -> Unit,
-    onLayoutEditModeChange: (Boolean) -> Unit,
-    onShowWidgetPickerChange: (Boolean) -> Unit,
-    onPvFlashColorChange: (Color?) -> Unit,
-    onPvLineIndexChange: (Int) -> Unit,
-    onWidgetPlacementsChange: (List<com.example.nissingeppolauncher.data.WidgetPlacement>) -> Unit
-) {
-    WallpaperBackground(
-        liquidSpeed = liquidSpeed,
-        liquidAlphaMul = liquidAlpha,
-        wallpaperBlurDp = wallpaperBlur,
-        customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
-        updateKey = backgroundUpdateKey,
-        isHome = (currentLauncherPage == 1),
-        currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
-        dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
-        artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
-        liquidEnabled = liquidBackground,
-        liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
-        liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,
-        liquidThird = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 240, 360).toFloat(), 0.72f, 1f) else effectiveThird,
-        staticMode = powerSaveActive || isLyricsBrowsing || pvFullscreen
-    )
-
-// 非表示モード中は背景だけを段階的に暗くする（円盤や文字などのUIは暗くしない）
-if (currentLauncherPage == 2 && hideDimStep > 0) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.15f * hideDimStep))
-    )
-}
-
-
-if (dopagakiMode && currentLauncherPage == 1) {
-    // ドパガキ中は画面の縁に虹色の回る枠を出す
-}
-
-// ===== 歌詞の読み込み中表示 =====
-if (music.lyricsLoading && currentLauncherPage == 1) {
-    Column(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = topPaddingDp + 185.dp)
-            .zIndex(58f),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        CircularProgressIndicator(color = accentColor, modifier = Modifier.size(22.dp))
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "取得中…",
-            color = Color.White.copy(alpha = 0.75f),
-            fontSize = 12.sp,
-            style = LocalTextStyle.current.copy(
-                shadow = Shadow(color = accentColor.copy(alpha = 0.55f), blurRadius = 12f)
-            )
-        )
-    }
-}
-
-// リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
-if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
-  Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
-    LyricsPvLayer(
-        pvTilt3d = disc3d,
-        lines = music.lyricLines,
-        positionMs = music.positionMs,
-        lyricOffsetMs = music.lyricOffsetMs,
-        bold = lyricsBold && lyricsBoldScope != "pages",
-        fontFamily = pvFontFamily,
-        accentColor = effectiveAccent,
-        screenWidthDp = pvEffWidth,
-        translationEnabled = translationEnabled,
-        translations = music.translations,
-        pvFontScale = pvFontScale * (pvEffHeight / 200f),
-        pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
-        pvRuby = pvRuby,
-        pvInterludeArt = pvInterludeArt,
-        pvTopDp = topPaddingDp + 165.dp + pvTopOffset.dp,
-        interludeTopDp = topPaddingDp + 145.dp,
-        translationTopDp = topPaddingDp + 320.dp,
-        partsEntry = pvPartsEntry,
-        dopagaki = dopagakiMode,
-        enFontFamily = lyricsEnFontArg,
-        tiltX = discTiltX,
-        tiltY = discTiltY,
-        onAccentFlash = { onPvFlashColorChange(it) },
-        onSeek = { pos -> music.seekTo(pos) },
-        onNextTrack = { music.skipToNext() },
-        onLineChange = { onPvLineIndexChange(it) }
-    )
-  }
-}
-
-// レイアウト編集モードの各種ハンドル（別コンポーザブルに分離）
-LayoutEditHandles(
-    repo = repo, accentColor = accentColor, layoutEditMode = layoutEditMode, currentPage = currentLauncherPage,
-    topPaddingDp = topPaddingDp, headerTopDp = headerTopDp, screenWidthDp = screenWidthDp,
-    pvOffset = rememberUpdatedState(pvOffsetX), onPvOffsetChange = { onPvOffsetXChange(it) },
-    pvTop = rememberUpdatedState(pvTopOffset), onPvTopChange = { onPvTopOffsetChange(it) },
-    pvWidth = rememberUpdatedState(pvWidthDp), onPvWidthChange = { onPvWidthDpChange(it) },
-    pvHeight = rememberUpdatedState(pvHeightDp), onPvHeightChange = { onPvHeightDpChange(it) },
-    pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight,
-    disc1CenterX = disc1CenterX, disc1CenterY = disc1CenterY, disc2CenterX = disc2CenterX, disc2CenterY = disc2CenterY,
-    discOffsetY = rememberUpdatedState(discOffsetY), onDiscOffsetYChange = { onDiscOffsetYChange(it) },
-    animatedDisc1CenterX = animatedDisc1CenterX, disc1RadiusDp = disc1RadiusDp, lyricsDiscDrop = lyricsDiscDrop,
-    tonearmScale = rememberUpdatedState(tonearmScale), onTonearmScaleChange = { onTonearmScaleChange(it) },
-    headerOffsetY = rememberUpdatedState(headerOffsetY), onHeaderOffsetYChange = { onHeaderOffsetYChange(it) }
-)
-
-// 他社製ウィジェット（ホームのみ）
-if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
-    HomeWidgetsLayer(
-        placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { onWidgetPlacementsChange(it) },
-        appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
-        layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
-        pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
-        pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
-        pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
-    )
-}
-
-// レイアウト編集モード: 完了ボタンとヒント（全ページ共通）
-LayoutEditFinishBar(
-    accentColor = accentColor, topPaddingDp = topPaddingDp, currentPage = currentLauncherPage,
-    layoutEditMode = layoutEditMode, onFinish = { onLayoutEditModeChange(false) }, onAddWidget = { onShowWidgetPickerChange(true) }
-)
-}
-
-@Composable
-private fun BoxScope.PagesSection(
-    currentLauncherPage: Int,
-    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
-    topPaddingDp: Dp,
-    screenWidthDp: Float,
-    repo: AppRepository,
-    monoBgMode: String,
-    monoFgMode: String,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    dateDisplayMode: String,
-    music: MusicController,
-    paletteArtKey: String,
-    lyricsDisplayMode: String,
-    lyricsEnabled: Boolean,
-    sleepRemainingMs: Long,
-    clockShowSeconds: Boolean,
-    clockHorizontal: Boolean,
-    clock12h: Boolean,
-    clockBattery: Boolean,
-    dateWareki: Boolean,
-    labelsWhilePlaying: Boolean,
-    layoutEditMode: Boolean,
-    clockOffsetX: Float,
-    dateOffsetX: Float,
-    dateOffsetY: Float,
-    batteryOffsetX: Float,
-    batteryOffsetY: Float,
-    secondsOffsetX: Float,
-    secondsOffsetY: Float,
-    clockPartScale: Float,
-    datePartScale: Float,
-    batteryPartScale: Float,
-    secondsPartScale: Float,
-    lyricsLineOffsetX: Float,
-    lyricsLineOffsetY: Float,
-    lyricsLinePartScale: Float,
-    lyricsMultiOffsetX: Float,
-    lyricsMultiOffsetY: Float,
-    lyricsMultiPartScale: Float,
-    clockOffsetY: Float,
-    tonearmScale: Float,
-    dopagakiMode: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    translationEnabled: Boolean,
-    lineSyncWipe: Boolean,
-    vinylRackOpen: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    selectedAppForOption: AppInfo?,
-    folderOptionTargetId: String?,
-    favSortList: List<HomeEntry>,
-    folderParents: Map<String, String>,
-    folderList: List<Pair<String, String>>,
-    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    folderSelectedIndex: Int,
-    homeDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    homeEntries: List<HomeEntry>,
-    favEditItemCount: Int,
-    homeDiscCount: Int,
-    folderItemsWithNew: List<Pair<String, String>>,
-    isBigDiscLayout: Boolean,
-    disc1RadiusDp: Float,
-    disc1CenterY: Float,
-    disc2RadiusDp: Float,
-    disc2CenterY: Float,
-    lyricsDiscDrop: Float,
-    lyricsTextAngle: Float,
-    isHoldingRight: Boolean,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    animatedDisc2CenterX: Float,
-    onAppClick: (String) -> Unit,
-    appDiscIconSize: Float,
-    iconCornerPercent: Int,
-    appDiscTextSize: Float,
-    appDiscLetterSpacing: Float,
-    appDiscStepAngle: Float,
-    lyricsFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
-    lyricWeight: androidx.compose.ui.text.font.FontWeight,
-    homeLyricWeight: androidx.compose.ui.text.font.FontWeight,
-    onChanged: () -> Unit,
-    onBack: () -> Unit,
-    onAppsUpdated: () -> Unit,
-    changePageWithTransition: (Int) -> Unit,
-    onLayoutEditModeChange: (Boolean) -> Unit,
-    onClockOffsetChange: (Float, Float) -> Unit,
-    onDateOffsetChange: (Float, Float) -> Unit,
-    onBatteryOffsetChange: (Float, Float) -> Unit,
-    onSecondsOffsetChange: (Float, Float) -> Unit,
-    onLyricsLineOffsetChange: (Float, Float) -> Unit,
-    onLyricsMultiOffsetChange: (Float, Float) -> Unit,
-    onClockPartScaleChange: (Float) -> Unit,
-    onDatePartScaleChange: (Float) -> Unit,
-    onBatteryPartScaleChange: (Float) -> Unit,
-    onSecondsPartScaleChange: (Float) -> Unit,
-    onLyricsLinePartScaleChange: (Float) -> Unit,
-    onLyricsMultiPartScaleChange: (Float) -> Unit,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderSelectedIndexChange: (Int) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    onShowFavReorderDialogChange: (Boolean) -> Unit,
-    onHoldingRightChange: (Boolean) -> Unit,
-    onVinylRackOpenChange: (Boolean) -> Unit,
-    onFavSortListChange: (List<HomeEntry>) -> Unit
-) {
-    when (currentLauncherPage) {
-        0 -> {
-            // --- 0: 設定画面 ---
-            SettingsPageSection(
-            repo = repo,
-            accentColor = accentColor,
-            disc3d = disc3d,
-            tiltX = discTiltX,
-            tiltY = discTiltY,
-            onChanged = onChanged,
-            onBack = onBack,
-            onAppsUpdated = onAppsUpdated)
-        }
-    1 -> {
-        HomePageSection(
-            haptic = haptic,
-            topPaddingDp = topPaddingDp,
-            screenWidthDp = screenWidthDp,
-            repo = repo,
-            monoBgMode = monoBgMode,
-            monoFgMode = monoFgMode,
-            disc3d = disc3d,
-            discTiltX = discTiltX,
-            discTiltY = discTiltY,
-            dateDisplayMode = dateDisplayMode,
-            music = music,
-            paletteArtKey = paletteArtKey,
-            lyricsDisplayMode = lyricsDisplayMode,
-            lyricsEnabled = lyricsEnabled,
-            sleepRemainingMs = sleepRemainingMs,
-            clockShowSeconds = clockShowSeconds,
-            clockHorizontal = clockHorizontal,
-            clock12h = clock12h,
-            clockBattery = clockBattery,
-            dateWareki = dateWareki,
-            labelsWhilePlaying = labelsWhilePlaying,
-            layoutEditMode = layoutEditMode,
-            clockOffsetX = clockOffsetX,
-            clockOffsetY = clockOffsetY,
-            dateOffsetX = dateOffsetX,
-            dateOffsetY = dateOffsetY,
-            batteryOffsetX = batteryOffsetX,
-            batteryOffsetY = batteryOffsetY,
-            secondsOffsetX = secondsOffsetX,
-            secondsOffsetY = secondsOffsetY,
-            clockPartScale = clockPartScale,
-            datePartScale = datePartScale,
-            batteryPartScale = batteryPartScale,
-            secondsPartScale = secondsPartScale,
-            lyricsLineOffsetX = lyricsLineOffsetX,
-            lyricsLineOffsetY = lyricsLineOffsetY,
-            lyricsLinePartScale = lyricsLinePartScale,
-            lyricsMultiOffsetX = lyricsMultiOffsetX,
-            lyricsMultiOffsetY = lyricsMultiOffsetY,
-            lyricsMultiPartScale = lyricsMultiPartScale,
-            tonearmScale = tonearmScale,
-            dopagakiMode = dopagakiMode,
-            isLyricsBrowsing = isLyricsBrowsing,
-            pvFullscreen = pvFullscreen,
-            translationEnabled = translationEnabled,
-            lineSyncWipe = lineSyncWipe,
-            vinylRackOpen = vinylRackOpen,
-            accentColor = accentColor,
-            subColor = subColor,
-            thirdColor = thirdColor,
-            selectedAppForOption = selectedAppForOption,
-            folderOptionTargetId = folderOptionTargetId,
-            favSortList = favSortList,
-            folderParents = folderParents,
-            folderList = folderList,
-            folderItemsWithNew = folderItemsWithNew,
-            folderDiscState = folderDiscState,
-            folderSelectedIndex = folderSelectedIndex,
-            homeDiscState = homeDiscState,
-            homeEntries = homeEntries,
-            favEditItemCount = favEditItemCount,
-            homeDiscCount = homeDiscCount,
-            isBigDiscLayout = isBigDiscLayout,
-            disc1RadiusDp = disc1RadiusDp,
-            disc1CenterY = disc1CenterY,
-            disc2RadiusDp = disc2RadiusDp,
-            disc2CenterY = disc2CenterY,
-            lyricsDiscDrop = lyricsDiscDrop,
-            lyricsTextAngle = lyricsTextAngle,
-            isHoldingRight = isHoldingRight,
-            stepAngle = stepAngle,
-            animatedDisc1CenterX = animatedDisc1CenterX,
-            animatedDisc2CenterX = animatedDisc2CenterX,
-            onAppClick = onAppClick,
-            changePageWithTransition = changePageWithTransition,
-            appDiscIconSize = appDiscIconSize,
-            iconCornerPercent = iconCornerPercent,
-            appDiscTextSize = appDiscTextSize,
-            appDiscLetterSpacing = appDiscLetterSpacing,
-            appDiscStepAngle = appDiscStepAngle,
-            lyricsFontFamily = lyricsFontFamily,
-            pvFontFamily = pvFontFamily,
-            lyricsEnFontArg = lyricsEnFontArg,
-            lyricWeight = lyricWeight,
-            homeLyricWeight = homeLyricWeight,
-            onLayoutEditModeChange = onLayoutEditModeChange,
-            onClockOffsetChange = onClockOffsetChange,
-            onDateOffsetChange = onDateOffsetChange,
-            onBatteryOffsetChange = onBatteryOffsetChange,
-            onSecondsOffsetChange = onSecondsOffsetChange,
-            onLyricsLineOffsetChange = onLyricsLineOffsetChange,
-            onLyricsMultiOffsetChange = onLyricsMultiOffsetChange,
-            onClockPartScaleChange = onClockPartScaleChange,
-            onDatePartScaleChange = onDatePartScaleChange,
-            onBatteryPartScaleChange = onBatteryPartScaleChange,
-            onSecondsPartScaleChange = onSecondsPartScaleChange,
-            onLyricsLinePartScaleChange = onLyricsLinePartScaleChange,
-            onLyricsMultiPartScaleChange = onLyricsMultiPartScaleChange,
-            onFolderOptionTargetChange = onFolderOptionTargetChange,
-            onFolderPathChange = onFolderPathChange,
-            onPendingFocusFolderChange = onPendingFocusFolderChange,
-            onFolderSelectedIndexChange = onFolderSelectedIndexChange,
-            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
-            onShowFavReorderDialogChange = onShowFavReorderDialogChange,
-            onHoldingRightChange = onHoldingRightChange,
-            onVinylRackOpenChange = onVinylRackOpenChange,
-            onFavSortListChange = onFavSortListChange,
-        )
-    }
-    }
-}
-
-@Composable
-private fun BoxScope.PagesSection2(
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    monoBgMode: String,
-    monoFgMode: String,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    appSortMode: String,
-    appSortDescending: Boolean,
-    indexShowEnglish: Boolean,
-    indexMode: String,
-    usageStatsMap: Map<String, Long>,
-    dopagakiMode: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    searchQuery: String,
-    allApps: List<AppInfo>,
-    foldersMap: Map<String, Pair<String, List<String>>>,
-    favoriteFolderIds: List<String>,
-    folderIcons: Map<String, String>,
-    isEditingFolder: Boolean,
-    editingSelectedPackages: Set<String>,
-    isHideMode: Boolean,
-    folderParents: Map<String, String>,
-    folderPath: List<String>,
-    folderDiscExiting: Boolean,
-    folderList: List<Pair<String, String>>,
-    isHoldingFolderWheel: Boolean,
-    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    effBadges: Map<String, Int>,
-    usageTierOf: Map<String, Int>,
-    recentLabelOf: Map<String, String>,
-    indexGroupOf: (AppInfo) -> String,
-    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    selectedFolderId: String?,
-    disc1CenterY: Float,
-    disc2RadiusDp: Float,
-    disc2CenterY: Float,
-    isHoldingLeft: Boolean,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    animatedDisc2CenterX: Float,
-    selectedIndexChar: String?,
-    onAppClick: (String) -> Unit,
-    appDiscIconSize: Float,
-    iconCornerPercent: Int,
-    appDiscTextSize: Float,
-    appDiscLetterSpacing: Float,
-    appDiscStepAngle: Float,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderSelectedIndexChange: (Int) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    onHoldingRightChange: (Boolean) -> Unit,
-    onIndexSelectedChange: (Int) -> Unit,
-    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
-    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
-    onCreateFolderParentChange: (String?) -> Unit,
-    onNewFolderNameInputChange: (String) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit,
-    navigateFolderAnimated: (() -> Unit) -> Unit
-) {
-    when (currentLauncherPage) {
-    2 -> {
-        AppListPageSection(
-            repo = repo,
-            currentLauncherPage = currentLauncherPage,
-            monoBgMode = monoBgMode,
-            monoFgMode = monoFgMode,
-            disc3d = disc3d,
-            discTiltX = discTiltX,
-            discTiltY = discTiltY,
-            appSortMode = appSortMode,
-            appSortDescending = appSortDescending,
-            indexShowEnglish = indexShowEnglish,
-            indexMode = indexMode,
-            usageStatsMap = usageStatsMap,
-            dopagakiMode = dopagakiMode,
-            accentColor = accentColor,
-            subColor = subColor,
-            thirdColor = thirdColor,
-            searchQuery = searchQuery,
-            allApps = allApps,
-            isHideMode = isHideMode,
-            appListDiscState = appListDiscState,
-            effBadges = effBadges,
-            usageTierOf = usageTierOf,
-            recentLabelOf = recentLabelOf,
-            indexGroupOf = indexGroupOf,
-            indexDiscState = indexDiscState,
-            indexEntries = indexEntries,
-            disc1CenterY = disc1CenterY,
-            disc2RadiusDp = disc2RadiusDp,
-            disc2CenterY = disc2CenterY,
-            isHoldingLeft = isHoldingLeft,
-            stepAngle = stepAngle,
-            animatedDisc1CenterX = animatedDisc1CenterX,
-            animatedDisc2CenterX = animatedDisc2CenterX,
-            selectedIndexChar = selectedIndexChar,
-            onAppClick = onAppClick,
-            appDiscIconSize = appDiscIconSize,
-            iconCornerPercent = iconCornerPercent,
-            appDiscTextSize = appDiscTextSize,
-            appDiscLetterSpacing = appDiscLetterSpacing,
-            appDiscStepAngle = appDiscStepAngle,
-            onIndexSelectedChange = onIndexSelectedChange,
-            onHoldingRightChange = onHoldingRightChange,
-            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
-            snapDiscTo = snapDiscTo,
-        )
-    }
-    3 -> {
-        FolderPageSection(
-            monoBgMode = monoBgMode,
-            monoFgMode = monoFgMode,
-            disc3d = disc3d,
-            discTiltX = discTiltX,
-            discTiltY = discTiltY,
-            dopagakiMode = dopagakiMode,
-            accentColor = accentColor,
-            subColor = subColor,
-            thirdColor = thirdColor,
-            allApps = allApps,
-            foldersMap = foldersMap,
-            favoriteFolderIds = favoriteFolderIds,
-            folderIcons = folderIcons,
-            isEditingFolder = isEditingFolder,
-            editingSelectedPackages = editingSelectedPackages,
-            folderParents = folderParents,
-            folderPath = folderPath,
-            folderDiscExiting = folderDiscExiting,
-            folderList = folderList,
-            isHoldingFolderWheel = isHoldingFolderWheel,
-            folderDiscState = folderDiscState,
-            folderAppDiscState = folderAppDiscState,
-            effBadges = effBadges,
-            indexDiscState = indexDiscState,
-            indexEntries = indexEntries,
-            folderEntries = folderEntries,
-            selectedFolderId = selectedFolderId,
-            disc1CenterY = disc1CenterY,
-            disc2RadiusDp = disc2RadiusDp,
-            disc2CenterY = disc2CenterY,
-            isHoldingLeft = isHoldingLeft,
-            stepAngle = stepAngle,
-            animatedDisc1CenterX = animatedDisc1CenterX,
-            animatedDisc2CenterX = animatedDisc2CenterX,
-            selectedIndexChar = selectedIndexChar,
-            onAppClick = onAppClick,
-            appDiscIconSize = appDiscIconSize,
-            iconCornerPercent = iconCornerPercent,
-            appDiscTextSize = appDiscTextSize,
-            appDiscLetterSpacing = appDiscLetterSpacing,
-            appDiscStepAngle = appDiscStepAngle,
-            onIndexSelectedChange = onIndexSelectedChange,
-            onFolderSelectedIndexChange = onFolderSelectedIndexChange,
-            onFolderOptionTargetChange = onFolderOptionTargetChange,
-            onEditingSelectedPackagesChange = onEditingSelectedPackagesChange,
-            onPendingFocusFolderChange = onPendingFocusFolderChange,
-            onFolderPathChange = onFolderPathChange,
-            onSelectedAppForOptionChange = onSelectedAppForOptionChange,
-            onHoldingRightChange = onHoldingRightChange,
-            onCreateFolderParentChange = onCreateFolderParentChange,
-            onNewFolderNameInputChange = onNewFolderNameInputChange,
-            onShowCreateFolderDialogChange = onShowCreateFolderDialogChange,
-            snapDiscTo = snapDiscTo,
-            navigateFolderAnimated = navigateFolderAnimated,
-        )
-    }
-    }
-}
-
-@Composable
-private fun BoxScope.DialSection(
-    bottomPaddingDp: Dp,
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    dialVisibility: String,
-    dialLastTouchMs: Long,
-    dopagakiMode: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    vinylRackOpen: Boolean,
-    accentColor: Color,
-    changePageWithTransition: (Int) -> Unit,
-    onDialLastTouchMsChange: (Long) -> Unit
-) {
-    // 下ダイヤル「自動」: 4秒触らないと引っ込み、下部エリアの長押しで呼び出す
-    var dialRetracted by remember { mutableStateOf(false) }
-    LaunchedEffect(currentLauncherPage) { onDialLastTouchMsChange(System.currentTimeMillis()) }
-    LaunchedEffect(vinylRackOpen) { onDialLastTouchMsChange(System.currentTimeMillis()) }
-    LaunchedEffect(dialVisibility) {
-        while (true) {
-            if (dialVisibility == "auto" && !dialRetracted && System.currentTimeMillis() - dialLastTouchMs > 4000) {
-                dialRetracted = true
-            }
-            delay(500)
-        }
-    }
-    val dialOut = dialVisibility == "always" || !dialRetracted
-    val dialAnim by animateFloatAsState(
-        targetValue = if (dialOut) 1f else 0f,
-        animationSpec = tween(durationMillis = 250),
-        label = "dialAnim"
-    )
-
-            // --- 画面下部 ページ切り替え (ボタン式 / ダイヤル式を設定で切替) ---
-    if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
-        PeekPageDial(
-            currentPage = currentLauncherPage,
-            onPageSelected = { targetPage ->
-                changePageWithTransition(targetPage)
-            },
-            accentColor = accentColor,
-            rainbowGlow = dopagakiMode,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomPaddingDp + 4.dp)
-                .zIndex(250f)
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.changes.any { it.pressed && !it.previousPressed }) {
-                                dialRetracted = false
-                                onDialLastTouchMsChange(System.currentTimeMillis())
-                            }
-                        }
-                    }
-                }
-                .graphicsLayer {
-                    alpha = dialAnim
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                }
-        )
-    } else if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
-        BottomPageDial(
-            currentPage = currentLauncherPage,
-            onPageSelected = { targetPage ->
-                changePageWithTransition(targetPage)
-            },
-            accentColor = accentColor,
-            rainbowGlow = dopagakiMode,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = bottomPaddingDp + 4.dp)
-                .zIndex(250f)
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.changes.any { it.pressed && !it.previousPressed }) {
-                                dialRetracted = false
-                                onDialLastTouchMsChange(System.currentTimeMillis())
-                            }
-                        }
-                    }
-                }
-                .graphicsLayer {
-                    alpha = dialAnim
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                }
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.TouchLayerSection(
-    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
-    view: android.view.View,
-    topPaddingDp: Dp,
-    bottomPaddingDp: Dp,
-    coroutineScope: kotlinx.coroutines.CoroutineScope,
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    isTransitioning: Boolean,
-    isEditingFolder: Boolean,
-    indexTapCount: Int,
-    lastIndexTapMs: Long,
-    folderPath: List<String>,
-    navigateFolderAnimated: (()->Unit)->Unit,
-    folderWheelRotationAnim: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
-    folderDiscState: DiscCarouselState,
-    folderSelectedIndex: Int,
-    indexDiscState: DiscCarouselState,
-    folderStepAngle: Float,
-    currentFolderParentId: String?,
-    folderItemsWithNew: List<Pair<String, String>>,
-    selectedFolderId: String?,
-    disc1RadiusDp: Float,
-    disc1CenterY: Float,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    onIsHoldingFolderWheelChange: (Boolean) -> Unit,
-    onIsHoldingLeftChange: (Boolean) -> Unit,
-    onNewFolderNameInputChange: (String) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    onCreateFolderParentChange: (String?) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onShowPasscodeDialogChange: (Boolean) -> Unit,
-    onIsHideModeChange: (Boolean) -> Unit,
-    onIndexTapCountChange: (Int) -> Unit,
-    onLastIndexTapMsChange: (Long) -> Unit
-) {
-    // --- フォルダページ通常時: 左半分は共通部品の操作レイヤーでフォルダホイールを駆動 ---
-    if (!isTransitioning && currentLauncherPage == 3 && !isEditingFolder) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-            ) {
-                DiscTouchHalf(
-                    state = folderDiscState,
-                    isRight = false,
-                    radiusPx = with(LocalDensity.current) { disc1RadiusDp.dp.toPx() },
-                    isReverseScroll = { repo.prefManager.isReverseScroll() },
-                    modifier = Modifier.fillMaxSize(),
-                    onHoldingChanged = { holding ->
-                        onIsHoldingFolderWheelChange(holding)
-                        if (!holding && selectedFolderId == "NEW_FOLDER") {
-                            onNewFolderNameInputChange("")
-                        }
-                    },
-                    discCenterXPx = with(LocalDensity.current) { animatedDisc1CenterX.dp.toPx() },
-                    discCenterYPx = with(LocalDensity.current) { (disc1CenterY - topPaddingDp.value - 60f).dp.toPx() },
-                    onItemTap = { idx ->
-                        val tappedId = folderItemsWithNew.getOrNull(idx)?.first
-                        if (tappedId == "__BACK") {
-                            navigateFolderAnimated {
-                                onPendingFocusFolderChange(folderPath.lastOrNull())
-                                onFolderPathChange(folderPath.dropLast(1))
-                            }
-                        } else if (tappedId == "NEW_FOLDER" && idx == folderSelectedIndex) {
-                            onCreateFolderParentChange(currentFolderParentId)
-                            onNewFolderNameInputChange("")
-                            onShowCreateFolderDialogChange(true)
-                        } else {
-                            folderDiscState.animateToIndex(idx)
-                            if (tappedId == "NEW_FOLDER") {
-                                onNewFolderNameInputChange("")
-                            }
-                        }
-                    },
-                    onItemLongPress = { idx ->
-                        val id = folderItemsWithNew.getOrNull(idx)?.first
-                        if (id != null && id != "NEW_FOLDER" && id != "__BACK") {
-                            onFolderOptionTargetChange(id)
-                        }
-                    }
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-            )
-        }
-    }
-
-    // --- タッチ操作パネル (左半分: アプリ一覧(2) & フォルダ(3)) ---
-    if (!isTransitioning && (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPaddingDp + 60.dp, bottom = bottomPaddingDp + 60.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-                    .pointerInput(currentLauncherPage, isEditingFolder, indexDiscState, stepAngle) {
-                        awaitPointerEventScope {
-                            try {
-                                while (true) {
-                                    val down = awaitFirstDown(requireUnconsumed = false)
-                                    val isIndexWheel = (currentLauncherPage == 2 || (currentLauncherPage == 3 && isEditingFolder))
-                                    if (isIndexWheel) {
-                                        onIsHoldingLeftChange(true)
-                                    } else {
-                                        onIsHoldingFolderWheelChange(true)
-                                    }
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-
-                                    var lastY = down.position.y
-                                    var maxDist = 0f
-                                    val downTimeMs = System.currentTimeMillis()
-                                    var accumulatedDy = 0f
-                                    var currentStepCount = if (isIndexWheel) {
-                                        (-indexDiscState.rawRotation / stepAngle).roundToInt()
-                                    } else {
-                                        (-folderWheelRotationAnim.value / folderStepAngle).roundToInt().coerceIn(0, folderItemsWithNew.size - 1)
-                                    }
-                                    val stepThreshold = 40f // スワイプの感度調整
-
-                                    drag(down.id) { change ->
-                                        change.consume()
-                                        maxDist = maxOf(maxDist, (change.position - down.position).getDistance())
-                                        // パネル駆動でもスクロール中フラグを立てる（索引の文字表示などが isScrolling を見ているため）
-                                        if (isIndexWheel) indexDiscState.isScrolling = true
-                                        val rawDeltaY = change.position.y - lastY
-                                        val deltaY = rawDeltaY * (if (repo.prefManager.isReverseScroll()) -1f else 1f)
-                                        lastY = change.position.y
-                                        accumulatedDy += deltaY
-
-                                        while (accumulatedDy >= stepThreshold) {
-                                            accumulatedDy -= stepThreshold
-                                            currentStepCount++
-                                            if (isIndexWheel) {
-                                                val targetRotation = -currentStepCount * stepAngle
-                                                indexDiscState.rawRotation = targetRotation
-                                                coroutineScope.launch {
-                                                    indexDiscState.rotationAnim.animateTo(
-                                                        targetValue = targetRotation,
-                                                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                    )
-                                                }
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                            } else {
-                                                if (folderItemsWithNew.isNotEmpty()) {
-                                                    val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
-                                                    val maxFolderRotation = 0f
-                                                    val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
-                                                    currentStepCount = clampedStep
-                                                    val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
-                                                    coroutineScope.launch {
-                                                        folderWheelRotationAnim.animateTo(
-                                                            targetValue = targetRotation,
-                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                        )
-                                                    }
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                }
-                                            }
-                                        }
-
-                                        while (accumulatedDy <= -stepThreshold) {
-                                            accumulatedDy += stepThreshold
-                                            currentStepCount--
-                                            if (isIndexWheel) {
-                                                val targetRotation = -currentStepCount * stepAngle
-                                                indexDiscState.rawRotation = targetRotation
-                                                coroutineScope.launch {
-                                                    indexDiscState.rotationAnim.animateTo(
-                                                        targetValue = targetRotation,
-                                                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                    )
-                                                }
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                            } else {
-                                                if (folderItemsWithNew.isNotEmpty()) {
-                                                    val minFolderRotation = -((folderItemsWithNew.size - 1) * folderStepAngle).coerceAtLeast(0f)
-                                                    val maxFolderRotation = 0f
-                                                    val clampedStep = currentStepCount.coerceIn(0, folderItemsWithNew.size - 1)
-                                                    currentStepCount = clampedStep
-                                                    val targetRotation = (-clampedStep * folderStepAngle).coerceIn(minFolderRotation, maxFolderRotation)
-                                                    coroutineScope.launch {
-                                                        folderWheelRotationAnim.animateTo(
-                                                            targetValue = targetRotation,
-                                                            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing)
-                                                        )
-                                                    }
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // 指を離した瞬間: 索引ダイヤルのタップを数え、5回タップで非表示アプリリストを開く
-                                    if (currentLauncherPage == 2 && !isEditingFolder) {
-                                        val heldMs = System.currentTimeMillis() - downTimeMs
-                                        if (maxDist < 14f && heldMs < 300L) {
-                                            val nowTap = System.currentTimeMillis()
-                                            onIndexTapCountChange(if (nowTap - lastIndexTapMs < 3000L) indexTapCount + 1 else 1)
-                                            onLastIndexTapMsChange(nowTap)
-                                            if (indexTapCount >= 5) {
-                                                onIndexTapCountChange(0)
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                if (repo.prefManager.isUsePasscodeForHidden()) {
-                                                    onShowPasscodeDialogChange(true)
-                                                } else {
-                                                    onIsHideModeChange(true)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    if (currentLauncherPage == 3 && folderItemsWithNew.isNotEmpty()) {
-                                        if (selectedFolderId == "NEW_FOLDER") {
-                                            onNewFolderNameInputChange("")
-                                        }
-                                    }
-
-                                    onIsHoldingLeftChange(false)
-                                    onIsHoldingFolderWheelChange(false)
-                                    indexDiscState.isScrolling = false
-                                }
-                            } finally {
-                                onIsHoldingLeftChange(false)
-                                onIsHoldingFolderWheelChange(false)
-                                indexDiscState.isScrolling = false
-                            }
-                        }
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.HeaderSection(
-    context: android.content.Context,
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    appSortMode: String,
-    appSortDescending: Boolean,
-    headerTopDp: Dp,
-    accentColor: Color,
-    searchQuery: String,
-    foldersMap: Map<String, Pair<String, List<String>>>,
-    favoriteFolderIds: List<String>,
-    isEditingFolder: Boolean,
-    editingFolderNameInput: String,
-    editingSelectedPackages: Set<String>,
-    isHideMode: Boolean,
-    folderPath: List<String>,
-    selectedFolderId: String?,
-    selectedFolderName: String,
-    onIsHideModeChange: (Boolean) -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onIsEditingFolderChange: (Boolean) -> Unit,
-    onEditingFolderNameInputChange: (String) -> Unit,
-    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
-    onFavoriteFolderIdsChange: (List<String>) -> Unit,
-    onShowDeleteFolderDialogChange: (Boolean) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    refreshApps: () -> Unit,
-    navigateFolderAnimated: (() -> Unit) -> Unit,
-    cycleAppSort: () -> Unit,
-    toggleAppSortDirection: () -> Unit
-) {
-    // --- 画面上部 検索ボックス / 非表示リストを閉じるボタン ---
-    if (currentLauncherPage == 2) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .zIndex(150f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Box(
-                modifier = Modifier.padding(top = headerTopDp + 10.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-            if (isHideMode) {
-                Row(
-                    modifier = Modifier
-                        .width(320.dp)
-                        .height(48.dp)
-                        .pressScale()
-                        .clickable { onIsHideModeChange(false) }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "非表示リストを閉じる ✕",
-                        color = Color(0xFFFF5252),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .width(320.dp)
-                        .height(48.dp)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    WhiteSearchIcon(size = 18.dp, color = Color.White.copy(alpha = 0.85f))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    BasicTextField(
-                        value = searchQuery,
-                        onValueChange = { onSearchQueryChange(it) },
-                        singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            color = Color.White,
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
-                        ),
-                        cursorBrush = SolidColor(accentColor),
-                        modifier = Modifier.weight(1f)
-                    ) { innerTextField ->
-                        Box(contentAlignment = Alignment.Center) {
-                            if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = "アプリを検索…",
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    fontSize = 14.sp,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
-
-                    if (searchQuery.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "✕",
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 15.sp,
-                            modifier = Modifier
-                                .pressScale()
-                                .clickable { onSearchQueryChange("") }
-                                .padding(4.dp)
-                        )
-                    }
-                }
-            }
-            }
-        }
-    }
-
-
-    // --- 画面上部 ソートバー (アプリ一覧(2)用、フォルダ画面の編集バーと同じ形式) ---
-    if (currentLauncherPage == 2 && !isHideMode) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .zIndex(150f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(top = headerTopDp + 66.dp)
-                    .width(320.dp)
-                    .height(48.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // 左半分: 現在の並び順（タップでも切り替わる）
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressScale(0.96f)
-                        .clickable { cycleAppSort() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = when (appSortMode) { "usage" -> "よく使う順"; "recent" -> "最近使った順"; else -> "名前順" },
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // 中央区切り線
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(Color.White.copy(alpha = 0.2f))
-                )
-
-                // 右半分: 昇順/降順の切替
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .pressScale(0.96f)
-                        .clickable { toggleAppSortDirection() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (appSortDescending) "降順" else "昇順",
-                        color = brightTextColor(accentColor),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-    }
-
-    // --- 画面上部 フォルダ名＆編集バー / 新規作成バー (フォルダ画面(3)用、半透明ダークグラス) ---
-    if (currentLauncherPage == 3) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .zIndex(150f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Box(
-                modifier = Modifier.padding(top = headerTopDp + 10.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-            if (selectedFolderId != null && selectedFolderId != "__BACK") {
-                Row(
-                    modifier = Modifier
-                        .width(320.dp)
-                        .height(48.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isEditingFolder) {
-                        // 編集モード中: 左半分 = 適用、右半分 = キャンセル
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pressScale(0.96f)
-                                .clickable {
-                                    val name = editingFolderNameInput.ifBlank { selectedFolderName }
-                                    repo.prefManager.saveFolder(selectedFolderId, name, editingSelectedPackages.toList())
-                                    refreshApps()
-                                    onIsEditingFolderChange(false)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                WhiteCheckIcon(size = 18.dp, color = Color(0xFF4CAF50))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "適用",
-                                    color = Color(0xFF4CAF50),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        // 中央区切り線
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(Color.White.copy(alpha = 0.2f))
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pressScale(0.96f)
-                                .clickable {
-                                    onIsEditingFolderChange(false)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                WhiteCloseIcon(size = 18.dp, color = Color.Gray)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "キャンセル",
-                                    color = Color.LightGray,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    } else {
-                        // 通常時: 左半分 = 編集、右半分 = 削除
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pressScale(0.96f)
-                                .clickable {
-                                    onEditingFolderNameInputChange(selectedFolderName)
-                                    onEditingSelectedPackagesChange((foldersMap[selectedFolderId]?.second ?: emptyList()).toSet())
-                                    onIsEditingFolderChange(true)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                WhiteEditIcon(size = 18.dp, color = accentColor)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "編集",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        // 中央区切り線
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(Color.White.copy(alpha = 0.2f))
-                        )
-
-                        // お気に入りトグル（選択中フォルダが対象。一番上の階層のフォルダもここで登録できる）
-                        val selFav = selectedFolderId in favoriteFolderIds
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pressScale(0.96f)
-                                .clickable {
-                                    onFavoriteFolderIdsChange(repo.prefManager.toggleFavoriteFolder(selectedFolderId))
-                                    android.widget.Toast.makeText(context, if (selFav) "お気に入りから外しました" else "お気に入りに追加しました", android.widget.Toast.LENGTH_SHORT).show()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = if (selFav) "★" else "☆",
-                                    color = if (selFav) accentColor else Color.Gray,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "お気に入り",
-                                    color = Color.White,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        // 中央区切り線
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(20.dp)
-                                .background(Color.White.copy(alpha = 0.2f))
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .pressScale(0.96f)
-                                .clickable {
-                                    onShowDeleteFolderDialogChange(true)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                WhiteDeleteIcon(size = 18.dp, color = Color(0xFFFF5252))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "削除",
-                                    color = Color(0xFFFF5252),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            }
-        }
-    }
-
-    // --- 現在地チップ（フォルダ階層。タップで1つ戻る） ---
-    if (currentLauncherPage == 3 && folderPath.isNotEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = headerTopDp + 70.dp)
-                .zIndex(150f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            DiscInfoChip(
-                label = "‹ " + (foldersMap[folderPath.last()]?.first ?: "フォルダ"),
-                accentColor = accentColor,
-                onClick = {
-                    navigateFolderAnimated {
-                        onPendingFocusFolderChange(folderPath.lastOrNull())
-                        onFolderPathChange(folderPath.dropLast(1))
-                    }
-                }
-            )
-        }
-    }
-
-    // --- 画面上部 フォルダ名編集欄 (編集モード中) ---
-    if (currentLauncherPage == 3 && isEditingFolder) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = headerTopDp + 102.dp)
-                .zIndex(150f),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Row(
-                modifier = Modifier
-                    .width(320.dp)
-                    .height(44.dp)
-                    .background(Color(0x99101728), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BasicTextField(
-                    value = editingFolderNameInput,
-                    onValueChange = { onEditingFolderNameInputChange(it) },
-                    singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        fontFamily = LocalLauncherFontFamily.current
-                    ),
-                    cursorBrush = SolidColor(accentColor),
-                    modifier = Modifier.weight(1f)
-                ) { innerTextField ->
-                    Box(contentAlignment = Alignment.Center) {
-                        if (editingFolderNameInput.isEmpty()) {
-                            Text(
-                                text = "フォルダ名を入力...",
-                                color = Color.Gray.copy(alpha = 0.7f),
-                                fontSize = 14.sp,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.DialogsASection(
-    context: android.content.Context,
-    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
-    topPaddingDp: Dp,
-    repo: AppRepository,
-    keyboardController: androidx.compose.ui.platform.SoftwareKeyboardController?,
-    currentLauncherPage: Int,
-    music: MusicController,
-    layoutEditMode: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    updateInfo: UpdateChecker.LatestRelease?,
-    showUpdateDialog: Boolean,
-    appWidgetManager: android.appwidget.AppWidgetManager,
-    appWidgetHost: android.appwidget.AppWidgetHost,
-    showWidgetPicker: Boolean,
-    proceedAfterWidgetBind: (Int) -> Unit,
-    widgetBindLauncher: androidx.activity.compose.ManagedActivityResultLauncher<android.content.Intent, androidx.activity.result.ActivityResult>,
-    showLyricSearch: Boolean,
-    accentColor: Color,
-    isSearchActive: Boolean,
-    showFavReorderDialog: Boolean,
-    favSortList: List<HomeEntry>,
-    favoriteOrder: List<String>,
-    favDragKey: String?,
-    favDragOffset: Float,
-    isEditingFolder: Boolean,
-    monoBgResolved: Color,
-    monoFgResolved: Color,
-    onShowFavReorderDialogChange: (Boolean) -> Unit,
-    onFavDragKeyChange: (String?) -> Unit,
-    onFavDragOffsetChange: (Float) -> Unit,
-    onFavSortListChange: (List<HomeEntry>) -> Unit,
-    onFavoriteOrderChange: (List<String>) -> Unit,
-    onIsLyricsBrowsingChange: (Boolean) -> Unit,
-    onPvFullscreenChange: (Boolean) -> Unit,
-    onIsEditingFolderChange: (Boolean) -> Unit,
-    onIsSearchActiveChange: (Boolean) -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onShowWidgetPickerChange: (Boolean) -> Unit,
-    onPendingWidgetIdChange: (Int) -> Unit,
-    onLayoutEditModeChange: (Boolean) -> Unit,
-    onShowLyricSearchChange: (Boolean) -> Unit,
-    onLyricsBrowseStartIndexChange: (Int) -> Unit,
-    onShowUpdateDialogChange: (Boolean) -> Unit,
-    changePageWithTransition: (Int) -> Unit
-) {
-    // --- システムの戻るキー対応 ---
-    // お気に入りの並び替えダイアログ（右端のつまみをドラッグして入れ替え）
-    if (showFavReorderDialog) {
-        BlurDialog(onDismissRequest = { onShowFavReorderDialogChange(false) }) {
-
-                Text("お気に入りの並び替え", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(12.dp))
-                Column {
-                    if (favSortList.isEmpty()) {
-                        Text("お気に入りがありません。", color = Color.LightGray, fontSize = 13.sp)
-                    }
-                    favSortList.forEach { entry ->
-                        val rowKey = homeEntryKey(entry)
-                        key(rowKey) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .zIndex(if (favDragKey == rowKey) 1f else 0f)
-                                    .graphicsLayer { translationY = if (favDragKey == rowKey) favDragOffset else 0f }
-                                    .background(if (favDragKey == rowKey) Color(0xFF37474F) else Color.Transparent)
-                            ) {
-                                when (entry) {
-                                    is HomeEntry.App -> {
-                                        val app = entry.app
-                                        if (app.iconBitmap != null) {
-                                            Image(bitmap = app.iconBitmap, contentDescription = null, modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)))
-                                        } else {
-                                            Box(modifier = Modifier.size(32.dp))
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(app.label, color = Color.White, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                    }
-                                    is HomeEntry.Folder -> {
-                                        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                                            FilledFolderIcon(size = 32.dp, color = monoBgResolved.copy(alpha = 0.30f))
-                                            if (entry.folder.iconKind.isNotBlank()) {
-                                                Box(modifier = Modifier.offset(y = 3.dp)) {
-                                                    DiscGlyph(entry.folder.iconKind, monoFgResolved, sizeDp = 13f)
-                                                }
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(entry.folder.name, color = Color.White, fontSize = 15.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                                    }
-                                }
-                                Box(
-                                    modifier = Modifier.size(44.dp).pointerInput(rowKey) {
-                                        detectDragGestures(
-                                            onDragStart = { onFavDragKeyChange(rowKey); onFavDragOffsetChange(0f) },
-                                            onDragEnd = { onFavDragKeyChange(null); onFavDragOffsetChange(0f) },
-                                            onDragCancel = { onFavDragKeyChange(null); onFavDragOffsetChange(0f) },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                onFavDragOffsetChange(favDragOffset + amount.y)
-                                                val rowPx = 52.dp.toPx()
-                                                while (true) {
-                                                    val idx = favSortList.indexOfFirst { homeEntryKey(it) == rowKey }
-                                                    if (idx < 0) break
-                                                    if (favDragOffset > rowPx / 2f && idx < favSortList.lastIndex) {
-                                                        val next = favSortList.toMutableList()
-                                                        val tmp = next[idx]; next[idx] = next[idx + 1]; next[idx + 1] = tmp
-                                                        onFavSortListChange(next)
-                                                        onFavoriteOrderChange(next.map { homeEntryKey(it) })
-                                                        repo.prefManager.setFavoriteOrder(favoriteOrder)
-                                                        onFavDragOffsetChange(favDragOffset - rowPx)
-                                                    } else if (favDragOffset < -rowPx / 2f && idx > 0) {
-                                                        val next = favSortList.toMutableList()
-                                                        val tmp = next[idx]; next[idx] = next[idx - 1]; next[idx - 1] = tmp
-                                                        onFavSortListChange(next)
-                                                        onFavoriteOrderChange(next.map { homeEntryKey(it) })
-                                                        repo.prefManager.setFavoriteOrder(favoriteOrder)
-                                                        onFavDragOffsetChange(favDragOffset + rowPx)
-                                                    } else break
-                                                }
-                                            }
-                                        )
-                                    },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("≡", color = Color.LightGray, fontSize = 20.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .pressScale()
-                        .clickable { onShowFavReorderDialogChange(false) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                ) {
-                    Text("閉じる", color = accentColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                }
-        }
-    }
-
-    BackHandler(enabled = currentLauncherPage != 1 || isSearchActive || isEditingFolder || isLyricsBrowsing || pvFullscreen) {
-        if (isLyricsBrowsing) {
-            onIsLyricsBrowsingChange(false)
-        } else if (pvFullscreen) {
-            onPvFullscreenChange(false)
-        } else if (isEditingFolder) {
-            onIsEditingFolderChange(false)
-        } else if (isSearchActive) {
-            onIsSearchActiveChange(false)
-            onSearchQueryChange("")
-            keyboardController?.hide()
-        } else if (currentLauncherPage != 1) {
-            changePageWithTransition(1)
-        }
-    }
-    // ウィジェット選択ダイアログ（自前。システム標準のピッカーはこの端末だと開くときに落ちるため使わない）
-    if (showWidgetPicker) {
-        val providers = remember(showWidgetPicker) {
-            try {
-                appWidgetManager.installedProviders.sortedBy { it.loadLabel(context.packageManager).lowercase() }
-            } catch (_: Exception) { emptyList() }
-        }
-        Dialog(onDismissRequest = { onShowWidgetPickerChange(false) }) {
-            DialogBlurBehind()
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 540.dp)
-                    .padding(18.dp)
-            ) {
-                Text(text = "ウィジェットを追加", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(12.dp))
-                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                    items(providers) { info ->
-                        val label = remember(info.provider) { try { info.loadLabel(context.packageManager) } catch (_: Exception) { info.provider.packageName } }
-                        val preview = remember(info.provider) {
-                            try {
-                                val d = info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
-                                    ?: info.loadIcon(context, context.resources.displayMetrics.densityDpi)
-                                if (d != null) {
-                                    val bmp = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
-                                    val cv = android.graphics.Canvas(bmp)
-                                    d.setBounds(0, 0, 96, 96)
-                                    d.draw(cv)
-                                    bmp
-                                } else null
-                            } catch (_: Exception) { null }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .pressScale(0.97f)
-                                .clickable {
-                                    onShowWidgetPickerChange(false)
-                                    val wid = appWidgetHost.allocateAppWidgetId()
-                                    val bound = try { appWidgetManager.bindAppWidgetIdIfAllowed(wid, info.provider) } catch (_: Exception) { false }
-                                    if (bound) {
-                                        proceedAfterWidgetBind(wid)
-                                    } else {
-                                        onPendingWidgetIdChange(wid)
-                                        widgetBindLauncher.launch(
-                                            android.content.Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND)
-                                                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, wid)
-                                                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                                        )
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            if (preview != null) {
-                                Image(bitmap = preview.asImageBitmap(), contentDescription = null, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
-                            } else {
-                                Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.12f)))
-                            }
-                            Column(modifier = Modifier.padding(start = 12.dp)) {
-                                Text(text = label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text(text = "${info.minWidth} × ${info.minHeight} dp", color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)).pressScale(0.97f).clickable { onShowWidgetPickerChange(false) }.padding(vertical = 11.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "キャンセル", color = Color.White, fontSize = 14.sp)
-                }
-            }
-        }
-    }
-
-    BackHandler(enabled = layoutEditMode) {
-        onLayoutEditModeChange(false)
-    }
-
-    // 歌詞ボタン: 時計と同じ高さ、画面右側。タップで歌詞全文表示（歌詞が無いときはタグ検索）、長押しで歌詞を再取得
-    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = topPaddingDp + 48.dp, end = 22.dp)
-                .size(44.dp)
-                .zIndex(95f)
-                .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        if (music.lyricLines.isEmpty()) {
-                            // 歌詞が取得できていないときは、タグを指定して手動検索できるようにする
-                            onShowLyricSearchChange(true)
-                        } else {
-                            onLyricsBrowseStartIndexChange(music.lyricLines.indexOfLast {
-                                it.timeMs <= music.positionMs + music.lyricOffsetMs
-                            }.coerceAtLeast(0))
-                            onIsLyricsBrowsingChange(true)
-                        }
-                    },
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
-                        music.lyricLines = emptyList()
-                        music.currentLineText = ""
-                        music.refreshLyrics()
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            LucideIcon(
-                icon = LucideListMusic,
-                size = 24.dp,
-                color = accentColor,
-                modifier = Modifier.blur(6.dp)
-            )
-            LucideIcon(
-                icon = LucideListMusic,
-                size = 24.dp,
-                color = accentColor
-            )
-        }
-    }
-
-    // タグ指定で歌詞を検索するダイアログ
-    if (showLyricSearch) {
-        LyricTagSearchDialog(
-            currentTitle = music.trackTitle,
-            currentArtist = music.trackArtist,
-            currentAlbum = music.trackAlbum,
-            currentLines = music.lyricLines,
-            onApply = { applied, source ->
-                music.lyricLines = applied
-                music.lyricsSource = source
-            },
-            onCleared = {
-                music.lyricLines = emptyList()
-                music.lyricsSource = ""
-                music.refreshLyrics()
-            },
-            onReload = {
-                LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
-                music.lyricLines = emptyList()
-                music.currentLineText = ""
-                music.refreshLyrics()
-            },
-            onDismiss = { onShowLyricSearchChange(false) }
-        )
-    }
-
-    // アップデート通知ダイアログ
-    if (showUpdateDialog && updateInfo != null) {
-        UpdateDialog(
-            accentColor = accentColor,
-            info = updateInfo!!,
-            onDismiss = {
-                onShowUpdateDialogChange(false)
-                UpdateChecker.markDismissed(context, updateInfo!!.buildNumber)
-            }
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.DialogsB1Section(
-    context: android.content.Context,
-    topPaddingDp: Dp,
-    currentLauncherPage: Int,
-    music: MusicController,
-    lyricsDisplayMode: String,
-    dopagakiMode: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    accentColor: Color,
-    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    onPvFullscreenChange: (Boolean) -> Unit
-) {
-    // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
-    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = topPaddingDp + 100.dp, end = 22.dp)
-                .size(44.dp)
-                .zIndex(95f)
-                .pressScale()
-                .clickable { onPvFullscreenChange(true) },
-            contentAlignment = Alignment.Center
-        ) {
-            LucideIcon(
-                icon = LucideMaximize,
-                size = 24.dp,
-                color = accentColor
-            )
-        }
-    }
-
-    // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
-    if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
-        val skipPosMs = music.positionMs + music.lyricOffsetMs
-        val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
-        val skipCur = music.lyricLines.getOrNull(skipIdx)
-        val skipNext = music.lyricLines.getOrNull(skipIdx + 1)
-        val skipInterlude = when {
-            skipCur == null -> skipIdx < 0 && (music.lyricLines.firstOrNull()?.let { (it.timeMs - skipPosMs) > 2500 } ?: false)
-            skipNext == null -> (skipPosMs - skipCur.timeMs) > 8000
-            else -> (skipNext.timeMs - skipCur.timeMs) > 15000 && (skipPosMs - skipCur.timeMs) > 5000
-        }
-        if (skipInterlude) {
-            val skipLabel = when {
-                skipNext != null && skipCur == null -> "前奏をスキップ▷"
-                skipNext != null -> "間奏をスキップ▷"
-                else -> "次の曲へ▷"
-            }
-            val skipTarget = skipNext?.let { (it.timeMs - music.lyricOffsetMs - 300L).coerceAtLeast(0L) }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = topPaddingDp + 145.dp + 44.dp, end = 16.dp)
-                    .zIndex(96f),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Text(
-                    text = skipLabel,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 13.sp,
-                    style = LocalTextStyle.current.copy(fontFamily = pvFontFamily),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .pressScale()
-                        .clickable {
-                            android.widget.Toast.makeText(context, if (skipLabel.contains("次の曲")) "次の曲へ" else if (skipLabel.contains("前奏")) "前奏をスキップ" else "間奏をスキップ", android.widget.Toast.LENGTH_SHORT).show()
-                            if (skipTarget != null) music.seekTo(skipTarget) else music.skipToNext()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DialogsB2Section(
-    context: android.content.Context,
-    topPaddingDp: Dp,
-    coroutineScope: kotlinx.coroutines.CoroutineScope,
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    liquidBackground: Boolean,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    music: MusicController,
-    artworkBackground: Color?,
-    lyricsDisplayMode: String,
-    lyricsEnabled: Boolean,
-    pvFontScale: Float,
-    pvTextColor: String,
-    pvRuby: Boolean,
-    pvInterludeArt: Boolean,
-    liquidSpeed: Float,
-    liquidAlpha: Float,
-    lyricsBold: Boolean,
-    lyricsBoldScope: String,
-    karaokeHalo: Float,
-    pvPartsEntry: Boolean,
-    dopagakiMode: Boolean,
-    pvEnabled: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    lyricsBrowseStartIndex: Int,
-    translationEnabled: Boolean,
-    karaokeUnderlay: Boolean,
-    lineSyncWipe: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    effectiveAccent: Color,
-    effectiveSub: Color,
-    effectiveThird: Color,
-    showWelcomeTutorial: Boolean,
-    showIndexTutorial: Boolean,
-    showHideTutorial: Boolean,
-    selectedAppForOption: AppInfo?,
-    allApps: List<AppInfo>,
-    foldersMap: Map<String, Pair<String, List<String>>>,
-    favoriteFolderIds: List<String>,
-    folderIcons: Map<String, String>,
-    folderOptionTargetId: String?,
-    showFolderAppSelectDialog: Boolean,
-    showDeleteFolderDialog: Boolean,
-    isHideMode: Boolean,
-    hideDimStep: Int,
-    showPasscodeDialog: Boolean,
-    newFolderNameInput: String,
-    folderParents: Map<String, String>,
-    showCreateFolderDialog: Boolean,
-    createFolderParentId: String?,
-    selectedFolderId: String?,
-    selectedFolderName: String,
-    currentFontFamily: androidx.compose.ui.text.font.FontFamily,
-    lyricsFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
-    pagesLyricWeight: androidx.compose.ui.text.font.FontWeight,
-    onPvFullscreenChange: (Boolean) -> Unit,
-    onIsLyricsBrowsingChange: (Boolean) -> Unit,
-    onTranslationEnabledChange: (Boolean) -> Unit,
-    onDopagakiModeChange: (Boolean) -> Unit,
-    onPvEnabledChange: (Boolean) -> Unit,
-    onLyricsEnabledChange: (Boolean) -> Unit,
-    onKaraokeUnderlayChange: (Boolean) -> Unit,
-    onLineSyncWipeChange: (Boolean) -> Unit,
-    onLyricsBoldChange: (Boolean) -> Unit,
-    onLyricsBoldScopeChange: (String) -> Unit,
-    onShowLyricSearchChange: (Boolean) -> Unit,
-    onHideDimStepChange: (Int) -> Unit,
-    onShowPasscodeDialogChange: (Boolean) -> Unit,
-    onIsHideModeChange: (Boolean) -> Unit,
-    onShowWelcomeTutorialChange: (Boolean) -> Unit,
-    onShowIndexTutorialChange: (Boolean) -> Unit,
-    onShowHideTutorialChange: (Boolean) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit,
-    onNewFolderNameInputChange: (String) -> Unit,
-    onShowDeleteFolderDialogChange: (Boolean) -> Unit,
-    onFolderIconsChange: (Map<String, String>) -> Unit,
-    onFavoriteFolderIdsChange: (List<String>) -> Unit,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onShowFolderAppSelectDialogChange: (Boolean) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    refreshApps: () -> Unit
-) {
-    // 歌詞の無い曲へ移った等でブラウズ中に行が空になったら、少し待ってからブラウズを自動で閉じる
-    // （閉じないと背面のぼかしだけが残り、閉じる手段が無くなってしまうため）
-    LaunchedEffect(isLyricsBrowsing, music.lyricLines, music.lyricsLoading) {
-        if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
-            delay(600)
-            if (isLyricsBrowsing && music.lyricLines.isEmpty() && !music.lyricsLoading) {
-                onIsLyricsBrowsingChange(false)
-            }
-        }
-    }
-
-    // 歌詞ブラウズ（全文表示）: ドラッグでステップスクロール、同期モードでは再生に追従
-    LyricsOverlaysSection(
-        music = music,
-        repo = repo,
-        context = context,
-        scope = coroutineScope,
-        isLyricsBrowsing = isLyricsBrowsing,
-        browseStartIndex = lyricsBrowseStartIndex,
-        lyricsFontFamily = lyricsFontFamily,
-        lyricsEnFontArg = lyricsEnFontArg,
-        currentFontFamily = currentFontFamily,
-        pvFontFamily = pvFontFamily,
-        pagesLyricWeight = pagesLyricWeight,
-        accentColor = accentColor,
-        subColor = subColor,
-        thirdColor = thirdColor,
-        effectiveAccent = effectiveAccent,
-        effectiveSub = effectiveSub,
-        effectiveThird = effectiveThird,
-        topPaddingDp = topPaddingDp,
-        translationEnabled = translationEnabled,
-        onToggleTranslation = {
-            onTranslationEnabledChange(!translationEnabled)
-            repo.prefManager.setLyricTranslationEnabled(translationEnabled)
-        },
-        onToggleDopagaki = {
-            onDopagakiModeChange(!dopagakiMode)
-            repo.prefManager.setDopagakiEnabled(dopagakiMode)
-        },
-        onTogglePv = {
-            onPvEnabledChange(!pvEnabled)
-            repo.prefManager.setPvEnabled(pvEnabled)
-        },
-        onToggleHomeLyrics = {
-            onLyricsEnabledChange(!lyricsEnabled)
-            repo.prefManager.setLyricsEnabled(lyricsEnabled)
-            if (!lyricsEnabled) {
-            com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-            }
-        },
-        onToggleKaraokeUnderlay = {
-            onKaraokeUnderlayChange(!karaokeUnderlay)
-            repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
-        },
-        onToggleLineWipe = {
-            onLineSyncWipeChange(!lineSyncWipe)
-            repo.prefManager.setLineSyncWipeEnabled(lineSyncWipe)
-        },
-        onToggleBold = {
-            onLyricsBoldChange(!lyricsBold)
-            repo.prefManager.setLyricsBold(lyricsBold)
-        },
-        dopagakiMode = dopagakiMode,
-        pvEnabled = pvEnabled,
-        lyricsEnabled = lyricsEnabled,
-        karaokeUnderlay = karaokeUnderlay,
-        lineSyncWipe = lineSyncWipe,
-        lyricsBold = lyricsBold,
-        onBoldScopeChange = { v ->
-            onLyricsBoldScopeChange(v)
-            repo.prefManager.setLyricsBoldScope(v)
-        },
-        lyricsBoldScope = lyricsBoldScope,
-        karaokeHalo = karaokeHalo,
-        onOpenSearch = { onShowLyricSearchChange(true) },
-        onCloseBrowse = { onIsLyricsBrowsingChange(false) },
-        pvFullscreen = pvFullscreen,
-        currentPage = currentLauncherPage,
-        lyricsDisplayMode = lyricsDisplayMode,
-        artworkBackground = artworkBackground,
-        liquidBackground = liquidBackground,
-        pvPartsEntry = pvPartsEntry,
-        discTiltX = discTiltX,
-        discTiltY = discTiltY,
-        pvFontScale = pvFontScale,
-        pvTextColor = pvTextColor,
-        pvRuby = pvRuby,
-        pvInterludeArt = pvInterludeArt,
-        liquidSpeed = liquidSpeed,
-        liquidAlpha = liquidAlpha,
-        onCloseFullscreen = { onPvFullscreenChange(false) },
-        coroutineScope = coroutineScope,
-        disc3d = disc3d
-    )
-
-    // 非表示モード中は背景を段階的に暗くする
-    LaunchedEffect(isHideMode) {
-        if (isHideMode) {
-            for (i in 1..3) { delay(110); onHideDimStepChange(i) }
-        } else if (hideDimStep > 0) {
-            for (i in 2 downTo 0) { delay(80); onHideDimStepChange(i) }
-        }
-    }
-    // --- ダイアログ類 ---
-    // 0. パスコード認証ダイアログ (非表示リスト用)
-    if (showPasscodeDialog) {
-        PasscodeDialog(
-            accentColor = accentColor,
-            onDismiss = { onShowPasscodeDialogChange(false) },
-            onSuccess = {
-                onIsHideModeChange(true)
-            }
-        )
-    }
-
-    // 0.0 ウェルカムチュートリアル
-    if (showWelcomeTutorial) {
-        TutorialDialog(
-            title = "インストールしていただきありがとうございます",
-            message = "インストールしていただきありがとうございます！\n\nアプリをお気に入り登録するには、アプリ一覧（三本線）でアプリを長押しし、「お気に入りに追加」をタップします。",
-            onDismiss = { dontShow ->
-                if (dontShow) {
-                    repo.prefManager.setFirstWelcomeTutorialShown(true)
-                }
-                onShowWelcomeTutorialChange(false)
-            }
-        )
-    }
-
-    // 0.1 インデックスダイヤル解説チュートリアル
-    if (showIndexTutorial) {
-        TutorialDialog(
-            title = "インデックスダイヤルの使い方",
-            message = "左側の円（インデックスダイヤル）を上下にスワイプして回転させると、頭文字（あ・か・さ・た・な…）ごとにアプリリストを素早くジャンプ・スクロールできます。",
-            onDismiss = { dontShow ->
-                if (dontShow) {
-                    repo.prefManager.setFirstIndexTutorialShown(true)
-                }
-                onShowIndexTutorialChange(false)
-                if (!repo.prefManager.isFirstHideTutorialShown()) {
-                    onShowHideTutorialChange(true)
-                }
-            }
-        )
-    }
-
-    // 0.2 非表示リスト右スワイプチュートリアル
-    if (showHideTutorial) {
-        TutorialDialog(
-            title = "非表示リストの開き方",
-            message = "アプリ一覧の左にある索引ダイヤルを5回タップすると、パスコード認証を経て「非表示アプリリスト」を開くことができます。",
-            onDismiss = { dontShow ->
-                if (dontShow) {
-                    repo.prefManager.setFirstHideTutorialShown(true)
-                }
-                onShowHideTutorialChange(false)
-            }
-        )
-    }
-
-
-
-    // 3. フォルダ削除確認ダイアログ
-    // --- 新規フォルダ作成ダイアログ ---
-    if (showCreateFolderDialog) {
-                    BlurDialog(onDismissRequest = { onShowCreateFolderDialogChange(false) }) {
-            Text("新規フォルダ", color = Color.White, fontSize = 18.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            BasicTextField(
-                    value = newFolderNameInput,
-                    onValueChange = { onNewFolderNameInputChange(it) },
-                    singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
-                    cursorBrush = SolidColor(accentColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, Color.Gray.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
-                        .padding(12.dp)
-                ) { innerTextField ->
-                    Box {
-                        if (newFolderNameInput.isEmpty()) {
-                            Text("フォルダ名を入力...", color = Color.Gray.copy(alpha = 0.7f), fontSize = 14.sp)
-                        }
-                        innerTextField()
-                    }
-                }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onShowCreateFolderDialogChange(false) }) {
-                    Text("キャンセル", color = Color.Gray)
-                }
-                TextButton(
-                    onClick = {
-                        val name = newFolderNameInput.ifBlank { "新規フォルダ" }
-                        val newId = System.currentTimeMillis().toString()
-                        repo.prefManager.saveFolder(newId, name, emptyList())
-                        if (createFolderParentId != null) repo.prefManager.setFolderParent(newId, createFolderParentId)
-                        refreshApps()
-                        onNewFolderNameInputChange("")
-                        onShowCreateFolderDialogChange(false)
-                    }
-                ) {
-                    Text("作成", color = accentColor, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    if (showDeleteFolderDialog && selectedFolderId != null && selectedFolderId != "__BACK") {
-                    BlurDialog(onDismissRequest = { onShowDeleteFolderDialogChange(false) }) {
-            Text("フォルダの削除", color = Color.White, fontSize = 18.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                    text = "「$selectedFolderName」を削除してもよろしいですか？（フォルダ内のアプリ自体はアンインストールされません）",
-                    color = Color.LightGray,
-                    fontSize = 14.sp
-                )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onShowDeleteFolderDialogChange(false) }) {
-                    Text("キャンセル", color = Color.Gray)
-                }
-                TextButton(
-                    onClick = {
-                        val delId = selectedFolderId
-                        if (delId != null && delId != "__BACK" && delId != "NEW_FOLDER") {
-                            val delParent = folderParents[delId]
-                            // 子フォルダは、削除するフォルダの親へ付け替える
-                            foldersMap.keys.filter { folderParents[it] == delId }.forEach { childId ->
-                                repo.prefManager.setFolderParent(childId, delParent)
-                            }
-                            // 中のアプリは親フォルダへ移す（ルートの場合はフォルダから外れるだけ）
-                            if (delParent != null) {
-                                val merged = (foldersMap[delParent]?.second ?: emptyList()).toMutableList()
-                                (foldersMap[delId]?.second ?: emptyList()).forEach { pkg ->
-                                    if (!merged.contains(pkg)) merged.add(pkg)
-                                }
-                                repo.prefManager.saveFolder(delParent, foldersMap[delParent]?.first ?: "", merged)
-                            }
-                            repo.prefManager.deleteFolder(delId)
-                            repo.prefManager.setFolderIcon(delId, null)
-                            onFolderIconsChange(repo.prefManager.getFolderIcons())
-                            repo.prefManager.setFolderParent(delId, null)
-                        }
-                        refreshApps()
-                        onShowDeleteFolderDialogChange(false)
-                    }
-                ) {
-                    Text("削除", color = Color(0xFFFF5252), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    // フォルダの長押しポップアップ（お気に入り切替・アイコン変更）
-    folderOptionTargetId?.let { fid ->
-        FolderOptionDialog(
-            folderName = foldersMap[fid]?.first ?: "",
-            isFavorite = fid in favoriteFolderIds,
-            currentIconKind = folderIcons[fid] ?: "",
-            accentColor = accentColor,
-            onToggleFavorite = {
-                onFavoriteFolderIdsChange(repo.prefManager.toggleFavoriteFolder(fid))
-            },
-            onPickIcon = { kind ->
-                repo.prefManager.setFolderIcon(fid, kind)
-                onFolderIconsChange(repo.prefManager.getFolderIcons())
-            },
-            onDismiss = { onFolderOptionTargetChange(null) }
-        )
-    }
-
-    // 3. フォルダ内アプリ選択モーダル
-    if (showFolderAppSelectDialog && selectedFolderId != null) {
-        FolderAppSelectDialog(
-            folderName = selectedFolderName,
-            allApps = allApps,
-            selectedPackages = foldersMap[selectedFolderId]?.second ?: emptyList(),
-            onDismiss = { onShowFolderAppSelectDialogChange(false) },
-            onSave = { updatedPackages ->
-                repo.prefManager.saveFolder(selectedFolderId, selectedFolderName, updatedPackages)
-                refreshApps()
-            }
-        )
-    }
-
-    // 4. アプリ長押し設定ダイアログ
-    selectedAppForOption?.let { app ->
-        AppOptionDialogHost(
-            app = app,
-            repo = repo,
-            foldersMap = foldersMap,
-            coroutineScope = coroutineScope,
-            onRefresh = { refreshApps() },
-            onDismiss = { onSelectedAppForOptionChange(null) }
-        )
-    }
-}
-
-@Composable
-private fun SettingsPageSection(
-    repo: AppRepository,
-    accentColor: Color,
-    disc3d: Boolean,
-    tiltX: State<Float>,
-    tiltY: State<Float>,
-    onChanged: () -> Unit,
-    onBack: () -> Unit,
-    onAppsUpdated: () -> Unit
-) {
-    SettingsScreen(
-                            repo = repo,
-                            accentColor = accentColor,
-                            disc3d = disc3d,
-                            tiltX = tiltX,
-                            tiltY = tiltY,
-                            onChanged = onChanged,
-                            onBack = onBack,
-                            onAppsUpdated = onAppsUpdated
-    )
-}
-
-@Composable
-private fun AppListPageSection(
-    repo: AppRepository,
-    currentLauncherPage: Int,
-    monoBgMode: String,
-    monoFgMode: String,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    appSortMode: String,
-    appSortDescending: Boolean,
-    indexShowEnglish: Boolean,
-    indexMode: String,
-    usageStatsMap: Map<String, Long>,
-    dopagakiMode: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    searchQuery: String,
-    allApps: List<AppInfo>,
-    isHideMode: Boolean,
-    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    effBadges: Map<String, Int>,
-    usageTierOf: Map<String, Int>,
-    recentLabelOf: Map<String, String>,
-    indexGroupOf: (AppInfo) -> String,
-    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    disc1CenterY: Float,
-    disc2RadiusDp: Float,
-    disc2CenterY: Float,
-    isHoldingLeft: Boolean,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    animatedDisc2CenterX: Float,
-    selectedIndexChar: String?,
-    onAppClick: (String) -> Unit,
-    appDiscIconSize: Float,
-    iconCornerPercent: Int,
-    appDiscTextSize: Float,
-    appDiscLetterSpacing: Float,
-    appDiscStepAngle: Float,
-    onIndexSelectedChange: (Int) -> Unit,
-    onHoldingRightChange: (Boolean) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit
-) {
-    // --- 2: アプリ一覧画面 ---
-    DiscWheel(
-        entries = indexEntries,
-        side = DiscSide.LEFT,
-        accentColor = subColor,
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                if (disc3d) {
-                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    rotationX = 27f + discTiltX.value
-                    rotationY = discTiltY.value
-                    cameraDistance = 6.5f * density
-                }
-            },
-        state = indexDiscState,
-        iconSizeDp = appDiscIconSize,
-        gesturesEnabled = false,
-        holdExpand = true,
-        holdActive = isHoldingLeft,
-        fadeLabelsOnScroll = false,
-        accentSelectedLabel = true,
-        verticalRestLabel = true,
-        stepAngle = stepAngle,
-        isLoopable = true,
-        discCenterXDp = animatedDisc1CenterX,
-        discCenterYDp = disc1CenterY,
-        textSizeSp = appDiscTextSize,
-        letterSpacingSp = appDiscLetterSpacing,
-        dotMarkers = true,
-        restLabelText = selectedIndexChar,
-        onFocusChange = { onIndexSelectedChange(it) }
-    )
-
-    val displayedApps = remember(searchQuery, allApps, isHideMode, appSortMode, usageStatsMap, appSortDescending) {
-        if (isHideMode) {
-            allApps.filter { it.isHidden }
-        } else if (searchQuery.isNotBlank()) {
-            allApps.filter {
-                (it.label.contains(searchQuery, ignoreCase = true) ||
-                        it.customYomi.contains(searchQuery, ignoreCase = true) ||
-                        it.customYomiKana.contains(searchQuery, ignoreCase = true) ||
-                        it.initialJapanese.contains(searchQuery, ignoreCase = true) ||
-                        it.searchAliases.any { alias -> alias.contains(searchQuery, ignoreCase = true) }) && !it.isHidden
-            }
-        } else {
-            val base = allApps.filter { !it.isHidden }
-            if (appSortMode == "usage" || appSortMode == "recent") {
-                if (appSortDescending) {
-                    base.sortedWith(compareByDescending<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
-                } else {
-                    base.sortedWith(compareBy<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
-                }
-            } else if (appSortDescending) {
-                base.reversed()
-            } else {
-                base
-            }
-        }
-    }
-
-    val appDiscItems = remember(displayedApps, effBadges, appSortMode, searchQuery, isHideMode, indexMode, indexShowEnglish, appSortDescending, usageTierOf, recentLabelOf) { buildDiscItems(displayedApps, appSortMode == "name" || appSortMode == "usage" || appSortMode == "recent" || searchQuery.isNotBlank() || isHideMode, effBadges, indexGroupOf) }
-    LaunchedEffect(selectedIndexChar) {
-        if (!selectedIndexChar.isNullOrEmpty() && appDiscItems.isNotEmpty()) {
-            val targetIndex = appDiscItems.indexOfFirst { item ->
-                when (item) {
-                    is DiscItem.IndexEntry -> item.char.equals(selectedIndexChar, ignoreCase = true)
-                    is DiscItem.AppEntry -> indexGroupOf(item.app).equals(selectedIndexChar, ignoreCase = true)
-                }
-            }
-            if (targetIndex != -1) {
-                val rawTarget = -targetIndex * appDiscStepAngle
-                val loopable = !isHideMode && searchQuery.isBlank()
-                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                snapDiscTo(appListDiscState, targetAngle)
-            }
-        }
-    }
-    LaunchedEffect(appDiscItems, isHideMode, searchQuery) {
-        snapshotFlow {
-            if (appDiscItems.isEmpty()) null else {
-                val raw = Math.round(-appListDiscState.rawRotation / appDiscStepAngle)
-                val idx = if (!isHideMode && searchQuery.isBlank()) {
-                    ((raw % appDiscItems.size) + appDiscItems.size) % appDiscItems.size
-                } else {
-                    raw.coerceIn(0, appDiscItems.size - 1)
-                }
-                (appDiscItems.getOrNull(idx) as? DiscItem.AppEntry)?.app?.packageName
-            }
-        }.distinctUntilChanged().collect { pkg ->
-            if (pkg != null) repo.prefManager.saveAppListFocusPackage(pkg)
-        }
-    }
-    var appFocusRestored by remember { mutableStateOf(false) }
-    LaunchedEffect(appDiscItems, currentLauncherPage) {
-        if (currentLauncherPage == 2 && !appFocusRestored && appDiscItems.isNotEmpty()) {
-            appFocusRestored = true
-            val pkg = repo.prefManager.getAppListFocusPackage()
-            val targetIndex = appDiscItems.indexOfFirst { (it as? DiscItem.AppEntry)?.app?.packageName == pkg }
-            if (targetIndex >= 0) {
-                val rawTarget = -targetIndex * appDiscStepAngle
-                val loopable = !isHideMode && searchQuery.isBlank()
-                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                snapDiscTo(appListDiscState, targetAngle)
-            }
-        }
-    }
-    DiscCarousel(
-        itemCount = appDiscItems.size,
-        modifier = Modifier.fillMaxSize()
-                .graphicsLayer {
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-        discCenterXDp = animatedDisc2CenterX,
-        discCenterYDp = disc2CenterY,
-        discRadiusDp = disc2RadiusDp,
-        stepAngle = appDiscStepAngle,
-        isRightDisc = true,
-        isLoopable = (!isHideMode && searchQuery.isBlank()),
-        fadeLabelsOnScroll = false,
-        state = appListDiscState,
-        onHoldingChanged = { onHoldingRightChange(it) }
-    ) { index, rad, labelAlpha, isSelected ->
-        val di = appDiscItems.getOrNull(index)
-        if (di != null) {
-            DiscAppItem(
-                item = di,
-                discCenterXDp = animatedDisc2CenterX,
-                discCenterYDp = disc2CenterY,
-                discRadiusDp = disc2RadiusDp,
-                rad = rad,
-                labelAlpha = labelAlpha,
-                textSizeSp = appDiscTextSize,
-                iconSizeDp = appDiscIconSize,
-                iconCornerPercent = iconCornerPercent,
-                letterSpacingSp = appDiscLetterSpacing,
-                accentColor = accentColor,
-                subColor = subColor,
-                thirdColor = thirdColor,
-                monoBgMode = monoBgMode,
-                monoFgMode = monoFgMode,
-                selectedPackages = null,
-                iconTilt3d = disc3d,
-                rainbowGlow = dopagakiMode,
-                isFocused = isSelected,
-                onAppClick = { app ->
-                    if (isSelected) onAppClick(app.packageName) else appListDiscState.animateToIndex(index)
-                },
-                onLongClick = { onSelectedAppForOptionChange(it) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FolderPageSection(
-    monoBgMode: String,
-    monoFgMode: String,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    dopagakiMode: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    allApps: List<AppInfo>,
-    foldersMap: Map<String, Pair<String, List<String>>>,
-    favoriteFolderIds: List<String>,
-    folderIcons: Map<String, String>,
-    isEditingFolder: Boolean,
-    editingSelectedPackages: Set<String>,
-    folderParents: Map<String, String>,
-    folderPath: List<String>,
-    folderDiscExiting: Boolean,
-    folderList: List<Pair<String, String>>,
-    isHoldingFolderWheel: Boolean,
-    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    effBadges: Map<String, Int>,
-    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    selectedFolderId: String?,
-    disc1CenterY: Float,
-    disc2RadiusDp: Float,
-    disc2CenterY: Float,
-    isHoldingLeft: Boolean,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    animatedDisc2CenterX: Float,
-    selectedIndexChar: String?,
-    onAppClick: (String) -> Unit,
-    appDiscIconSize: Float,
-    iconCornerPercent: Int,
-    appDiscTextSize: Float,
-    appDiscLetterSpacing: Float,
-    appDiscStepAngle: Float,
-    onIndexSelectedChange: (Int) -> Unit,
-    onFolderSelectedIndexChange: (Int) -> Unit,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    onHoldingRightChange: (Boolean) -> Unit,
-    onCreateFolderParentChange: (String?) -> Unit,
-    onNewFolderNameInputChange: (String) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit,
-    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
-    navigateFolderAnimated: (() -> Unit) -> Unit
-) {
-    // --- 3: フォルダ画面 ---
-    if (isEditingFolder) {
-        DiscWheel(
-            entries = indexEntries,
-            side = DiscSide.LEFT,
-            accentColor = subColor,
-            modifier = Modifier.fillMaxSize()
-                .graphicsLayer {
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-            state = indexDiscState,
-            iconSizeDp = appDiscIconSize,
-            gesturesEnabled = false,
-            holdExpand = true,
-            holdActive = isHoldingLeft,
-            fadeLabelsOnScroll = false,
-            accentSelectedLabel = true,
-            verticalRestLabel = true,
-            stepAngle = stepAngle,
-            isLoopable = true,
-            discCenterXDp = animatedDisc1CenterX,
-            discCenterYDp = disc1CenterY,
-            textSizeSp = appDiscTextSize,
-            letterSpacingSp = appDiscLetterSpacing,
-            dotMarkers = true,
-            restLabelText = selectedIndexChar,
-            onFocusChange = { onIndexSelectedChange(it) }
-        )
-    } else {
-        // 左側: フォルダ選択ダイヤル
-        DiscWheel(
-            entries = folderEntries,
-            iconSizeDp = appDiscIconSize,
-            side = DiscSide.LEFT,
-            accentColor = accentColor,
-            modifier = Modifier.fillMaxSize()
-                .graphicsLayer {
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-            state = folderDiscState,
-            gesturesEnabled = false,
-            holdExpand = true,
-            holdActive = isHoldingFolderWheel,
-            focusedLabelOnly = true,
-            fadeLabelsOnScroll = false,
-            accentSelectedLabel = true,
-            verticalRestLabel = true,
-            textSizeSp = appDiscTextSize,
-            letterSpacingSp = appDiscLetterSpacing,
-            stepAngle = appDiscStepAngle,
-            discCenterXDp = animatedDisc1CenterX,
-            discCenterYDp = disc1CenterY,
-            onFocusChange = { onFolderSelectedIndexChange(it) },
-            onEntryLongClick = { idx ->
-                val e = folderEntries.getOrNull(idx)
-                if (e != null && e.id != "NEW_FOLDER" && e.id != "__BACK") {
-                    onFolderOptionTargetChange(e.id)
-                }
-            }
-        )
-    }
-
-    // 右側: 通常時はフォルダ内アプリ、編集時は全アプリ（チェック付き）
-    val folderPackages = remember(selectedFolderId, foldersMap) {
-        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
-            foldersMap[selectedFolderId]?.second ?: emptyList()
-        } else {
-            emptyList()
-        }
-    }
-
-    val discApps = if (isEditingFolder) {
-        allApps
-    } else {
-        allApps.filter { folderPackages.contains(it.packageName) }
-    }
-
-    val editDiscItems = remember(discApps, isEditingFolder, effBadges) { if (isEditingFolder) buildDiscItems(discApps, true, effBadges) else emptyList() }
-    // 通常時の右円: フォーカス中フォルダの子フォルダ＋アプリ＋新規作成
-    val childFoldersOfSelected = remember(folderList, folderParents, selectedFolderId) {
-        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
-            folderList.filter { folderParents[it.first] == selectedFolderId }
-        } else emptyList()
-    }
-    val sortedChildFolders = remember(childFoldersOfSelected, favoriteFolderIds) {
-        val favs = favoriteFolderIds.mapNotNull { fid -> childFoldersOfSelected.firstOrNull { it.first == fid } }
-        favs + childFoldersOfSelected.filter { it.first !in favoriteFolderIds }
-    }
-    val folderRightEntries = remember(sortedChildFolders, discApps, selectedFolderId, isEditingFolder, folderPath, folderIcons) {
-        if (isEditingFolder || selectedFolderId == null || selectedFolderId == "NEW_FOLDER" || selectedFolderId == "__BACK") emptyList()
-        else sortedChildFolders.map { FolderDiscEntry.Folder(it.first, it.second, folderIcons[it.first] ?: "") } +
-            discApps.map { FolderDiscEntry.App(it) } +
-            listOf(FolderDiscEntry.NewFolder) +
-            (if (folderPath.isNotEmpty()) listOf(FolderDiscEntry.Back) else emptyList())
-    }
-    val rightItemCount = if (isEditingFolder) editDiscItems.size else folderRightEntries.size
-    LaunchedEffect(selectedIndexChar, isEditingFolder) {
-        val char = if (isEditingFolder) selectedIndexChar else null
-        if (!char.isNullOrEmpty() && editDiscItems.isNotEmpty()) {
-            val targetIndex = editDiscItems.indexOfFirst { item ->
-                when (item) {
-                    is DiscItem.IndexEntry -> item.char.equals(char, ignoreCase = true)
-                    is DiscItem.AppEntry -> (item.app.initialJapanese == char) || (item.app.initialEnglish.equals(char, ignoreCase = true))
-                }
-            }
-            if (targetIndex != -1) {
-                val targetAngle = (-targetIndex * appDiscStepAngle).coerceIn(-((editDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                snapDiscTo(folderAppDiscState, targetAngle)
-            }
-        }
-    }
-    DiscCarousel(
-        itemCount = rightItemCount,
-        modifier = Modifier.fillMaxSize()
-                .graphicsLayer {
-                    if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-        discCenterXDp = animatedDisc2CenterX,
-        discCenterYDp = disc2CenterY,
-        discRadiusDp = disc2RadiusDp,
-        stepAngle = appDiscStepAngle,
-        isRightDisc = true,
-        isLoopable = false,
-        fadeLabelsOnScroll = false,
-        state = folderAppDiscState,
-        forceSlideOut = folderDiscExiting,
-        contentKey = folderPath.joinToString("/"),
-        onHoldingChanged = { onHoldingRightChange(it) }
-    ) { index, rad, labelAlpha, isSelected ->
-        if (isEditingFolder) {
-            val di = editDiscItems.getOrNull(index)
-            if (di != null) {
-                DiscAppItem(
-                    item = di,
-                    discCenterXDp = animatedDisc2CenterX,
-                    discCenterYDp = disc2CenterY,
-                    discRadiusDp = disc2RadiusDp,
-                    rad = rad,
-                    labelAlpha = labelAlpha,
-                    textSizeSp = appDiscTextSize,
-                    iconSizeDp = appDiscIconSize,
-                    iconCornerPercent = iconCornerPercent,
-                    letterSpacingSp = appDiscLetterSpacing,
-                    accentColor = accentColor,
-                    subColor = subColor,
-                    thirdColor = thirdColor,
-                    monoBgMode = monoBgMode,
-                    monoFgMode = monoFgMode,
-                    selectedPackages = editingSelectedPackages,
-                    iconTilt3d = disc3d,
-                    rainbowGlow = dopagakiMode,
-                    isFocused = isSelected,
-                    onAppClick = { app ->
-                        if (isSelected) {
-                            val updated = editingSelectedPackages.toMutableSet()
-                            if (updated.contains(app.packageName)) {
-                                updated.remove(app.packageName)
-                            } else {
-                                updated.add(app.packageName)
-                            }
-                            onEditingSelectedPackagesChange(updated)
-                        } else {
-                            folderAppDiscState.animateToIndex(index)
-                        }
-                    },
-                    onLongClick = { }
-                )
-            }
-        } else {
-            val fe = folderRightEntries.getOrNull(index)
-            if (fe != null) {
-                DiscFolderItem(
-                    entry = fe,
-                    discCenterXDp = animatedDisc2CenterX,
-                    discCenterYDp = disc2CenterY,
-                    discRadiusDp = disc2RadiusDp,
-                    rad = rad,
-                    labelAlpha = labelAlpha,
-                    textSizeSp = appDiscTextSize,
-                    iconSizeDp = appDiscIconSize,
-                    iconCornerPercent = iconCornerPercent,
-                    letterSpacingSp = appDiscLetterSpacing,
-                    accentColor = accentColor,
-                    subColor = subColor,
-                    thirdColor = thirdColor,
-                    monoBgMode = monoBgMode,
-                    monoFgMode = monoFgMode,
-                    isFocused = isSelected,
-                    iconTilt3d = disc3d,
-                    onFolderClick = { fid ->
-                        if (isSelected) {
-                            val cur = selectedFolderId
-                            if (cur != null && cur != "NEW_FOLDER" && cur != "__BACK") {
-                                navigateFolderAnimated {
-                                    onPendingFocusFolderChange(fid)
-                                    onFolderPathChange(folderPath + cur)
-                                }
-                            }
-                        } else {
-                            folderAppDiscState.animateToIndex(index)
-                        }
-                    },
-                    onAppClick = { app ->
-                        if (isSelected) onAppClick(app.packageName) else folderAppDiscState.animateToIndex(index)
-                    },
-                    onAppLongClick = { app -> onSelectedAppForOptionChange(app) },
-                    isFavorite = (fe as? FolderDiscEntry.Folder)?.folderId?.let { it in favoriteFolderIds } == true,
-                    onBackClick = {
-                        if (isSelected && folderPath.isNotEmpty()) {
-                            navigateFolderAnimated {
-                                onPendingFocusFolderChange(folderPath.lastOrNull())
-                                onFolderPathChange(folderPath.dropLast(1))
-                            }
-                        } else {
-                            folderAppDiscState.animateToIndex(index)
-                        }
-                    },
-                    onFolderLongClick = { fid ->
-                        onFolderOptionTargetChange(fid)
-                    },
-                    onNewFolderClick = {
-                        if (isSelected) {
-                            onCreateFolderParentChange(selectedFolderId)
-                            onNewFolderNameInputChange("")
-                            onShowCreateFolderDialogChange(true)
-                        } else {
-                            folderAppDiscState.animateToIndex(index)
-                        }
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomePageSection(
-    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
-    topPaddingDp: Dp,
-    screenWidthDp: Float,
-    repo: AppRepository,
-    monoBgMode: String,
-    monoFgMode: String,
-    disc3d: Boolean,
-    discTiltX: State<Float>,
-    discTiltY: State<Float>,
-    dateDisplayMode: String,
-    music: MusicController,
-    paletteArtKey: String,
-    lyricsDisplayMode: String,
-    lyricsEnabled: Boolean,
-    sleepRemainingMs: Long,
-    clockShowSeconds: Boolean,
-    clockHorizontal: Boolean,
-    clock12h: Boolean,
-    clockBattery: Boolean,
-    dateWareki: Boolean,
-    labelsWhilePlaying: Boolean,
-    layoutEditMode: Boolean,
-    clockOffsetX: Float,
-    clockOffsetY: Float,
-    dateOffsetX: Float,
-    dateOffsetY: Float,
-    batteryOffsetX: Float,
-    batteryOffsetY: Float,
-    secondsOffsetX: Float,
-    secondsOffsetY: Float,
-    clockPartScale: Float,
-    datePartScale: Float,
-    batteryPartScale: Float,
-    secondsPartScale: Float,
-    lyricsLineOffsetX: Float,
-    lyricsLineOffsetY: Float,
-    lyricsLinePartScale: Float,
-    lyricsMultiOffsetX: Float,
-    lyricsMultiOffsetY: Float,
-    lyricsMultiPartScale: Float,
-    tonearmScale: Float,
-    dopagakiMode: Boolean,
-    isLyricsBrowsing: Boolean,
-    pvFullscreen: Boolean,
-    translationEnabled: Boolean,
-    lineSyncWipe: Boolean,
-    vinylRackOpen: Boolean,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    selectedAppForOption: AppInfo?,
-    folderOptionTargetId: String?,
-    favSortList: List<HomeEntry>,
-    folderParents: Map<String, String>,
-    folderList: List<Pair<String, String>>,
-    folderItemsWithNew: List<Pair<String, String>>,
-    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    folderSelectedIndex: Int,
-    homeDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    homeEntries: List<HomeEntry>,
-    favEditItemCount: Int,
-    homeDiscCount: Int,
-    isBigDiscLayout: Boolean,
-    disc1RadiusDp: Float,
-    disc1CenterY: Float,
-    disc2RadiusDp: Float,
-    disc2CenterY: Float,
-    lyricsDiscDrop: Float,
-    lyricsTextAngle: Float,
-    isHoldingRight: Boolean,
-    stepAngle: Float,
-    animatedDisc1CenterX: Float,
-    animatedDisc2CenterX: Float,
-    onAppClick: (String) -> Unit,
-    changePageWithTransition: (Int) -> Unit,
-    appDiscIconSize: Float,
-    iconCornerPercent: Int,
-    appDiscTextSize: Float,
-    appDiscLetterSpacing: Float,
-    appDiscStepAngle: Float,
-    lyricsFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
-    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
-    lyricWeight: androidx.compose.ui.text.font.FontWeight,
-    homeLyricWeight: androidx.compose.ui.text.font.FontWeight,
-    onLayoutEditModeChange: (Boolean) -> Unit,
-    onClockOffsetChange: (Float, Float) -> Unit,
-    onDateOffsetChange: (Float, Float) -> Unit,
-    onBatteryOffsetChange: (Float, Float) -> Unit,
-    onSecondsOffsetChange: (Float, Float) -> Unit,
-    onLyricsLineOffsetChange: (Float, Float) -> Unit,
-    onLyricsMultiOffsetChange: (Float, Float) -> Unit,
-    onClockPartScaleChange: (Float) -> Unit,
-    onDatePartScaleChange: (Float) -> Unit,
-    onBatteryPartScaleChange: (Float) -> Unit,
-    onSecondsPartScaleChange: (Float) -> Unit,
-    onLyricsLinePartScaleChange: (Float) -> Unit,
-    onLyricsMultiPartScaleChange: (Float) -> Unit,
-    onFolderOptionTargetChange: (String?) -> Unit,
-    onFolderPathChange: (List<String>) -> Unit,
-    onPendingFocusFolderChange: (String?) -> Unit,
-    onFolderSelectedIndexChange: (Int) -> Unit,
-    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
-    onShowFavReorderDialogChange: (Boolean) -> Unit,
-    onHoldingRightChange: (Boolean) -> Unit,
-    onVinylRackOpenChange: (Boolean) -> Unit,
-    onFavSortListChange: (List<HomeEntry>) -> Unit
-) {
-    // --- 1: ホーム画面 ---
-        LayoutClockPart(
-            offsetX = clockOffsetX,
-            offsetY = clockOffsetY,
-            onOffsetChange = { dx, dy -> onClockOffsetChange(clockOffsetX + dx, clockOffsetY + dy) },
-            onOffsetSave = { repo.prefManager.setClockOffset(clockOffsetX, clockOffsetY) },
-            scale = clockPartScale,
-            onScaleChange = { d -> onClockPartScaleChange((clockPartScale + d).coerceIn(0.5f, 2.5f)) },
-            onScaleSave = { repo.prefManager.setLayoutScale("clock", clockPartScale) },
-            layoutEditMode = layoutEditMode,
-            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-            accentColor = accentColor,
-            topPaddingDp = topPaddingDp
-        ) {
-            Column {
-            ClockWidget(
-                showDate = false,
-                showSeconds = false,
-                horizontal = clockHorizontal,
-                hour12 = clock12h,
-                showBattery = false,
-                wareki = dateWareki,
-                modifier = Modifier.graphicsLayer {
-                                                        if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-                lyricsLine = "",
-                translationText = "",
-                karaokeLine = null,
-                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
-                karaokeSungColor = accentColor,
-                lyricFontFamily = lyricsFontFamily,
-                lyricEnFontFamily = lyricsEnFontArg,
-                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                glowColor = accentColor,
-                rainbowGlow = dopagakiMode
-            )
-            if (sleepRemainingMs > 0L) {
-                val totalSec = sleepRemainingMs / 1000L
-                val sleepText = if (totalSec >= 3600L) {
-                    "スリープまで %d:%02d:%02d".format(totalSec / 3600L, (totalSec % 3600L) / 60L, totalSec % 60L)
-                } else {
-                    "スリープまで %d:%02d".format(totalSec / 60L, totalSec % 60L)
-                }
-                Text(text = sleepText, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
-            }
-            }
-        }
-
-
-    // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-    if (lyricsEnabled && lyricsDisplayMode == "line" && !isLyricsBrowsing && (music.currentLineText.isNotBlank() || layoutEditMode)) {
-        LayoutClockPart(
-            offsetX = lyricsLineOffsetX,
-            offsetY = lyricsLineOffsetY,
-            onOffsetChange = { dx, dy -> onLyricsLineOffsetChange(lyricsLineOffsetX + dx, lyricsLineOffsetY + dy) },
-            onOffsetSave = { repo.prefManager.setLyricsLineOffset(lyricsLineOffsetX, lyricsLineOffsetY) },
-            scale = lyricsLinePartScale,
-            onScaleChange = { d -> onLyricsLinePartScaleChange((lyricsLinePartScale + d).coerceIn(0.5f, 2.5f)) },
-            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_line", lyricsLinePartScale) },
-            layoutEditMode = layoutEditMode,
-            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-            accentColor = accentColor,
-            topPaddingDp = topPaddingDp
-        ) {
-            LyricsLineView(
-                lyricsLine = if (music.currentLineText.isNotBlank()) music.currentLineText else "現在の行のサンプル",
-                translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
-                karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
-                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
-                karaokeLineEndMs = run {
-                    val curL = music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs }
-                    if (curL == null) 0L else (music.lyricLines.firstOrNull { it.timeMs > curL.timeMs }?.timeMs ?: (curL.timeMs + 10000L))
-                },
-                lineWipe = lineSyncWipe,
-                karaokeSungColor = accentColor,
-                lyricFontFamily = lyricsFontFamily,
-                lyricEnFontFamily = lyricsEnFontArg,
-                glowColor = accentColor,
-                rainbowGlow = dopagakiMode,
-                dopagaki = dopagakiMode
-            )
-        }
-    }
-
-    // 日付（時計から分離。レイアウト編集で個別に移動できる）
-        LayoutClockPart(
-            offsetX = dateOffsetX,
-            offsetY = dateOffsetY,
-            onOffsetChange = { dx, dy -> onDateOffsetChange(dateOffsetX + dx, dateOffsetY + dy) },
-            onOffsetSave = { repo.prefManager.setDateOffset(dateOffsetX, dateOffsetY) },
-            scale = datePartScale,
-            onScaleChange = { d -> onDatePartScaleChange((datePartScale + d).coerceIn(0.5f, 2.5f)) },
-            onScaleSave = { repo.prefManager.setLayoutScale("date", datePartScale) },
-            layoutEditMode = layoutEditMode,
-            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-            accentColor = accentColor,
-            topPaddingDp = topPaddingDp
-        ) {
-            ClockWidget(
-                showTime = false,
-                showBattery = false,
-                wareki = dateWareki,
-                modifier = Modifier.graphicsLayer {
-                                                        if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                glowColor = accentColor,
-                rainbowGlow = dopagakiMode
-            )
-        }
-    // バッテリー（時計から分離。レイアウト編集で個別に移動できる）
-        if (clockBattery) {
-            LayoutClockPart(
-                offsetX = batteryOffsetX,
-                offsetY = batteryOffsetY,
-                onOffsetChange = { dx, dy -> onBatteryOffsetChange(batteryOffsetX + dx, batteryOffsetY + dy) },
-                onOffsetSave = { repo.prefManager.setBatteryOffset(batteryOffsetX, batteryOffsetY) },
-                scale = batteryPartScale,
-                onScaleChange = { d -> onBatteryPartScaleChange((batteryPartScale + d).coerceIn(0.5f, 2.5f)) },
-                onScaleSave = { repo.prefManager.setLayoutScale("battery", batteryPartScale) },
-                layoutEditMode = layoutEditMode,
-                onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-                accentColor = accentColor,
-                topPaddingDp = topPaddingDp
-            ) {
-            ClockWidget(
-                showTime = false,
-                showDate = false,
-                showBattery = true,
-                secondsOnly = false,
-                wareki = dateWareki,
-                modifier = Modifier.graphicsLayer {
-                                                        if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                glowColor = accentColor,
-                rainbowGlow = dopagakiMode
-            )
-            }
-        }
-
-    // 秒（時計から分離。レイアウト編集で個別に移動できる）
-        if (clockShowSeconds) {
-            LayoutClockPart(
-                offsetX = secondsOffsetX,
-                offsetY = secondsOffsetY,
-                onOffsetChange = { dx, dy -> onSecondsOffsetChange(secondsOffsetX + dx, secondsOffsetY + dy) },
-                onOffsetSave = { repo.prefManager.setSecondsOffset(secondsOffsetX, secondsOffsetY) },
-                scale = secondsPartScale,
-                onScaleChange = { d -> onSecondsPartScaleChange((secondsPartScale + d).coerceIn(0.5f, 2.5f)) },
-                onScaleSave = { repo.prefManager.setLayoutScale("seconds", secondsPartScale) },
-                layoutEditMode = layoutEditMode,
-                onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-                accentColor = accentColor,
-                topPaddingDp = topPaddingDp
-            ) {
-            ClockWidget(
-                showTime = false,
-                showDate = false,
-                showBattery = false,
-                secondsOnly = true,
-                wareki = dateWareki,
-                modifier = Modifier.graphicsLayer {
-                                                        if (disc3d) {
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        rotationX = 27f + discTiltX.value
-                        rotationY = discTiltY.value
-                        cameraDistance = 6.5f * density
-                    }
-                },
-                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                glowColor = accentColor,
-                rainbowGlow = dopagakiMode
-            )
-            }
-        }
-
-    // 複数行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (music.lyricLines.isNotEmpty() || layoutEditMode)) {
-        LayoutClockPart(
-            offsetX = lyricsMultiOffsetX,
-            offsetY = lyricsMultiOffsetY,
-            onOffsetChange = { dx, dy -> onLyricsMultiOffsetChange(lyricsMultiOffsetX + dx, lyricsMultiOffsetY + dy) },
-            onOffsetSave = { repo.prefManager.setLyricsMultiOffset(lyricsMultiOffsetX, lyricsMultiOffsetY) },
-            scale = lyricsMultiPartScale,
-            onScaleChange = { d -> onLyricsMultiPartScaleChange((lyricsMultiPartScale + d).coerceIn(0.5f, 2.5f)) },
-            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_multi", lyricsMultiPartScale) },
-            layoutEditMode = layoutEditMode,
-            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
-            accentColor = accentColor,
-            topPaddingDp = topPaddingDp
-        ) {
-            LauncherMultiLineLyrics(
-                lines = if (music.lyricLines.isNotEmpty()) music.lyricLines else listOf(
-                    LyricLine(timeMs = 0L, text = "前の行のサンプル"),
-                    LyricLine(timeMs = 1000L, text = "今の行のサンプル"),
-                    LyricLine(timeMs = 2000L, text = "次の行のサンプル")
-                ),
-                positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
-                lyricOffsetMs = music.lyricOffsetMs,
-                translationEnabled = translationEnabled,
-                translations = music.translations,
-                fontFamily = pvFontFamily,
-                enFontFamily = lyricsEnFontArg,
-                lyricWeight = homeLyricWeight,
-                accentColor = accentColor,
-                screenWidthDp = screenWidthDp,
-                topPaddingDp = topPaddingDp,
-                dopagaki = dopagakiMode,
-                lineWipe = lineSyncWipe,
-                inLayoutPart = true
-            )
-        }
-    }
-
-    if (!vinylRackOpen) {
-    DiscCarousel(
-        itemCount = homeDiscCount,
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                                                if (disc3d) {
-                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    rotationX = 27f + discTiltX.value
-                    rotationY = discTiltY.value
-                    cameraDistance = 6.5f * density
-                }
-            },
-        discCenterXDp = animatedDisc2CenterX,
-        discCenterYDp = disc2CenterY + lyricsDiscDrop,
-        discRadiusDp = disc2RadiusDp,
-        stepAngle = appDiscStepAngle,
-        isRightDisc = true,
-        isLoopable = false,
-        fadeLabelsOnScroll = false,
-        state = homeDiscState,
-        onHoldingChanged = { onHoldingRightChange(it) },
-        onEmptyTap = { },
-        onLongPressEmpty = if (!layoutEditMode && !pvFullscreen && !isLyricsBrowsing) {
-            {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLayoutEditModeChange(true)
-            }
-        } else null
-    ) { index, rad, labelAlpha, isSelected ->
-        val homeEntry = homeEntries.getOrNull(index)
-        if (homeEntry is HomeEntry.Folder) {
-            DiscFolderItem(
-                entry = homeEntry.folder,
-                discCenterXDp = animatedDisc2CenterX,
-                discCenterYDp = disc2CenterY + lyricsDiscDrop,
-                discRadiusDp = disc2RadiusDp,
-                rad = rad,
-                labelAlpha = labelAlpha,
-                textSizeSp = appDiscTextSize,
-                iconSizeDp = appDiscIconSize,
-                iconCornerPercent = iconCornerPercent,
-                letterSpacingSp = appDiscLetterSpacing,
-                accentColor = accentColor,
-                subColor = subColor,
-                thirdColor = thirdColor,
-                monoBgMode = monoBgMode,
-                monoFgMode = monoFgMode,
-                isFocused = isSelected,
-                iconTilt3d = disc3d,
-                onFolderClick = { fid ->
-                    if (isSelected) {
-                        val chain = mutableListOf<String>()
-                        var parent = folderParents[fid]
-                        while (parent != null) {
-                            chain.add(0, parent)
-                            parent = folderParents[parent]
-                        }
-                        onPendingFocusFolderChange(fid)
-                        onFolderPathChange(chain)
-                        // 移動先の階層の子フォルダ一覧から対象の位置を求める
-                        // （この時点の folderItemsWithNew は移動前の階層のものなので使えない）
-                        val newChildren = folderList.filter { folderParents[it.first] == chain.lastOrNull() }
-                        val targetIdx = newChildren.indexOfFirst { it.first == fid }
-                        if (targetIdx >= 0) {
-                            onFolderSelectedIndexChange(targetIdx)
-                            // フォルダページ未表示の間は円盤の項目数が前回表示時のまま残り、
-                            // animateToIndex の範囲クランプで別のフォルダに合ってしまうため先に同期する
-                            folderDiscState.itemCount = newChildren.size + 1 + if (chain.isNotEmpty()) 1 else 0
-                            folderDiscState.animateToIndex(targetIdx)
-                        }
-                        changePageWithTransition(3)
-                    } else {
-                        homeDiscState.animateToIndex(index)
-                    }
-                },
-                onAppClick = { },
-                onAppLongClick = { },
-                onNewFolderClick = { },
-                onFolderLongClick = { fid -> onFolderOptionTargetChange(fid) },
-                showLabels = labelsWhilePlaying || !isBigDiscLayout,
-                isFavorite = true
-            )
-        }
-        if (favEditItemCount == 1 && index == homeEntries.size) {
-            val editOuterR = disc2RadiusDp + 8f
-            val editInnerR = disc2RadiusDp - 18f
-            val editLabelX = animatedDisc2CenterX + editOuterR * cos(rad)
-            val editLabelY = disc2CenterY + lyricsDiscDrop + editOuterR * sin(rad)
-            val editIconX = animatedDisc2CenterX + editInnerR * cos(rad)
-            val editIconY = disc2CenterY + lyricsDiscDrop + editInnerR * sin(rad)
-            val openFavReorder = {
-                if (isSelected) {
-                    onFavSortListChange(homeEntries)
-                    onShowFavReorderDialogChange(true)
-                } else {
-                    homeDiscState.animateToIndex(index)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .offset(x = (editIconX - ((appDiscIconSize + 14f) / 2f)).dp, y = (editIconY - ((appDiscIconSize + 14f) / 2f)).dp)
-                    .size((appDiscIconSize + 14f).dp)
-                    .pressScale()
-                    .clickable { openFavReorder() },
-                contentAlignment = Alignment.Center
-            ) {
-                WhiteEditIcon(size = 20.dp, color = Color.White)
-            }
-            if (!isBigDiscLayout) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = (editLabelX - 240f).dp, y = (editLabelY - 22f).dp)
-                        .width(240.dp)
-                        .height(44.dp),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
-                        modifier = Modifier
-                            .wrapContentSize()
-                            .clickable { openFavReorder() }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "並び替え",
-                            color = if (isSelected) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
-                            fontSize = appDiscTextSize.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            letterSpacing = appDiscLetterSpacing.sp,
-                            textAlign = TextAlign.End,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-        if (homeEntry is HomeEntry.App) {
-            DiscAppItem(
-                item = homeEntry.item,
-                discCenterXDp = animatedDisc2CenterX,
-                discCenterYDp = disc2CenterY + lyricsDiscDrop,
-                discRadiusDp = disc2RadiusDp,
-                rad = rad,
-                labelAlpha = labelAlpha,
-                textSizeSp = appDiscTextSize,
-                iconSizeDp = appDiscIconSize,
-                iconCornerPercent = iconCornerPercent,
-                letterSpacingSp = appDiscLetterSpacing,
-                accentColor = accentColor,
-                subColor = subColor,
-                thirdColor = thirdColor,
-                monoBgMode = monoBgMode,
-                monoFgMode = monoFgMode,
-                selectedPackages = null,
-                iconTilt3d = disc3d,
-                rainbowGlow = dopagakiMode,
-                showLabels = labelsWhilePlaying || !isBigDiscLayout,
-                isFocused = isSelected,
-                onAppClick = { app ->
-                    if (isSelected) onAppClick(app.packageName) else homeDiscState.animateToIndex(index)
-                },
-                onLongClick = { onSelectedAppForOptionChange(it) }
-            )
-        }
-    }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .zIndex(50f)
-            .graphicsLayer {
-                                                if (disc3d) {
-                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    rotationX = 27f + discTiltX.value
-                    rotationY = discTiltY.value
-                    cameraDistance = 6.5f * density
-                }
-            }
-    ) {
-        MusicVinylWidget(
-            modifier = Modifier.fillMaxSize(),
-            discCenterXDp = animatedDisc1CenterX,
-            discCenterYDp = disc1CenterY + lyricsDiscDrop,
-            discRadiusDp = disc1RadiusDp,
-            accentColor = accentColor,
-            subColor = subColor,
-            thirdColor = thirdColor,
-            paletteArtKey = paletteArtKey,
-            rainbowGlow = dopagakiMode,
-            textStartAngle = lyricsTextAngle,
-            artworkTilt3d = disc3d,
-            tonearmScaleOverride = tonearmScale,
-            spinFrozen = isLyricsBrowsing || pvFullscreen,
-            onRackVisibilityChanged = { onVinylRackOpenChange(it) },
-            onThemeSettingsRequest = {
-                repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
-                changePageWithTransition(0)
-            }
-        )
-    }
-}
-
 @Composable
 private fun SessionArtPoller(
     onArtLoaded: (Bitmap, String) -> Unit,
@@ -5490,8 +3834,6 @@ private fun LyricsBrowseOverlayHost(
     onToggleHomeLyrics: () -> Unit,
     karaokeUnderlay: Boolean,
     onToggleKaraokeUnderlay: () -> Unit,
-    lineWipe: Boolean,
-    onToggleLineWipe: () -> Unit,
     boldEnabled: Boolean,
     onToggleBold: () -> Unit,
     boldScope: String,
@@ -5556,8 +3898,6 @@ private fun LyricsBrowseOverlayHost(
         onToggleHomeLyrics = onToggleHomeLyrics,
         karaokeUnderlay = karaokeUnderlay,
         onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
-        lineWipe = lineWipe,
-        onToggleLineWipe = onToggleLineWipe,
         boldEnabled = boldEnabled,
         onToggleBold = onToggleBold,
         boldScope = boldScope,
@@ -5565,140 +3905,4 @@ private fun LyricsBrowseOverlayHost(
         underlayHaloDp = underlayHaloDp,
         onClose = onCloseBrowse
     )
-}
-
-// 歌詞ブラウズと全画面オーバーレイの表示ブロック（MainLauncherScreen のメソッドサイズ対策で分離）
-@Composable
-private fun LyricsOverlaysSection(
-    music: MusicController,
-    repo: AppRepository,
-    context: android.content.Context,
-    scope: kotlinx.coroutines.CoroutineScope,
-    isLyricsBrowsing: Boolean,
-    browseStartIndex: Int,
-    lyricsFontFamily: FontFamily?,
-    lyricsEnFontArg: FontFamily?,
-    currentFontFamily: FontFamily?,
-    pvFontFamily: FontFamily?,
-    pagesLyricWeight: FontWeight,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    effectiveAccent: Color,
-    effectiveSub: Color,
-    effectiveThird: Color,
-    topPaddingDp: Dp,
-    translationEnabled: Boolean,
-    onToggleTranslation: () -> Unit,
-    dopagakiMode: Boolean,
-    onToggleDopagaki: () -> Unit,
-    pvEnabled: Boolean,
-    onTogglePv: () -> Unit,
-    lyricsEnabled: Boolean,
-    onToggleHomeLyrics: () -> Unit,
-    karaokeUnderlay: Boolean,
-    onToggleKaraokeUnderlay: () -> Unit,
-    lineSyncWipe: Boolean,
-    onToggleLineWipe: () -> Unit,
-    lyricsBold: Boolean,
-    onToggleBold: () -> Unit,
-    lyricsBoldScope: String,
-    onBoldScopeChange: (String) -> Unit,
-    karaokeHalo: Float,
-    onOpenSearch: () -> Unit,
-    onCloseBrowse: () -> Unit,
-    pvFullscreen: Boolean,
-    currentPage: Int,
-    lyricsDisplayMode: String,
-    artworkBackground: Color?,
-    liquidBackground: Boolean,
-    pvPartsEntry: Boolean,
-    discTiltX: androidx.compose.runtime.State<Float>,
-    discTiltY: androidx.compose.runtime.State<Float>,
-    pvFontScale: Float,
-    pvTextColor: String,
-    pvRuby: Boolean,
-    pvInterludeArt: Boolean,
-    liquidSpeed: Float,
-    liquidAlpha: Float,
-    onCloseFullscreen: () -> Unit,
-    coroutineScope: kotlinx.coroutines.CoroutineScope,
-    disc3d: Boolean
-) {
-        if (isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
-            LyricsBrowseOverlayHost(
-                music = music,
-                repo = repo,
-                context = context,
-                scope = coroutineScope,
-                startIndex = browseStartIndex,
-                lyricsFontFamily = lyricsFontFamily,
-                lyricsEnFontArg = lyricsEnFontArg,
-                currentFontFamily = currentFontFamily,
-                lyricWeight = pagesLyricWeight,
-                accentColor = accentColor,
-                subColor = subColor,
-                thirdColor = thirdColor,
-                topPaddingDp = topPaddingDp,
-                translationEnabled = translationEnabled,
-                onToggleTranslation = onToggleTranslation,
-                dopagaki = dopagakiMode,
-                onToggleDopagaki = onToggleDopagaki,
-                pvEnabled = pvEnabled,
-                onTogglePv = onTogglePv,
-                homeLyricsEnabled = lyricsEnabled,
-                onToggleHomeLyrics = onToggleHomeLyrics,
-                karaokeUnderlay = karaokeUnderlay,
-                onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
-                lineWipe = lineSyncWipe,
-                onToggleLineWipe = onToggleLineWipe,
-                boldEnabled = lyricsBold,
-                onToggleBold = onToggleBold,
-                boldScope = lyricsBoldScope,
-                onBoldScopeChange = onBoldScopeChange,
-                underlayHaloDp = karaokeHalo,
-                onOpenSearch = onOpenSearch,
-                onCloseBrowse = onCloseBrowse
-            )
-        }
-
-        // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
-        if (pvFullscreen && currentPage == 1) {
-            LyricsFullscreenOverlay(
-                pvTilt3d = disc3d,
-                lines = music.lyricLines,
-                positionMs = music.positionMs,
-                lyricOffsetMs = music.lyricOffsetMs,
-                displayMode = lyricsDisplayMode,
-                bold = lyricsBold && lyricsBoldScope != "home",
-                fontFamily = pvFontFamily,
-                enFontFamily = lyricsEnFontArg,
-                lyricWeight = pagesLyricWeight,
-                accentColor = effectiveAccent,
-                subColor = effectiveSub,
-                thirdColor = effectiveThird,
-                karaokeUnderlay = karaokeUnderlay,
-                underlayHaloDp = karaokeHalo,
-                lineWipe = lineSyncWipe,
-                artwork = music.art,
-                artworkBackground = artworkBackground,
-                liquidEnabled = liquidBackground,
-                title = music.trackTitle,
-                artist = music.trackArtist,
-                album = music.trackAlbum,
-                partsEntry = pvPartsEntry,
-                dopagaki = dopagakiMode,
-                tiltX = discTiltX,
-                tiltY = discTiltY,
-                pvFontScale = pvFontScale,
-                pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
-                pvRuby = pvRuby,
-                pvInterludeArt = pvInterludeArt,
-                liquidSpeed = liquidSpeed,
-                liquidAlphaMul = liquidAlpha,
-                onClose = onCloseFullscreen,
-                onSeek = { pos -> music.seekTo(pos) },
-                onNextTrack = { music.skipToNext() }
-            )
-        }
 }
