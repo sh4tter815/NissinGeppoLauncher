@@ -401,6 +401,7 @@ fun MainLauncherScreen() {
     // 歌詞の対訳（洋楽向け）: 歌詞ブラウズ内のボタンでON/OFFする
     var translationEnabled by remember { mutableStateOf(false) }
     var karaokeUnderlay by remember { mutableStateOf(repo.prefManager.isKaraokeUnderlayEnabled()) }
+    var lineSyncWipe by remember { mutableStateOf(repo.prefManager.isLineSyncWipeEnabled()) }
     LaunchedEffect(Unit) {
         translationEnabled = repo.prefManager.isLyricTranslationEnabled()
     }
@@ -1414,6 +1415,11 @@ fun MainLauncherScreen() {
                                 translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
                                 karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
                                 karaokePositionMs = music.positionMs + music.lyricOffsetMs,
+                                karaokeLineEndMs = run {
+                                    val curL = music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs }
+                                    if (curL == null) 0L else (music.lyricLines.firstOrNull { it.timeMs > curL.timeMs }?.timeMs ?: (curL.timeMs + 10000L))
+                                },
+                                lineWipe = lineSyncWipe,
                                 karaokeSungColor = accentColor,
                                 lyricFontFamily = lyricsFontFamily,
                                 lyricEnFontFamily = lyricsEnFontArg,
@@ -1559,6 +1565,7 @@ fun MainLauncherScreen() {
                                 screenWidthDp = screenWidthDp,
                                 topPaddingDp = topPaddingDp,
                                 dopagaki = dopagakiMode,
+                                lineWipe = lineSyncWipe,
                                 inLayoutPart = true
                             )
                         }
@@ -3317,6 +3324,11 @@ fun MainLauncherScreen() {
                     karaokeUnderlay = !karaokeUnderlay
                     repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
                 },
+                lineWipe = lineSyncWipe,
+                onToggleLineWipe = {
+                    lineSyncWipe = !lineSyncWipe
+                    repo.prefManager.setLineSyncWipeEnabled(lineSyncWipe)
+                },
                 boldEnabled = lyricsBold,
                 onToggleBold = {
                     lyricsBold = !lyricsBold
@@ -3350,6 +3362,7 @@ fun MainLauncherScreen() {
                 thirdColor = effectiveThird,
                 karaokeUnderlay = karaokeUnderlay,
                 underlayHaloDp = karaokeHalo,
+                lineWipe = lineSyncWipe,
                 artwork = music.art,
                 artworkBackground = artworkBackground,
                 liquidEnabled = liquidBackground,
@@ -3834,6 +3847,8 @@ private fun LyricsBrowseOverlayHost(
     onToggleHomeLyrics: () -> Unit,
     karaokeUnderlay: Boolean,
     onToggleKaraokeUnderlay: () -> Unit,
+    lineWipe: Boolean,
+    onToggleLineWipe: () -> Unit,
     boldEnabled: Boolean,
     onToggleBold: () -> Unit,
     boldScope: String,
@@ -3898,6 +3913,8 @@ private fun LyricsBrowseOverlayHost(
         onToggleHomeLyrics = onToggleHomeLyrics,
         karaokeUnderlay = karaokeUnderlay,
         onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
+        lineWipe = lineWipe,
+        onToggleLineWipe = onToggleLineWipe,
         boldEnabled = boldEnabled,
         onToggleBold = onToggleBold,
         boldScope = boldScope,
