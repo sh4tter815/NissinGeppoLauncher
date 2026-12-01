@@ -578,6 +578,8 @@ fun LyricsLineView(
     translationText: String = "",
     karaokeLine: LyricLine? = null,
     karaokePositionMs: Long = 0L,
+    karaokeLineEndMs: Long = 0L,
+    lineWipe: Boolean = false,
     karaokeSungColor: Color = Color(0xFF7FD4F2),
     lyricFontFamily: FontFamily? = null,
     lyricEnFontFamily: FontFamily? = null,
@@ -616,7 +618,9 @@ fun LyricsLineView(
                         fontWeight = FontWeight.Medium,
                         fontFamily = lyricFontFamily,
                         enFontFamily = lyricEnFontFamily,
-                        shadow = Shadow(color = effGlow.copy(alpha = 0.9f), offset = Offset(0f, 0f), blurRadius = 16f)
+                        shadow = Shadow(color = effGlow.copy(alpha = 0.9f), offset = Offset(0f, 0f), blurRadius = 16f),
+                        lineWipe = lineWipe,
+                        lineEndMs = karaokeLineEndMs
                     )
                 } else {
                     Text(
