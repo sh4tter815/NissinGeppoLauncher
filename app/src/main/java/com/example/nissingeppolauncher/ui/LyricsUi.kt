@@ -22,7 +22,7 @@ import com.example.nissingeppolauncher.data.LyricLine
 import com.example.nissingeppolauncher.ui.components.dopaRainbowColor
 
 // 歌詞まわりの表示部品を集めるファイル。
-// 歌詞の取得・解析は LyricsManager、PV表示とブラウズは PvLyricUi、ステータスバー歌詞は LyricsOverlayService が担当。
+// 歌詞の取得・解析は LyricsManager、PV表示とブラウズは PvLyricUi、ステータスバー歌詞は廃止済み。
 
 // 複数行モードの歌詞表示
 @Composable
