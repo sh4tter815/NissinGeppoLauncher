@@ -698,6 +698,7 @@ fun KaraokeLyricText(
     textAlign: TextAlign = TextAlign.Start,
     shadow: Shadow? = null,
     sungUnderlay: Boolean = false,
+    underlayHaloDp: Float = 0.75f,
     modifier: Modifier = Modifier
 ) {
     if (line.words.isEmpty()) {
@@ -814,7 +815,7 @@ fun KaraokeLyricText(
         ) {
             if (sungUnderlay) {
                 // 帯ではなく、少し太い白文字を下敷きにする（同じ字形を白で8方向にずらして重ねる）
-                val halo = 0.75.dp
+                val halo = underlayHaloDp.dp
                 val haloOffsets = listOf(
                     -halo to 0.dp, halo to 0.dp, 0.dp to -halo, 0.dp to halo,
                     -halo to -halo, halo to -halo, -halo to halo, halo to halo
@@ -3684,7 +3685,8 @@ fun LyricsBrowseOverlay(
     karaokeUnderlay: Boolean = true,
     onToggleKaraokeUnderlay: () -> Unit = {},
     boldEnabled: Boolean = false,
-    onToggleBold: () -> Unit = {}
+    onToggleBold: () -> Unit = {},
+    underlayHaloDp: Float = 0.75f
 ) {
     val scope = rememberCoroutineScope()
     val toastCtx = LocalContext.current
@@ -3936,7 +3938,8 @@ fun LyricsBrowseOverlay(
                         letterSpacing = 1.0.sp,
                         textAlign = TextAlign.Start,
                         shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
-                        sungUnderlay = karaokeUnderlay
+                        sungUnderlay = karaokeUnderlay,
+                        underlayHaloDp = underlayHaloDp
                     )
                 } else {
                     Text(
@@ -4296,6 +4299,7 @@ fun LyricsFullscreenOverlay(
     subColor: Color = accentColor,
     thirdColor: Color = accentColor,
     karaokeUnderlay: Boolean = true,
+    underlayHaloDp: Float = 0.75f,
     artwork: Bitmap?,
     artworkBackground: Color?,
     liquidEnabled: Boolean,
@@ -4609,6 +4613,7 @@ fun LyricsFullscreenOverlay(
                                     letterSpacing = 3.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
                                     sungUnderlay = karaokeUnderlay,
+                                    underlayHaloDp = underlayHaloDp,
                                     modifier = Modifier.padding(start = 28.dp)
                                 )
                             } else {
@@ -4647,7 +4652,8 @@ fun LyricsFullscreenOverlay(
                                     enFontFamily = enFontFamily,
                                     letterSpacing = 2.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
-                                    sungUnderlay = karaokeUnderlay
+                                    sungUnderlay = karaokeUnderlay,
+                                    underlayHaloDp = underlayHaloDp
                                 )
                             } else {
                                 Text(

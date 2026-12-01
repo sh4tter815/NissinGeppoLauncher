@@ -293,6 +293,7 @@ fun MainLauncherScreen() {
     var lyricsEnFont by remember { mutableStateOf(repo.prefManager.getLyricsEnFont()) }
     var lyricsEnCustomPath by remember { mutableStateOf(repo.prefManager.getLyricsEnCustomFontPath()) }
     var lyricsBold by remember { mutableStateOf(repo.prefManager.isLyricsBold()) }
+    var karaokeHalo by remember { mutableFloatStateOf(repo.prefManager.getKaraokeUnderlayHalo()) }
     var pvPartsEntry by remember { mutableStateOf(repo.prefManager.isPvPartsEntryEnabled()) }
     var dopagakiMode by remember { mutableStateOf(repo.prefManager.isDopagakiEnabled()) }
     var pvEnabled by remember { mutableStateOf(repo.prefManager.isPvEnabled()) }
@@ -1321,6 +1322,7 @@ fun MainLauncherScreen() {
                                 lyricsEnFont = repo.prefManager.getLyricsEnFont()
                                 lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
                                 lyricsBold = repo.prefManager.isLyricsBold()
+                                karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
                                 dopagakiMode = repo.prefManager.isDopagakiEnabled()
                                 dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
                             },
@@ -3316,6 +3318,7 @@ fun MainLauncherScreen() {
                     lyricsBold = !lyricsBold
                     repo.prefManager.setLyricsBold(lyricsBold)
                 },
+                underlayHaloDp = karaokeHalo,
                 onOpenSearch = { showLyricSearch = true },
                 onCloseBrowse = { isLyricsBrowsing = false }
             )
@@ -3337,6 +3340,7 @@ fun MainLauncherScreen() {
                 subColor = effectiveSub,
                 thirdColor = effectiveThird,
                 karaokeUnderlay = karaokeUnderlay,
+                underlayHaloDp = karaokeHalo,
                 artwork = music.art,
                 artworkBackground = artworkBackground,
                 liquidEnabled = liquidBackground,
@@ -3823,6 +3827,7 @@ private fun LyricsBrowseOverlayHost(
     onToggleKaraokeUnderlay: () -> Unit,
     boldEnabled: Boolean,
     onToggleBold: () -> Unit,
+    underlayHaloDp: Float,
     onOpenSearch: () -> Unit,
     onCloseBrowse: () -> Unit
 ) {
@@ -3884,6 +3889,7 @@ private fun LyricsBrowseOverlayHost(
         onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
         boldEnabled = boldEnabled,
         onToggleBold = onToggleBold,
+        underlayHaloDp = underlayHaloDp,
         onClose = onCloseBrowse
     )
 }

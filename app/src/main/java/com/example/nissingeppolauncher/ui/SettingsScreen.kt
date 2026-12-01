@@ -821,6 +821,7 @@ fun SettingsScreen(
     var lyricsEnFont by remember { mutableStateOf(repo.prefManager.getLyricsEnFont()) }
     var lyricsEnCustomPath by remember { mutableStateOf(repo.prefManager.getLyricsEnCustomFontPath()) }
     var lyricsBold by remember { mutableStateOf(repo.prefManager.isLyricsBold()) }
+    var karaokeHalo by remember { mutableFloatStateOf(repo.prefManager.getKaraokeUnderlayHalo()) }
     var pvPartsEntry by remember { mutableStateOf(repo.prefManager.isPvPartsEntryEnabled()) }
     var dopagakiMode by remember { mutableStateOf(repo.prefManager.isDopagakiEnabled()) }
     var dopaBlackFont by remember { mutableStateOf(repo.prefManager.isDopaBlackFontEnabled()) }
@@ -1262,6 +1263,7 @@ fun SettingsScreen(
         "stepAngle" to Pair({ stepAngle }, { v: Float -> stepAngle = v; repo.prefManager.setAppDiscStepAngle(v); onChanged() }),
         "discInertia" to Pair({ discInertia }, { v: Float -> discInertia = v; repo.prefManager.setDiscInertia(v); onChanged() }),
         "pvFontScale" to Pair({ pvFontScale }, { v: Float -> pvFontScale = v; repo.prefManager.setPvFontScale(v); onChanged() }),
+        "karaokeHalo" to Pair({ karaokeHalo }, { v: Float -> karaokeHalo = v; repo.prefManager.setKaraokeUnderlayHalo(v); onChanged() }),
         "iconCorner" to Pair({ iconCornerRatio }, { v: Float -> iconCornerRatio = v; repo.prefManager.setIconCornerRatio(v); onChanged() }),
         "powerSaveBatteryThreshold" to Pair({ powerSaveBatteryThreshold }, { v: Float -> powerSaveBatteryThreshold = v; repo.prefManager.setPowerSaveBatteryThreshold(v); onChanged() }),
         "powerSaveNightStart" to Pair({ powerSaveNightStart }, { v: Float -> powerSaveNightStart = v; repo.prefManager.setPowerSaveNightStart(v); onChanged() }),
@@ -1278,6 +1280,7 @@ fun SettingsScreen(
     val sliderFormats: Map<String, (Float) -> String> = mapOf(
         "percentInv" to { v: Float -> "${((1f - v) * 100).toInt()}%" },
         "dp" to { v: Float -> "${v.toInt()} dp" },
+        "dp1" to { v: Float -> String.format(java.util.Locale.ROOT, "%.1f dp", v) },
         "sp" to { v: Float -> "${v.toInt()} sp" },
         "sp1" to { v: Float -> String.format(java.util.Locale.ROOT, "%.1f sp", v) },
         "deg" to { v: Float -> String.format(java.util.Locale.ROOT, "%.1f°", v) },
