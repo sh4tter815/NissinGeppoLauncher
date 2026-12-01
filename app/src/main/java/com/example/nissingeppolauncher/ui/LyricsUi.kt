@@ -77,7 +77,7 @@ fun LauncherMultiLineLyrics(
             }
             Spacer(Modifier.height(16.dp))
             val curLineObj = multiLines.getOrNull(rawIdx)
-            if (!mInterlude && curLineObj != null && curLineObj.words.isNotEmpty()) {
+            if (!mInterlude && curLineObj != null) {
                 KaraokeLyricText(
                     line = curLineObj,
                     positionMs = positionMs + lyricOffsetMs,
@@ -94,7 +94,7 @@ fun LauncherMultiLineLyrics(
             } else {
                 Text(
                     text = lyricMixedFontText(if (mInterlude) "♪" else (curText ?: ""), enFontFamily),
-                    color = if (!mInterlude && curLineObj != null) accentColor else Color.White,
+                    color = Color.White,
                     fontSize = curBase.sp,
                     fontWeight = lyricWeight,
                     style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = curShadow),
