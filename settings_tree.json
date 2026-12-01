@@ -1,5 +1,5 @@
 {
-  "version": 70,
+  "version": 71,
   "items": {
     "reverse": {
       "label": "スクロール方向の反転",
@@ -1628,6 +1628,27 @@
       "max": 2,
       "steps": 8,
       "format": "dp1"
+    },
+    "boldScope": {
+      "label": "太字の適用範囲",
+      "desc": "太字をホームと歌詞ページのどちらに効かせるかです",
+      "glyph": "bold",
+      "type": "choices",
+      "bind": "boldScope",
+      "choices": [
+        {
+          "v": "both",
+          "label": "両方"
+        },
+        {
+          "v": "pages",
+          "label": "歌詞ページのみ"
+        },
+        {
+          "v": "home",
+          "label": "ホームのみ"
+        }
+      ]
     }
   },
   "tree": [
@@ -2027,6 +2048,9 @@
                 },
                 {
                   "item": "karaokeHalo"
+                },
+                {
+                  "item": "boldScope"
                 },
                 {
                   "item": "dopaBlack"
