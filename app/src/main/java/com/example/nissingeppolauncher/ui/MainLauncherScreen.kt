@@ -323,7 +323,6 @@ fun MainLauncherScreen() {
         }
     }
     var isLyricsBrowsing by remember { mutableStateOf(false) }
-    var pvFullscreen by remember { mutableStateOf(false) }
 
     // アプリ内アップデート: 起動時に新ビルドを確認する（6時間に1回まで）
     var updateInfo by remember { mutableStateOf<UpdateChecker.LatestRelease?>(null) }
@@ -339,7 +338,6 @@ fun MainLauncherScreen() {
     LaunchedEffect(Unit) {
         LyricEffectsData.init(context)
     }
-    val pvActivity = LocalContext.current as? android.app.Activity
 
     // --- 他社製ウィジェット（AppWidget）: ホストと配置 ---
     val appWidgetManager = remember { android.appwidget.AppWidgetManager.getInstance(context) }
@@ -401,13 +399,6 @@ fun MainLauncherScreen() {
         if (valid.size != widgetPlacements.size) {
             widgetPlacements = valid
             repo.prefManager.setWidgetPlacements(valid)
-        }
-    }
-    LaunchedEffect(pvFullscreen) {
-        pvActivity?.requestedOrientation = if (pvFullscreen) {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        } else {
-            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
     var lyricsBrowseStartIndex by remember { mutableIntStateOf(0) }
@@ -1161,7 +1152,7 @@ fun MainLauncherScreen() {
                     liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
                     liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,
                     liquidThird = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 240, 360).toFloat(), 0.72f, 1f) else effectiveThird,
-                    staticMode = powerSaveActive || isLyricsBrowsing || pvFullscreen
+                    staticMode = powerSaveActive || isLyricsBrowsing
                 )
 
             // 非表示モード中は背景だけを段階的に暗くする（円盤や文字などのUIは暗くしない）
@@ -1251,7 +1242,7 @@ fun MainLauncherScreen() {
             )
 
             // 他社製ウィジェット（ホームのみ）
-            if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
+            if (currentLauncherPage == 1 && !isLyricsBrowsing) {
                 HomeWidgetsLayer(
                     placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
                     appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
@@ -1613,7 +1604,7 @@ fun MainLauncherScreen() {
                         state = homeDiscState,
                         onHoldingChanged = { isHoldingRight = it },
                         onEmptyTap = { },
-                        onLongPressEmpty = if (!layoutEditMode && !pvFullscreen && !isLyricsBrowsing) {
+                        onLongPressEmpty = if (!layoutEditMode && !isLyricsBrowsing) {
                             {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 layoutEditMode = true
@@ -1785,7 +1776,7 @@ fun MainLauncherScreen() {
                             textStartAngle = lyricsTextAngle,
                             artworkTilt3d = disc3d,
                             tonearmScaleOverride = tonearmScale,
-                            spinFrozen = isLyricsBrowsing || pvFullscreen,
+                            spinFrozen = isLyricsBrowsing,
                             onRackVisibilityChanged = { vinylRackOpen = it },
                             onThemeSettingsRequest = {
                                 repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
@@ -2226,7 +2217,7 @@ fun MainLauncherScreen() {
         )
 
                 // --- 画面下部 ページ切り替え (ボタン式 / ダイヤル式を設定で切替) ---
-        if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
+        if (!isLyricsBrowsing && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f) && repo.prefManager.getPageSwitchStyle() == "dial") {
             PeekPageDial(
                 currentPage = currentLauncherPage,
                 onPageSelected = { targetPage ->
@@ -2259,7 +2250,7 @@ fun MainLauncherScreen() {
                         }
                     }
             )
-        } else if (!isLyricsBrowsing && !pvFullscreen && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
+        } else if (!isLyricsBrowsing && dialVisibility != "hidden" && (dialVisibility == "always" || !vinylRackOpen) && (dialVisibility == "auto" || dialOut || dialAnim > 0.01f)) {
             BottomPageDial(
                 currentPage = currentLauncherPage,
                 onPageSelected = { targetPage ->
@@ -3042,11 +3033,9 @@ fun MainLauncherScreen() {
             }
         }
 
-        BackHandler(enabled = currentLauncherPage != 1 || isSearchActive || isEditingFolder || isLyricsBrowsing || pvFullscreen) {
+        BackHandler(enabled = currentLauncherPage != 1 || isSearchActive || isEditingFolder || isLyricsBrowsing) {
             if (isLyricsBrowsing) {
                 isLyricsBrowsing = false
-            } else if (pvFullscreen) {
-                pvFullscreen = false
             } else if (isEditingFolder) {
                 isEditingFolder = false
             } else if (isSearchActive) {
@@ -3141,7 +3130,7 @@ fun MainLauncherScreen() {
         }
 
         // 歌詞ボタン: 時計と同じ高さ、画面右側。タップで歌詞全文表示（歌詞が無いときはタグ検索）、長押しで歌詞を再取得
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && music.trackTitle.isNotBlank()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -3223,28 +3212,8 @@ fun MainLauncherScreen() {
             )
         }
 
-        // フルスクリーンボタン: 歌詞ボタンの下。押すと横画面で歌詞だけの画面になる
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && music.trackTitle.isNotBlank()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = topPaddingDp + 100.dp, end = 22.dp)
-                    .size(44.dp)
-                    .zIndex(95f)
-                    .pressScale()
-                    .clickable { pvFullscreen = true },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(
-                    icon = LucideMaximize,
-                    size = 24.dp,
-                    color = accentColor
-                )
-            }
-        }
-
         // 間奏スキップ（通常モード用・最前面）: PVレイヤーの中にあると円盤にタップを奪われるため、ここに出す
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && !pvFullscreen && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
+        if (currentLauncherPage == 1 && !isLyricsBrowsing && lyricsDisplayMode == "video" && !dopagakiMode && music.lyricLines.isNotEmpty()) {
             val skipPosMs = music.positionMs + music.lyricOffsetMs
             val skipIdx = music.lyricLines.indexOfLast { it.timeMs <= skipPosMs }
             val skipCur = music.lyricLines.getOrNull(skipIdx)
@@ -3364,36 +3333,6 @@ fun MainLauncherScreen() {
             )
         }
 
-        // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
-        if (pvFullscreen && currentLauncherPage == 1) {
-            LyricsFullscreenOverlayHost(
-                music = music,
-                pvTilt3d = disc3d,
-                displayMode = lyricsDisplayMode,
-                bold = lyricsBold && lyricsBoldScope != "home",
-                fontFamily = pvFontFamily,
-                enFontFamily = lyricsEnFontArg,
-                lyricWeight = pagesLyricWeight,
-                accentColor = effectiveAccent,
-                subColor = effectiveSub,
-                thirdColor = effectiveThird,
-                karaokeUnderlay = karaokeUnderlay,
-                underlayHaloDp = karaokeHalo,
-                artworkBackground = artworkBackground,
-                liquidEnabled = liquidBackground,
-                partsEntry = pvPartsEntry,
-                dopagaki = dopagakiMode,
-                tiltX = discTiltX,
-                tiltY = discTiltY,
-                pvFontScale = pvFontScale,
-                pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
-                pvRuby = pvRuby,
-                pvInterludeArt = pvInterludeArt,
-                liquidSpeed = liquidSpeed,
-                liquidAlpha = liquidAlpha,
-                onClose = { pvFullscreen = false }
-            )
-        }
 
         // 非表示モード中は背景を段階的に暗くする
         LaunchedEffect(isHideMode) {
@@ -3849,71 +3788,6 @@ private fun MusicHomeSignalReporter(resumed: Boolean, currentPage: Int) {
 }
 
 
-/** 歌詞フルスクリーン呼び出しの受け口（Main本体のメソッドサイズ上限対策で分離） */
-@Composable
-private fun LyricsFullscreenOverlayHost(
-    music: MusicController,
-    pvTilt3d: Boolean,
-    displayMode: String,
-    bold: Boolean,
-    fontFamily: FontFamily?,
-    enFontFamily: FontFamily?,
-    lyricWeight: FontWeight,
-    accentColor: Color,
-    subColor: Color,
-    thirdColor: Color,
-    karaokeUnderlay: Boolean,
-    underlayHaloDp: Float,
-    artworkBackground: Color?,
-    liquidEnabled: Boolean,
-    partsEntry: Boolean,
-    dopagaki: Boolean,
-    tiltX: State<Float>,
-    tiltY: State<Float>,
-    pvFontScale: Float,
-    pvBaseColor: Color,
-    pvRuby: Boolean,
-    pvInterludeArt: Boolean,
-    liquidSpeed: Float,
-    liquidAlpha: Float,
-    onClose: () -> Unit
-) {
-    LyricsFullscreenOverlay(
-        pvTilt3d = pvTilt3d,
-        lines = music.lyricLines,
-        positionMs = music.positionMs,
-        lyricOffsetMs = music.lyricOffsetMs,
-        displayMode = displayMode,
-        bold = bold,
-        fontFamily = fontFamily,
-        enFontFamily = enFontFamily,
-        lyricWeight = lyricWeight,
-        accentColor = accentColor,
-        subColor = subColor,
-        thirdColor = thirdColor,
-        karaokeUnderlay = karaokeUnderlay,
-        underlayHaloDp = underlayHaloDp,
-        artwork = music.art,
-        artworkBackground = artworkBackground,
-        liquidEnabled = liquidEnabled,
-        title = music.trackTitle,
-        artist = music.trackArtist,
-        album = music.trackAlbum,
-        partsEntry = partsEntry,
-        dopagaki = dopagaki,
-        tiltX = tiltX,
-        tiltY = tiltY,
-        pvFontScale = pvFontScale,
-        pvBaseColor = pvBaseColor,
-        pvRuby = pvRuby,
-        pvInterludeArt = pvInterludeArt,
-        liquidSpeed = liquidSpeed,
-        liquidAlphaMul = liquidAlpha,
-        onClose = onClose,
-        onSeek = { pos -> music.seekTo(pos) },
-        onNextTrack = { music.skipToNext() }
-    )
-}
 
 /** 歌詞ブラウズ呼び出しの受け口（Main本体のメソッドサイズ上限対策で分離） */
 @Composable
