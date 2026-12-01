@@ -1169,7 +1169,15 @@ fun SettingsScreen(
         "disc3d" to Pair({ disc3d }, { v: Boolean -> disc3d = v; repo.prefManager.setDisc3dEnabled(v); onChanged() }),
         "disc3dTilt" to Pair({ disc3dTilt }, { v: Boolean -> disc3dTilt = v; repo.prefManager.setDisc3dTiltEnabled(v); onChanged() }),
         "liquidBackground" to Pair({ liquidBackground }, { v: Boolean -> liquidBackground = v; repo.prefManager.setLiquidBackgroundEnabled(v); onChanged() }),
-        "matchArtwork" to Pair({ matchArtwork }, { v: Boolean -> matchArtwork = v; repo.prefManager.setMatchArtworkColor(v); onChanged() }),
+        "matchArtwork" to Pair({ matchArtwork }, { v: Boolean ->
+            // アートワーク連動は音楽アプリから渡される画像が前提。未インストールならオンにできず、トーストで知らせる
+            val musicInstalled = try { context.packageManager.getPackageInfo("com.example.nissingeppomusic", 0); true } catch (e: Exception) { false }
+            if (v && !musicInstalled) {
+                Toast.makeText(context, "アートワーク連動には日進月歩ミュージックをインストールしてください", Toast.LENGTH_SHORT).show()
+            } else {
+                matchArtwork = v; repo.prefManager.setMatchArtworkColor(v); onChanged()
+            }
+        }),
         "matchWallpaper" to Pair({ matchWallpaper }, { v: Boolean -> matchWallpaper = v; repo.prefManager.setMatchWallpaperColor(v); onChanged() }),
         "lyricsBold" to Pair({ lyricsBold }, { v: Boolean -> lyricsBold = v; repo.prefManager.setLyricsBold(v); onChanged() }),
         "pvPartsEntry" to Pair({ pvPartsEntry }, { v: Boolean -> pvPartsEntry = v; repo.prefManager.setPvPartsEntryEnabled(v); onChanged() }),
@@ -1187,7 +1195,15 @@ fun SettingsScreen(
         "clockBattery" to Pair({ clockBattery }, { v: Boolean -> clockBattery = v; repo.prefManager.setClockShowBattery(v); onChanged() }),
         "dateWareki" to Pair({ dateWareki }, { v: Boolean -> dateWareki = v; repo.prefManager.setDateWareki(v); onChanged() }),
         "keepScreenOn" to Pair({ keepScreenOn }, { v: Boolean -> keepScreenOn = v; repo.prefManager.setKeepScreenOn(v); onChanged() }),
-        "artworkEnabled" to Pair({ artworkVisible }, { v: Boolean -> artworkVisible = v; repo.prefManager.setArtworkEnabled(v); onChanged() }),
+        "artworkEnabled" to Pair({ artworkVisible }, { v: Boolean ->
+            // アートワーク表示は音楽アプリから渡される画像が前提。未インストールならオンにできず、トーストで知らせる
+            val musicInstalled = try { context.packageManager.getPackageInfo("com.example.nissingeppomusic", 0); true } catch (e: Exception) { false }
+            if (v && !musicInstalled) {
+                Toast.makeText(context, "アートワーク表示には日進月歩ミュージックをインストールしてください", Toast.LENGTH_SHORT).show()
+            } else {
+                artworkVisible = v; repo.prefManager.setArtworkEnabled(v); onChanged()
+            }
+        }),
         "artworkOutline" to Pair({ artworkOutline }, { v: Boolean -> artworkOutline = v; repo.prefManager.setArtworkOutlineEnabled(v); onChanged() }),
         "powerSaveChargingExempt" to Pair({ powerSaveChargingExempt }, { v: Boolean -> powerSaveChargingExempt = v; repo.prefManager.setPowerSaveChargingExempt(v); onChanged() }),
         "powerSaveNight" to Pair({ powerSaveNight }, { v: Boolean -> powerSaveNight = v; repo.prefManager.setPowerSaveNightEnabled(v); onChanged() }),
@@ -1222,7 +1238,15 @@ fun SettingsScreen(
         "boldScope" to Pair({ lyricsBoldScope }, { v: String -> lyricsBoldScope = v; repo.prefManager.setLyricsBoldScope(v); onChanged() }),
         "homeDiscLayout" to Pair({ homeDiscLayout }, { v: String -> homeDiscLayout = v; repo.prefManager.setHomeDiscLayout(v); onChanged() }),
         "dateDisplayMode" to Pair({ dateDisplayMode }, { v: String -> dateDisplayMode = v; repo.prefManager.setDateDisplayMode(v); onChanged() }),
-        "bgMode" to Pair({ bgMode }, { v: String -> bgMode = v; repo.prefManager.setBackgroundMode(v); onChanged() }),
+        "bgMode" to Pair({ bgMode }, { v: String ->
+            // 「アートワーク」は音楽アプリから渡される画像が前提。未インストールなら選べず、トーストで知らせる
+            val musicInstalled = try { context.packageManager.getPackageInfo("com.example.nissingeppomusic", 0); true } catch (e: Exception) { false }
+            if (v != "wallpaper" && !musicInstalled) {
+                Toast.makeText(context, "アートワークを使うには日進月歩ミュージックをインストールしてください", Toast.LENGTH_SHORT).show()
+            } else {
+                bgMode = v; repo.prefManager.setBackgroundMode(v); onChanged()
+            }
+        }),
         "accentHex" to Pair({ accentHex }, { v: String -> accentHex = v; repo.prefManager.setAccentColorHex(v); onChanged() }),
         "subHex" to Pair({ subHex }, { v: String -> subHex = v; repo.prefManager.setSubColorHex(v); onChanged() }),
         "thirdHex" to Pair({ thirdHex }, { v: String -> thirdHex = v; repo.prefManager.setThirdColorHex(v); onChanged() }),
