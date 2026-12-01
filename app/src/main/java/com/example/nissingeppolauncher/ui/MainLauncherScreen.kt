@@ -293,6 +293,7 @@ fun MainLauncherScreen() {
     var lyricsEnFont by remember { mutableStateOf(repo.prefManager.getLyricsEnFont()) }
     var lyricsEnCustomPath by remember { mutableStateOf(repo.prefManager.getLyricsEnCustomFontPath()) }
     var lyricsBold by remember { mutableStateOf(repo.prefManager.isLyricsBold()) }
+    var lyricsBoldScope by remember { mutableStateOf(repo.prefManager.getLyricsBoldScope()) }
     var karaokeHalo by remember { mutableFloatStateOf(repo.prefManager.getKaraokeUnderlayHalo()) }
     var pvPartsEntry by remember { mutableStateOf(repo.prefManager.isPvPartsEntryEnabled()) }
     var dopagakiMode by remember { mutableStateOf(repo.prefManager.isDopagakiEnabled()) }
@@ -1084,6 +1085,8 @@ fun MainLauncherScreen() {
     val lyricsEnFontFamily = if (lyricsEnFont == "same") lyricsFontFamily else parseFontFamily(lyricsEnFont, if (lyricsEnFont == "custom") lyricsEnCustomPath else null)
     val lyricsEnFontArg = if (lyricsEnFont == "same") null else lyricsEnFontFamily
     val lyricWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal
+    val homeLyricWeight = if (lyricsBold && lyricsBoldScope != "pages") FontWeight.Bold else FontWeight.Normal
+    val pagesLyricWeight = if (lyricsBold && lyricsBoldScope != "home") FontWeight.Bold else FontWeight.Normal
 
     CompositionLocalProvider(
         LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = currentFontFamily),
@@ -1179,7 +1182,7 @@ fun MainLauncherScreen() {
                     lines = music.lyricLines,
                     positionMs = music.positionMs,
                     lyricOffsetMs = music.lyricOffsetMs,
-                    bold = lyricsBold,
+                    bold = lyricsBold && lyricsBoldScope != "pages",
                     fontFamily = pvFontFamily,
                     accentColor = effectiveAccent,
                     screenWidthDp = pvEffWidth,
@@ -1322,6 +1325,7 @@ fun MainLauncherScreen() {
                                 lyricsEnFont = repo.prefManager.getLyricsEnFont()
                                 lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
                                 lyricsBold = repo.prefManager.isLyricsBold()
+                                lyricsBoldScope = repo.prefManager.getLyricsBoldScope()
                                 karaokeHalo = repo.prefManager.getKaraokeUnderlayHalo()
                                 dopagakiMode = repo.prefManager.isDopagakiEnabled()
                                 dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
@@ -1550,7 +1554,7 @@ fun MainLauncherScreen() {
                                 translations = music.translations,
                                 fontFamily = pvFontFamily,
                                 enFontFamily = lyricsEnFontArg,
-                                lyricWeight = lyricWeight,
+                                lyricWeight = homeLyricWeight,
                                 accentColor = accentColor,
                                 screenWidthDp = screenWidthDp,
                                 topPaddingDp = topPaddingDp,
@@ -3280,7 +3284,7 @@ fun MainLauncherScreen() {
                 lyricsFontFamily = lyricsFontFamily,
                 lyricsEnFontArg = lyricsEnFontArg,
                 currentFontFamily = currentFontFamily,
-                lyricWeight = lyricWeight,
+                lyricWeight = pagesLyricWeight,
                 accentColor = accentColor,
                 subColor = subColor,
                 thirdColor = thirdColor,
@@ -3332,10 +3336,10 @@ fun MainLauncherScreen() {
                 positionMs = music.positionMs,
                 lyricOffsetMs = music.lyricOffsetMs,
                 displayMode = lyricsDisplayMode,
-                bold = lyricsBold,
+                bold = lyricsBold && lyricsBoldScope != "home",
                 fontFamily = pvFontFamily,
                 enFontFamily = lyricsEnFontArg,
-                lyricWeight = lyricWeight,
+                lyricWeight = pagesLyricWeight,
                 accentColor = effectiveAccent,
                 subColor = effectiveSub,
                 thirdColor = effectiveThird,

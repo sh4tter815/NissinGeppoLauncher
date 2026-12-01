@@ -301,6 +301,10 @@ class AppPreferenceManager(private val context: Context) {
     fun setLyricsEnCustomFontPath(value: String?) { prefs.edit().putString("lyrics_en_custom_font_path", value).apply() }
     fun isLyricsBold(): Boolean = prefs.getBoolean("lyrics_bold", false)
     fun setLyricsBold(value: Boolean) { prefs.edit().putBoolean("lyrics_bold", value).apply() }
+    fun getLyricsBoldScope(): String = prefs.getString("lyrics_bold_scope", "both") ?: "both"
+    fun setLyricsBoldScope(v: String) { prefs.edit().putString("lyrics_bold_scope", v).apply() }
+    fun isLyricsBoldHome(): Boolean = isLyricsBold() && getLyricsBoldScope() != "pages"
+    fun isLyricsBoldPages(): Boolean = isLyricsBold() && getLyricsBoldScope() != "home"
     fun isPvPartsEntryEnabled(): Boolean = prefs.getBoolean("pv_parts_entry", false)
     fun setPvPartsEntryEnabled(value: Boolean) { prefs.edit().putBoolean("pv_parts_entry", value).apply() }
     fun isDopagakiEnabled(): Boolean = prefs.getBoolean("dopagaki_mode", false)
