@@ -3808,7 +3808,7 @@ fun LyricsBrowseOverlay(
         )
     }
         val virtualPos = scrollAnim.value
-        val focusedIdx = virtualPos.roundToInt().coerceIn(0, lines.size - 1)
+        val focusedIdx = virtualPos.roundToInt().coerceIn(0, (lines.size - 1).coerceAtLeast(0))
     // 同期モード中は再生中の行へ自動で追従する
     val browsePlayingIdx = lines.indexOfLast { it.timeMs <= positionMs + lyricOffsetMs }
     LaunchedEffect(browsePlayingIdx, follow) {
@@ -3903,7 +3903,7 @@ fun LyricsBrowseOverlay(
             val hPx = lineHeightsPx[i]
             return (if (hPx != null) hPx / densityNow.density else 34f) + 14f
         }
-        val baseIdx = floor(virtualPos).toInt().coerceIn(0, lines.size - 1)
+        val baseIdx = floor(virtualPos).toInt().coerceIn(0, (lines.size - 1).coerceAtLeast(0))
         val fracPart = virtualPos - floor(virtualPos)
         fun offsetDpFor(idx: Int): Float {
             var acc = 0f
