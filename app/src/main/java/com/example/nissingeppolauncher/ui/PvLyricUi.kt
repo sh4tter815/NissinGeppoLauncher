@@ -3881,16 +3881,16 @@ fun LyricsBrowseOverlay(
                 }
             }
     ) {
-        // 明るい背景（液体やアートワーク）でも歌詞が読めるよう、薄い暗幕を敷く
+        // 明るい背景（液体やアートワーク）でも歌詞が読めるよう、しっかり暗くする暗幕を敷く
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.Black.copy(alpha = 0.34f),
-                            Color.Black.copy(alpha = 0.48f),
-                            Color.Black.copy(alpha = 0.40f)
+                            Color.Black.copy(alpha = 0.55f),
+                            Color.Black.copy(alpha = 0.68f),
+                            Color.Black.copy(alpha = 0.60f)
                         )
                     )
                 )

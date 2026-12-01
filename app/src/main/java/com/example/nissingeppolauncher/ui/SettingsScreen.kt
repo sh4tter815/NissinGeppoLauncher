@@ -1156,6 +1156,7 @@ fun SettingsScreen(
         val glyph: String? = null,
         val catIcon: Boolean = false,
         val item: SettingItem? = null,
+        val desc: String = "",
         val children: List<SettingNode> = emptyList()
     )
 
@@ -1705,10 +1706,10 @@ fun SettingsScreen(
             val itemDef = treeData.items[def.itemId] ?: return null
             if (itemDef.visibleIf == "wallpaperSet" && backgroundPath == null) return null
             val item = buildItem(itemDef) ?: return null
-            return SettingNode(itemDef.id, itemDef.label, glyph = itemDef.glyph, item = item)
+            return SettingNode(itemDef.id, itemDef.label, glyph = itemDef.glyph, item = item, desc = itemDef.desc)
         }
         val kids = def.children.mapNotNull { buildNode(it) }
-        return SettingNode(def.id, def.label, glyph = def.glyph, catIcon = def.cat, children = kids)
+        return SettingNode(def.id, def.label, glyph = def.glyph, catIcon = def.cat, desc = def.desc, children = kids)
     }
     val settingsTree: List<SettingNode> = treeData.tree.mapNotNull { buildNode(it) }
     LaunchedEffect(treeData.version) {
@@ -1746,6 +1747,25 @@ fun SettingsScreen(
         node
     }
     backLabelState.value = focusedNode?.label
+
+    // ===== 設定の説明エリア: 最後に触った側（左=カテゴリ/項目、右=子/選択肢）の説明を表示 =====
+    var descSideRight by remember { mutableStateOf(false) }
+    LaunchedEffect(leftDiscState?.isScrolling, rightDiscState?.isScrolling, leftHeld) {
+        if (rightDiscState?.isScrolling == true) descSideRight = true
+        else if (leftDiscState?.isScrolling == true || leftHeld) descSideRight = false
+    }
+    val rightFocusChild: SettingNode? = run {
+        val st = rightDiscState
+        val kids = focusedNode?.children ?: emptyList()
+        if (st == null || kids.isEmpty() || currentItem != null) null
+        else kids[((-st.rawRotation / st.stepAngle).roundToInt()).coerceIn(0, kids.size - 1)]
+    }
+    val descText: String = when {
+        backFocused -> ownerNode?.desc ?: ""
+        descSideRight && rightFocusChild != null -> rightFocusChild.desc
+        descSideRight && currentItem != null -> currentItem.desc
+        else -> focusedNode?.desc ?: ""
+    }
 
     val leftEntryClick: (Int) -> Unit = { idx ->
         if (idx >= currentList.size) {
@@ -1991,6 +2011,26 @@ key("disc-choices-${currentItem.id}") {
                             .padding(start = 8.dp)
                     )
                 }
+            }
+        }
+
+        // --- 説明エリア（チップの下。最後に触った側の説明を出す） ---
+        if (descText.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = statusTopDp + 142.dp + headerOffY.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Text(
+                    text = descText,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(330.dp)
+                )
             }
         }
 
