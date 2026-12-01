@@ -24,7 +24,7 @@
         android:pathData="M54,23.5 a30.5,30.5 0 1,0 0,61 a30.5,30.5 0 1,0 0,-61"/>
     <!-- 大きな三日月（液体グラデーション） -->
     <group>
-        <clip-path android:pathData="M54,27.5 a26.5,26.5 0 1,0 0,53 a26.5,26.5 0 1,0 0,-53 M63.5,28.5 a22,22 0 1,0 0,44 a22,22 0 1,0 0,-44"/>
+        <clip-path android:pathData="M76.21,68.46 A26.5,26.5 0 1,1 61.52,28.59 A22,22 0 1,0 76.21,68.46 Z"/>
         <path android:pathData="M25,25h58v58h-58z">
             <aapt:attr name="android:fillColor">
                 <gradient
