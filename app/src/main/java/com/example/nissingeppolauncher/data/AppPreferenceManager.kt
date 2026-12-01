@@ -315,18 +315,6 @@ class AppPreferenceManager(private val context: Context) {
     fun setDopagakiEnabled(value: Boolean) { prefs.edit().putBoolean("dopagaki_mode", value).apply() }
     fun isDopaBlackFontEnabled(): Boolean = prefs.getBoolean("dopagaki_black_font", true)
     fun setDopaBlackFontEnabled(value: Boolean) { prefs.edit().putBoolean("dopagaki_black_font", value).apply() }
-    fun isStatusBarLyricsEnabled(): Boolean = prefs.getBoolean("status_bar_lyrics", false)
-    fun setStatusBarLyricsEnabled(value: Boolean) { prefs.edit().putBoolean("status_bar_lyrics", value).apply() }
-    // ステータスバー歌詞のモード: "off" / "line"(1行) / "pv"(PVミニ)。未設定なら旧オンオフから引き継ぐ
-    fun getStatusBarMode(): String {
-        val m = prefs.getString("status_bar_mode", null)
-        if (m != null) return m
-        return if (isStatusBarLyricsEnabled()) "line" else "off"
-    }
-    fun setStatusBarMode(value: String) {
-        prefs.edit().putString("status_bar_mode", value)
-            .putBoolean("status_bar_lyrics", value != "off").apply()
-    }
     // スリープタイマー: 終了時刻（epoch ms、0=無効）と選択中の分数
     fun getSleepTimerEndMs(): Long = prefs.getLong("sleep_timer_end_ms", 0L)
     fun setSleepTimerEndMs(value: Long) { prefs.edit().putLong("sleep_timer_end_ms", value).apply() }
@@ -455,9 +443,6 @@ class AppPreferenceManager(private val context: Context) {
     fun setStartupPage(v: String) = prefs.edit().putString("startup_page", v).apply()
     fun getLastPage(): Int = prefs.getInt("last_page", 1)
     fun setLastPage(v: Int) = prefs.edit().putInt("last_page", v).apply()
-    // ステータスバー歌詞の横幅（画面幅に対する割合）
-    fun getStatusBarWidthFactor(): Float = prefs.getFloat("status_bar_width", 0.33f)
-    fun setStatusBarWidthFactor(v: Float) = prefs.edit().putFloat("status_bar_width", v).apply()
     // 下ダイヤルの表示方法: "auto"（ラック中などは隠れる） / "always" / "hidden"
     fun getDialVisibility(): String {
         val v = prefs.getString("dial_visibility", "auto") ?: "auto"
