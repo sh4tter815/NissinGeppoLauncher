@@ -326,7 +326,7 @@ class LyricsOverlayService : Service() {
         pvFontState.value = jpFont
         val enChoice = pref.getLyricsEnFont()
         pvEnFontState.value = if (enChoice == "same") jpFont else parseFontFamily(enChoice, if (enChoice == "custom") pref.getLyricsEnCustomFontPath() else null)
-        pvBoldState.value = pref.isLyricsBold()
+        pvBoldState.value = pref.isLyricsBoldHome()
         pvClockFontState.value = parseFontFamily(pref.getFontChoice(), if (pref.isUseCustomFont()) pref.getCustomFontPath() else null)
         val owner = OverlayLifecycleOwner()
         owner.performCreate()
@@ -920,8 +920,6 @@ class LyricsOverlayService : Service() {
                     when {
                         screenOff -> 1000L
                         saving -> 500L
-                        // ランチャーが前面のあいだは帯が見えないので、細かく追う必要がない
-                        launcherInForeground -> 1000L
                         overlayMode == "pv" -> 120L
                         else -> 250L
                     }
