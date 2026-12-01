@@ -3944,7 +3944,7 @@ fun LyricsBrowseOverlay(
                 } else {
                     Text(
                         text = lyricMixedFontText(lines[idx].text, enFontFamily),
-                        color = if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
+                        color = if (idx == browsePlayingIdx) sungColorWithFallback(accentColor, subColor, thirdColor).let { sc -> if (isFocusedLine) sc else sc.copy(alpha = 0.92f * fade) } else if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
                         fontSize = fitFontSizeSp(lines[idx].text, if (isFocusedLine) 26f else 15f, if (isFocusedLine) browseWidthDp - 118f else browseWidthDp * 0.85f).sp,
                         fontWeight = if (isFocusedLine) lyricWeight else FontWeight.Normal,
                         letterSpacing = 1.0.sp,
@@ -4119,21 +4119,22 @@ fun LyricsBrowseOverlay(
                                     .pressScale().clickable {
                                         val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
                                         onOffsetChange(newOffset)
-                                    }.padding(horizontal = 10.dp, vertical = 8.dp)
-                            ) { Text(label, color = Color.White, fontSize = 13.sp) }
+                                    }.padding(horizontal = 8.dp, vertical = 8.dp)
+                            ) { Text(label, color = Color.White, fontSize = 13.sp, softWrap = false) }
                         }
                         Box(
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF37474F))
-                                .pressScale().clickable { onOffsetChange(0L) }.padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) { Text("リセット", color = Color.White, fontSize = 13.sp) }
+                                .pressScale().clickable { onOffsetChange(0L) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) { LucideIcon(LucideRotateCcw, size = 16.dp, color = Color.White) }
                         listOf(100L to "+0.1", 500L to "+0.5", 1000L to "+1.0").forEach { (delta, label) ->
                             Box(
                                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF37474F))
                                     .pressScale().clickable {
                                         val newOffset = (lyricOffsetMs + delta).coerceIn(-30000L, 30000L)
                                         onOffsetChange(newOffset)
-                                    }.padding(horizontal = 10.dp, vertical = 8.dp)
-                            ) { Text(label, color = Color.White, fontSize = 13.sp) }
+                                    }.padding(horizontal = 8.dp, vertical = 8.dp)
+                            ) { Text(label, color = Color.White, fontSize = 13.sp, softWrap = false) }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -4619,7 +4620,7 @@ fun LyricsFullscreenOverlay(
                             } else {
                                 Text(
                                     lyricMixedFontText(curText, enFontFamily),
-                                    color = Color.White,
+                                    color = if (!fsInterlude && fsCurK != null) sungColorWithFallback(accentColor, subColor, thirdColor) else Color.White,
                                     fontSize = fitFontSizeSp(curText, 30f, fsWidth - 108f).sp,
                                     fontWeight = lyricWeight,
                                     letterSpacing = 3.sp,
@@ -4658,7 +4659,7 @@ fun LyricsFullscreenOverlay(
                             } else {
                                 Text(
                                     lyricMixedFontText(lineText, enFontFamily),
-                                    color = Color.White,
+                                    color = if (!fsInterlude && fsCurK2 != null) sungColorWithFallback(accentColor, subColor, thirdColor) else Color.White,
                                     fontSize = fitFontSizeSp(lineText, 26f, fsWidth - 80f).sp,
                                     fontWeight = lyricWeight,
                                     letterSpacing = 2.sp,
