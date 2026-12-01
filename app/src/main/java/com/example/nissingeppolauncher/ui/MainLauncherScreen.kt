@@ -1252,12 +1252,13 @@ fun MainLauncherScreen() {
                 when (currentLauncherPage) {
                     0 -> {
                         // --- 0: 設定画面 ---
-                        SettingsScreen(
-                            repo = repo,
-                            onBack = {
-                                changePageWithTransition(1)
-                            },
-                            onChanged = {
+                        SettingsPageSection(
+                        repo = repo,
+                        accentColor = accentColor,
+                        disc3d = disc3d,
+                        tiltX = discTiltX,
+                        tiltY = discTiltY,
+                        onChanged = {
                                 accentHex = repo.prefManager.getAccentColorHex()
         subHex = repo.prefManager.getSubColorHex()
         thirdHex = repo.prefManager.getThirdColorHex()
@@ -1331,13 +1332,12 @@ fun MainLauncherScreen() {
                                 dopagakiMode = repo.prefManager.isDopagakiEnabled()
                                 dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
                             },
-                            onAppsUpdated = {
-                                refreshApps()
+                        onBack = {
+                                changePageWithTransition(1)
                             },
-                            accentColor = accentColor,
-                            disc3d = disc3d,
-                            tiltX = discTiltX,
-                            tiltY = discTiltY
+                        onAppsUpdated = {
+                                refreshApps()
+                            }
                         )
                     }
                 1 -> {
@@ -1452,413 +1452,107 @@ fun MainLauncherScreen() {
                     )
                 }
                 2 -> {
-                    // --- 2: アプリ一覧画面 ---
-                    DiscWheel(
-                        entries = indexEntries,
-                        side = DiscSide.LEFT,
-                        accentColor = subColor,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                if (disc3d) {
-                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                    rotationX = 27f + discTiltX.value
-                                    rotationY = discTiltY.value
-                                    cameraDistance = 6.5f * density
-                                }
-                            },
-                        state = indexDiscState,
-                        iconSizeDp = appDiscIconSize,
-                        gesturesEnabled = false,
-                        holdExpand = true,
-                        holdActive = isHoldingLeft,
-                        fadeLabelsOnScroll = false,
-                        accentSelectedLabel = true,
-                        verticalRestLabel = true,
+                    AppListPageSection(
+                        repo = repo,
+                        currentLauncherPage = currentLauncherPage,
+                        monoBgMode = monoBgMode,
+                        monoFgMode = monoFgMode,
+                        disc3d = disc3d,
+                        discTiltX = discTiltX,
+                        discTiltY = discTiltY,
+                        appSortMode = appSortMode,
+                        appSortDescending = appSortDescending,
+                        indexShowEnglish = indexShowEnglish,
+                        indexMode = indexMode,
+                        usageStatsMap = usageStatsMap,
+                        dopagakiMode = dopagakiMode,
+                        accentColor = accentColor,
+                        subColor = subColor,
+                        thirdColor = thirdColor,
+                        searchQuery = searchQuery,
+                        allApps = allApps,
+                        isHideMode = isHideMode,
+                        appListDiscState = appListDiscState,
+                        effBadges = effBadges,
+                        usageTierOf = usageTierOf,
+                        recentLabelOf = recentLabelOf,
+                        indexGroupOf = indexGroupOf,
+                        indexDiscState = indexDiscState,
+                        indexEntries = indexEntries,
+                        disc1CenterY = disc1CenterY,
+                        disc2RadiusDp = disc2RadiusDp,
+                        disc2CenterY = disc2CenterY,
+                        isHoldingLeft = isHoldingLeft,
                         stepAngle = stepAngle,
-                        isLoopable = true,
-                        discCenterXDp = animatedDisc1CenterX,
-                        discCenterYDp = disc1CenterY,
-                        textSizeSp = appDiscTextSize,
-                        letterSpacingSp = appDiscLetterSpacing,
-                        dotMarkers = true,
-                        restLabelText = selectedIndexChar,
-                        onFocusChange = { indexSelected = it }
+                        animatedDisc1CenterX = animatedDisc1CenterX,
+                        animatedDisc2CenterX = animatedDisc2CenterX,
+                        selectedIndexChar = selectedIndexChar,
+                        onAppClick = onAppClick,
+                        appDiscIconSize = appDiscIconSize,
+                        iconCornerPercent = iconCornerPercent,
+                        appDiscTextSize = appDiscTextSize,
+                        appDiscLetterSpacing = appDiscLetterSpacing,
+                        appDiscStepAngle = appDiscStepAngle,
+                        onIndexSelectedChange = { v -> indexSelected = v },
+                        onHoldingRightChange = { v -> isHoldingRight = v },
+                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
                     )
-
-                    val displayedApps = remember(searchQuery, allApps, isHideMode, appSortMode, usageStatsMap, appSortDescending) {
-                        if (isHideMode) {
-                            allApps.filter { it.isHidden }
-                        } else if (searchQuery.isNotBlank()) {
-                            allApps.filter {
-                                (it.label.contains(searchQuery, ignoreCase = true) ||
-                                        it.customYomi.contains(searchQuery, ignoreCase = true) ||
-                                        it.customYomiKana.contains(searchQuery, ignoreCase = true) ||
-                                        it.initialJapanese.contains(searchQuery, ignoreCase = true) ||
-                                        it.searchAliases.any { alias -> alias.contains(searchQuery, ignoreCase = true) }) && !it.isHidden
-                            }
-                        } else {
-                            val base = allApps.filter { !it.isHidden }
-                            if (appSortMode == "usage" || appSortMode == "recent") {
-                                if (appSortDescending) {
-                                    base.sortedWith(compareByDescending<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
-                                } else {
-                                    base.sortedWith(compareBy<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
-                                }
-                            } else if (appSortDescending) {
-                                base.reversed()
-                            } else {
-                                base
-                            }
-                        }
-                    }
-
-                    val appDiscItems = remember(displayedApps, effBadges, appSortMode, searchQuery, isHideMode, indexMode, indexShowEnglish, appSortDescending, usageTierOf, recentLabelOf) { buildDiscItems(displayedApps, appSortMode == "name" || appSortMode == "usage" || appSortMode == "recent" || searchQuery.isNotBlank() || isHideMode, effBadges, indexGroupOf) }
-                    LaunchedEffect(selectedIndexChar) {
-                        if (!selectedIndexChar.isNullOrEmpty() && appDiscItems.isNotEmpty()) {
-                            val targetIndex = appDiscItems.indexOfFirst { item ->
-                                when (item) {
-                                    is DiscItem.IndexEntry -> item.char.equals(selectedIndexChar, ignoreCase = true)
-                                    is DiscItem.AppEntry -> indexGroupOf(item.app).equals(selectedIndexChar, ignoreCase = true)
-                                }
-                            }
-                            if (targetIndex != -1) {
-                                val rawTarget = -targetIndex * appDiscStepAngle
-                                val loopable = !isHideMode && searchQuery.isBlank()
-                                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                                snapDiscTo(appListDiscState, targetAngle)
-                            }
-                        }
-                    }
-                    LaunchedEffect(appDiscItems, isHideMode, searchQuery) {
-                        snapshotFlow {
-                            if (appDiscItems.isEmpty()) null else {
-                                val raw = Math.round(-appListDiscState.rawRotation / appDiscStepAngle)
-                                val idx = if (!isHideMode && searchQuery.isBlank()) {
-                                    ((raw % appDiscItems.size) + appDiscItems.size) % appDiscItems.size
-                                } else {
-                                    raw.coerceIn(0, appDiscItems.size - 1)
-                                }
-                                (appDiscItems.getOrNull(idx) as? DiscItem.AppEntry)?.app?.packageName
-                            }
-                        }.distinctUntilChanged().collect { pkg ->
-                            if (pkg != null) repo.prefManager.saveAppListFocusPackage(pkg)
-                        }
-                    }
-                    var appFocusRestored by remember { mutableStateOf(false) }
-                    LaunchedEffect(appDiscItems, currentLauncherPage) {
-                        if (currentLauncherPage == 2 && !appFocusRestored && appDiscItems.isNotEmpty()) {
-                            appFocusRestored = true
-                            val pkg = repo.prefManager.getAppListFocusPackage()
-                            val targetIndex = appDiscItems.indexOfFirst { (it as? DiscItem.AppEntry)?.app?.packageName == pkg }
-                            if (targetIndex >= 0) {
-                                val rawTarget = -targetIndex * appDiscStepAngle
-                                val loopable = !isHideMode && searchQuery.isBlank()
-                                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                                snapDiscTo(appListDiscState, targetAngle)
-                            }
-                        }
-                    }
-                    DiscCarousel(
-                        itemCount = appDiscItems.size,
-                        modifier = Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                        discCenterXDp = animatedDisc2CenterX,
-                        discCenterYDp = disc2CenterY,
-                        discRadiusDp = disc2RadiusDp,
-                        stepAngle = appDiscStepAngle,
-                        isRightDisc = true,
-                        isLoopable = (!isHideMode && searchQuery.isBlank()),
-                        fadeLabelsOnScroll = false,
-                        state = appListDiscState,
-                        onHoldingChanged = { isHoldingRight = it }
-                    ) { index, rad, labelAlpha, isSelected ->
-                        val di = appDiscItems.getOrNull(index)
-                        if (di != null) {
-                            DiscAppItem(
-                                item = di,
-                                discCenterXDp = animatedDisc2CenterX,
-                                discCenterYDp = disc2CenterY,
-                                discRadiusDp = disc2RadiusDp,
-                                rad = rad,
-                                labelAlpha = labelAlpha,
-                                textSizeSp = appDiscTextSize,
-                                iconSizeDp = appDiscIconSize,
-                                iconCornerPercent = iconCornerPercent,
-                                letterSpacingSp = appDiscLetterSpacing,
-                                accentColor = accentColor,
-                                subColor = subColor,
-                                thirdColor = thirdColor,
-                                monoBgMode = monoBgMode,
-                                monoFgMode = monoFgMode,
-                                selectedPackages = null,
-                                iconTilt3d = disc3d,
-                                rainbowGlow = dopagakiMode,
-                                isFocused = isSelected,
-                                onAppClick = { app ->
-                                    if (isSelected) onAppClick(app.packageName) else appListDiscState.animateToIndex(index)
-                                },
-                                onLongClick = { selectedAppForOption = it }
-                            )
-                        }
-                    }
                 }
                 3 -> {
-                    // --- 3: フォルダ画面 ---
-                    if (isEditingFolder) {
-                        DiscWheel(
-                            entries = indexEntries,
-                            side = DiscSide.LEFT,
-                            accentColor = subColor,
-                            modifier = Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                            state = indexDiscState,
-                            iconSizeDp = appDiscIconSize,
-                            gesturesEnabled = false,
-                            holdExpand = true,
-                            holdActive = isHoldingLeft,
-                            fadeLabelsOnScroll = false,
-                            accentSelectedLabel = true,
-                            verticalRestLabel = true,
-                            stepAngle = stepAngle,
-                            isLoopable = true,
-                            discCenterXDp = animatedDisc1CenterX,
-                            discCenterYDp = disc1CenterY,
-                            textSizeSp = appDiscTextSize,
-                            letterSpacingSp = appDiscLetterSpacing,
-                            dotMarkers = true,
-                            restLabelText = selectedIndexChar,
-                            onFocusChange = { indexSelected = it }
-                        )
-                    } else {
-                        // 左側: フォルダ選択ダイヤル
-                        DiscWheel(
-                            entries = folderEntries,
-                            iconSizeDp = appDiscIconSize,
-                            side = DiscSide.LEFT,
-                            accentColor = accentColor,
-                            modifier = Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                            state = folderDiscState,
-                            gesturesEnabled = false,
-                            holdExpand = true,
-                            holdActive = isHoldingFolderWheel,
-                            focusedLabelOnly = true,
-                            fadeLabelsOnScroll = false,
-                            accentSelectedLabel = true,
-                            verticalRestLabel = true,
-                            textSizeSp = appDiscTextSize,
-                            letterSpacingSp = appDiscLetterSpacing,
-                            stepAngle = appDiscStepAngle,
-                            discCenterXDp = animatedDisc1CenterX,
-                            discCenterYDp = disc1CenterY,
-                            onFocusChange = { folderSelectedIndex = it },
-                            onEntryLongClick = { idx ->
-                                val e = folderEntries.getOrNull(idx)
-                                if (e != null && e.id != "NEW_FOLDER" && e.id != "__BACK") {
-                                    folderOptionTargetId = e.id
-                                }
-                            }
-                        )
-                    }
-
-                    // 右側: 通常時はフォルダ内アプリ、編集時は全アプリ（チェック付き）
-                    val folderPackages = remember(selectedFolderId, foldersMap) {
-                        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
-                            foldersMap[selectedFolderId]?.second ?: emptyList()
-                        } else {
-                            emptyList()
-                        }
-                    }
-
-                    val discApps = if (isEditingFolder) {
-                        allApps
-                    } else {
-                        allApps.filter { folderPackages.contains(it.packageName) }
-                    }
-
-                    val editDiscItems = remember(discApps, isEditingFolder, effBadges) { if (isEditingFolder) buildDiscItems(discApps, true, effBadges) else emptyList() }
-                    // 通常時の右円: フォーカス中フォルダの子フォルダ＋アプリ＋新規作成
-                    val childFoldersOfSelected = remember(folderList, folderParents, selectedFolderId) {
-                        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
-                            folderList.filter { folderParents[it.first] == selectedFolderId }
-                        } else emptyList()
-                    }
-                    val sortedChildFolders = remember(childFoldersOfSelected, favoriteFolderIds) {
-                        val favs = favoriteFolderIds.mapNotNull { fid -> childFoldersOfSelected.firstOrNull { it.first == fid } }
-                        favs + childFoldersOfSelected.filter { it.first !in favoriteFolderIds }
-                    }
-                    val folderRightEntries = remember(sortedChildFolders, discApps, selectedFolderId, isEditingFolder, folderPath, folderIcons) {
-                        if (isEditingFolder || selectedFolderId == null || selectedFolderId == "NEW_FOLDER" || selectedFolderId == "__BACK") emptyList()
-                        else sortedChildFolders.map { FolderDiscEntry.Folder(it.first, it.second, folderIcons[it.first] ?: "") } +
-                            discApps.map { FolderDiscEntry.App(it) } +
-                            listOf(FolderDiscEntry.NewFolder) +
-                            (if (folderPath.isNotEmpty()) listOf(FolderDiscEntry.Back) else emptyList())
-                    }
-                    val rightItemCount = if (isEditingFolder) editDiscItems.size else folderRightEntries.size
-                    LaunchedEffect(selectedIndexChar, isEditingFolder) {
-                        val char = if (isEditingFolder) selectedIndexChar else null
-                        if (!char.isNullOrEmpty() && editDiscItems.isNotEmpty()) {
-                            val targetIndex = editDiscItems.indexOfFirst { item ->
-                                when (item) {
-                                    is DiscItem.IndexEntry -> item.char.equals(char, ignoreCase = true)
-                                    is DiscItem.AppEntry -> (item.app.initialJapanese == char) || (item.app.initialEnglish.equals(char, ignoreCase = true))
-                                }
-                            }
-                            if (targetIndex != -1) {
-                                val targetAngle = (-targetIndex * appDiscStepAngle).coerceIn(-((editDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
-                                snapDiscTo(folderAppDiscState, targetAngle)
-                            }
-                        }
-                    }
-                    DiscCarousel(
-                        itemCount = rightItemCount,
-                        modifier = Modifier.fillMaxSize()
-                                .graphicsLayer {
-                                    if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                        discCenterXDp = animatedDisc2CenterX,
-                        discCenterYDp = disc2CenterY,
-                        discRadiusDp = disc2RadiusDp,
-                        stepAngle = appDiscStepAngle,
-                        isRightDisc = true,
-                        isLoopable = false,
-                        fadeLabelsOnScroll = false,
-                        state = folderAppDiscState,
-                        forceSlideOut = folderDiscExiting,
-                        contentKey = folderPath.joinToString("/"),
-                        onHoldingChanged = { isHoldingRight = it }
-                    ) { index, rad, labelAlpha, isSelected ->
-                        if (isEditingFolder) {
-                            val di = editDiscItems.getOrNull(index)
-                            if (di != null) {
-                                DiscAppItem(
-                                    item = di,
-                                    discCenterXDp = animatedDisc2CenterX,
-                                    discCenterYDp = disc2CenterY,
-                                    discRadiusDp = disc2RadiusDp,
-                                    rad = rad,
-                                    labelAlpha = labelAlpha,
-                                    textSizeSp = appDiscTextSize,
-                                    iconSizeDp = appDiscIconSize,
-                                    iconCornerPercent = iconCornerPercent,
-                                    letterSpacingSp = appDiscLetterSpacing,
-                                    accentColor = accentColor,
-                                    subColor = subColor,
-                                    thirdColor = thirdColor,
-                                    monoBgMode = monoBgMode,
-                                    monoFgMode = monoFgMode,
-                                    selectedPackages = editingSelectedPackages,
-                                    iconTilt3d = disc3d,
-                                    rainbowGlow = dopagakiMode,
-                                    isFocused = isSelected,
-                                    onAppClick = { app ->
-                                        if (isSelected) {
-                                            val updated = editingSelectedPackages.toMutableSet()
-                                            if (updated.contains(app.packageName)) {
-                                                updated.remove(app.packageName)
-                                            } else {
-                                                updated.add(app.packageName)
-                                            }
-                                            editingSelectedPackages = updated
-                                        } else {
-                                            folderAppDiscState.animateToIndex(index)
-                                        }
-                                    },
-                                    onLongClick = { }
-                                )
-                            }
-                        } else {
-                            val fe = folderRightEntries.getOrNull(index)
-                            if (fe != null) {
-                                DiscFolderItem(
-                                    entry = fe,
-                                    discCenterXDp = animatedDisc2CenterX,
-                                    discCenterYDp = disc2CenterY,
-                                    discRadiusDp = disc2RadiusDp,
-                                    rad = rad,
-                                    labelAlpha = labelAlpha,
-                                    textSizeSp = appDiscTextSize,
-                                    iconSizeDp = appDiscIconSize,
-                                    iconCornerPercent = iconCornerPercent,
-                                    letterSpacingSp = appDiscLetterSpacing,
-                                    accentColor = accentColor,
-                                    subColor = subColor,
-                                    thirdColor = thirdColor,
-                                    monoBgMode = monoBgMode,
-                                    monoFgMode = monoFgMode,
-                                    isFocused = isSelected,
-                                    iconTilt3d = disc3d,
-                                    onFolderClick = { fid ->
-                                        if (isSelected) {
-                                            val cur = selectedFolderId
-                                            if (cur != null && cur != "NEW_FOLDER" && cur != "__BACK") {
-                                                navigateFolderAnimated {
-                                                    pendingFocusFolderId = fid
-                                                    folderPath = folderPath + cur
-                                                }
-                                            }
-                                        } else {
-                                            folderAppDiscState.animateToIndex(index)
-                                        }
-                                    },
-                                    onAppClick = { app ->
-                                        if (isSelected) onAppClick(app.packageName) else folderAppDiscState.animateToIndex(index)
-                                    },
-                                    onAppLongClick = { app -> selectedAppForOption = app },
-                                    isFavorite = (fe as? FolderDiscEntry.Folder)?.folderId?.let { it in favoriteFolderIds } == true,
-                                    onBackClick = {
-                                        if (isSelected && folderPath.isNotEmpty()) {
-                                            navigateFolderAnimated {
-                                                pendingFocusFolderId = folderPath.lastOrNull()
-                                                folderPath = folderPath.dropLast(1)
-                                            }
-                                        } else {
-                                            folderAppDiscState.animateToIndex(index)
-                                        }
-                                    },
-                                    onFolderLongClick = { fid ->
-                                        folderOptionTargetId = fid
-                                    },
-                                    onNewFolderClick = {
-                                        if (isSelected) {
-                                            createFolderParentId = selectedFolderId
-                                            newFolderNameInput = ""
-                                            showCreateFolderDialog = true
-                                        } else {
-                                            folderAppDiscState.animateToIndex(index)
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    FolderPageSection(
+                        monoBgMode = monoBgMode,
+                        monoFgMode = monoFgMode,
+                        disc3d = disc3d,
+                        discTiltX = discTiltX,
+                        discTiltY = discTiltY,
+                        dopagakiMode = dopagakiMode,
+                        accentColor = accentColor,
+                        subColor = subColor,
+                        thirdColor = thirdColor,
+                        allApps = allApps,
+                        foldersMap = foldersMap,
+                        favoriteFolderIds = favoriteFolderIds,
+                        folderIcons = folderIcons,
+                        isEditingFolder = isEditingFolder,
+                        editingSelectedPackages = editingSelectedPackages,
+                        folderParents = folderParents,
+                        folderPath = folderPath,
+                        folderDiscExiting = folderDiscExiting,
+                        folderList = folderList,
+                        isHoldingFolderWheel = isHoldingFolderWheel,
+                        folderDiscState = folderDiscState,
+                        folderAppDiscState = folderAppDiscState,
+                        effBadges = effBadges,
+                        indexDiscState = indexDiscState,
+                        indexEntries = indexEntries,
+                        folderEntries = folderEntries,
+                        selectedFolderId = selectedFolderId,
+                        disc1CenterY = disc1CenterY,
+                        disc2RadiusDp = disc2RadiusDp,
+                        disc2CenterY = disc2CenterY,
+                        isHoldingLeft = isHoldingLeft,
+                        stepAngle = stepAngle,
+                        animatedDisc1CenterX = animatedDisc1CenterX,
+                        animatedDisc2CenterX = animatedDisc2CenterX,
+                        selectedIndexChar = selectedIndexChar,
+                        onAppClick = onAppClick,
+                        appDiscIconSize = appDiscIconSize,
+                        iconCornerPercent = iconCornerPercent,
+                        appDiscTextSize = appDiscTextSize,
+                        appDiscLetterSpacing = appDiscLetterSpacing,
+                        appDiscStepAngle = appDiscStepAngle,
+                        onIndexSelectedChange = { v -> indexSelected = v },
+                        onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
+                        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+                        onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
+                        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+                        onFolderPathChange = { v -> folderPath = v },
+                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+                        onHoldingRightChange = { v -> isHoldingRight = v },
+                        onCreateFolderParentChange = { v -> createFolderParentId = v },
+                        onNewFolderNameInputChange = { v -> newFolderNameInput = v },
+                        onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
+                    )
                 }
             }
         }
@@ -3253,6 +2947,539 @@ fun MainLauncherScreen() {
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
+@Composable
+private fun SettingsPageSection(
+    repo: AppRepository,
+    accentColor: Color,
+    disc3d: Boolean,
+    tiltX: State<Float>,
+    tiltY: State<Float>,
+    onChanged: () -> Unit,
+    onBack: () -> Unit,
+    onAppsUpdated: () -> Unit
+) {
+    SettingsScreen(
+                            repo = repo,
+                            accentColor = accentColor,
+                            disc3d = disc3d,
+                            tiltX = tiltX,
+                            tiltY = tiltY,
+                            onChanged = onChanged,
+                            onBack = onBack,
+                            onAppsUpdated = onAppsUpdated
+    )
+}
+
+@Composable
+private fun AppListPageSection(
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    monoBgMode: String,
+    monoFgMode: String,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    appSortMode: String,
+    appSortDescending: Boolean,
+    indexShowEnglish: Boolean,
+    indexMode: String,
+    usageStatsMap: Map<String, Long>,
+    dopagakiMode: Boolean,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    searchQuery: String,
+    allApps: List<AppInfo>,
+    isHideMode: Boolean,
+    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    effBadges: Map<String, Int>,
+    usageTierOf: Map<String, Int>,
+    recentLabelOf: Map<String, String>,
+    indexGroupOf: (AppInfo) -> String,
+    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    disc1CenterY: Float,
+    disc2RadiusDp: Float,
+    disc2CenterY: Float,
+    isHoldingLeft: Boolean,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    animatedDisc2CenterX: Float,
+    selectedIndexChar: String?,
+    onAppClick: (String) -> Unit,
+    appDiscIconSize: Float,
+    iconCornerPercent: Int,
+    appDiscTextSize: Float,
+    appDiscLetterSpacing: Float,
+    appDiscStepAngle: Float,
+    onIndexSelectedChange: (Int) -> Unit,
+    onHoldingRightChange: (Boolean) -> Unit,
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit
+) {
+    // --- 2: アプリ一覧画面 ---
+    DiscWheel(
+        entries = indexEntries,
+        side = DiscSide.LEFT,
+        accentColor = subColor,
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                if (disc3d) {
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    rotationX = 27f + discTiltX.value
+                    rotationY = discTiltY.value
+                    cameraDistance = 6.5f * density
+                }
+            },
+        state = indexDiscState,
+        iconSizeDp = appDiscIconSize,
+        gesturesEnabled = false,
+        holdExpand = true,
+        holdActive = isHoldingLeft,
+        fadeLabelsOnScroll = false,
+        accentSelectedLabel = true,
+        verticalRestLabel = true,
+        stepAngle = stepAngle,
+        isLoopable = true,
+        discCenterXDp = animatedDisc1CenterX,
+        discCenterYDp = disc1CenterY,
+        textSizeSp = appDiscTextSize,
+        letterSpacingSp = appDiscLetterSpacing,
+        dotMarkers = true,
+        restLabelText = selectedIndexChar,
+        onFocusChange = { onIndexSelectedChange(it) }
+    )
+
+    val displayedApps = remember(searchQuery, allApps, isHideMode, appSortMode, usageStatsMap, appSortDescending) {
+        if (isHideMode) {
+            allApps.filter { it.isHidden }
+        } else if (searchQuery.isNotBlank()) {
+            allApps.filter {
+                (it.label.contains(searchQuery, ignoreCase = true) ||
+                        it.customYomi.contains(searchQuery, ignoreCase = true) ||
+                        it.customYomiKana.contains(searchQuery, ignoreCase = true) ||
+                        it.initialJapanese.contains(searchQuery, ignoreCase = true) ||
+                        it.searchAliases.any { alias -> alias.contains(searchQuery, ignoreCase = true) }) && !it.isHidden
+            }
+        } else {
+            val base = allApps.filter { !it.isHidden }
+            if (appSortMode == "usage" || appSortMode == "recent") {
+                if (appSortDescending) {
+                    base.sortedWith(compareByDescending<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
+                } else {
+                    base.sortedWith(compareBy<AppInfo> { usageStatsMap[it.packageName] ?: 0L }.thenBy { it.label.lowercase() })
+                }
+            } else if (appSortDescending) {
+                base.reversed()
+            } else {
+                base
+            }
+        }
+    }
+
+    val appDiscItems = remember(displayedApps, effBadges, appSortMode, searchQuery, isHideMode, indexMode, indexShowEnglish, appSortDescending, usageTierOf, recentLabelOf) { buildDiscItems(displayedApps, appSortMode == "name" || appSortMode == "usage" || appSortMode == "recent" || searchQuery.isNotBlank() || isHideMode, effBadges, indexGroupOf) }
+    LaunchedEffect(selectedIndexChar) {
+        if (!selectedIndexChar.isNullOrEmpty() && appDiscItems.isNotEmpty()) {
+            val targetIndex = appDiscItems.indexOfFirst { item ->
+                when (item) {
+                    is DiscItem.IndexEntry -> item.char.equals(selectedIndexChar, ignoreCase = true)
+                    is DiscItem.AppEntry -> indexGroupOf(item.app).equals(selectedIndexChar, ignoreCase = true)
+                }
+            }
+            if (targetIndex != -1) {
+                val rawTarget = -targetIndex * appDiscStepAngle
+                val loopable = !isHideMode && searchQuery.isBlank()
+                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                snapDiscTo(appListDiscState, targetAngle)
+            }
+        }
+    }
+    LaunchedEffect(appDiscItems, isHideMode, searchQuery) {
+        snapshotFlow {
+            if (appDiscItems.isEmpty()) null else {
+                val raw = Math.round(-appListDiscState.rawRotation / appDiscStepAngle)
+                val idx = if (!isHideMode && searchQuery.isBlank()) {
+                    ((raw % appDiscItems.size) + appDiscItems.size) % appDiscItems.size
+                } else {
+                    raw.coerceIn(0, appDiscItems.size - 1)
+                }
+                (appDiscItems.getOrNull(idx) as? DiscItem.AppEntry)?.app?.packageName
+            }
+        }.distinctUntilChanged().collect { pkg ->
+            if (pkg != null) repo.prefManager.saveAppListFocusPackage(pkg)
+        }
+    }
+    var appFocusRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(appDiscItems, currentLauncherPage) {
+        if (currentLauncherPage == 2 && !appFocusRestored && appDiscItems.isNotEmpty()) {
+            appFocusRestored = true
+            val pkg = repo.prefManager.getAppListFocusPackage()
+            val targetIndex = appDiscItems.indexOfFirst { (it as? DiscItem.AppEntry)?.app?.packageName == pkg }
+            if (targetIndex >= 0) {
+                val rawTarget = -targetIndex * appDiscStepAngle
+                val loopable = !isHideMode && searchQuery.isBlank()
+                val targetAngle = if (loopable) rawTarget else rawTarget.coerceIn(-((appDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                snapDiscTo(appListDiscState, targetAngle)
+            }
+        }
+    }
+    DiscCarousel(
+        itemCount = appDiscItems.size,
+        modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+        discCenterXDp = animatedDisc2CenterX,
+        discCenterYDp = disc2CenterY,
+        discRadiusDp = disc2RadiusDp,
+        stepAngle = appDiscStepAngle,
+        isRightDisc = true,
+        isLoopable = (!isHideMode && searchQuery.isBlank()),
+        fadeLabelsOnScroll = false,
+        state = appListDiscState,
+        onHoldingChanged = { onHoldingRightChange(it) }
+    ) { index, rad, labelAlpha, isSelected ->
+        val di = appDiscItems.getOrNull(index)
+        if (di != null) {
+            DiscAppItem(
+                item = di,
+                discCenterXDp = animatedDisc2CenterX,
+                discCenterYDp = disc2CenterY,
+                discRadiusDp = disc2RadiusDp,
+                rad = rad,
+                labelAlpha = labelAlpha,
+                textSizeSp = appDiscTextSize,
+                iconSizeDp = appDiscIconSize,
+                iconCornerPercent = iconCornerPercent,
+                letterSpacingSp = appDiscLetterSpacing,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                monoBgMode = monoBgMode,
+                monoFgMode = monoFgMode,
+                selectedPackages = null,
+                iconTilt3d = disc3d,
+                rainbowGlow = dopagakiMode,
+                isFocused = isSelected,
+                onAppClick = { app ->
+                    if (isSelected) onAppClick(app.packageName) else appListDiscState.animateToIndex(index)
+                },
+                onLongClick = { onSelectedAppForOptionChange(it) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FolderPageSection(
+    monoBgMode: String,
+    monoFgMode: String,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    dopagakiMode: Boolean,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    allApps: List<AppInfo>,
+    foldersMap: Map<String, Pair<String, List<String>>>,
+    favoriteFolderIds: List<String>,
+    folderIcons: Map<String, String>,
+    isEditingFolder: Boolean,
+    editingSelectedPackages: Set<String>,
+    folderParents: Map<String, String>,
+    folderPath: List<String>,
+    folderDiscExiting: Boolean,
+    folderList: List<Pair<String, String>>,
+    isHoldingFolderWheel: Boolean,
+    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    effBadges: Map<String, Int>,
+    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    selectedFolderId: String?,
+    disc1CenterY: Float,
+    disc2RadiusDp: Float,
+    disc2CenterY: Float,
+    isHoldingLeft: Boolean,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    animatedDisc2CenterX: Float,
+    selectedIndexChar: String?,
+    onAppClick: (String) -> Unit,
+    appDiscIconSize: Float,
+    iconCornerPercent: Int,
+    appDiscTextSize: Float,
+    appDiscLetterSpacing: Float,
+    appDiscStepAngle: Float,
+    onIndexSelectedChange: (Int) -> Unit,
+    onFolderSelectedIndexChange: (Int) -> Unit,
+    onFolderOptionTargetChange: (String?) -> Unit,
+    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
+    onPendingFocusFolderChange: (String?) -> Unit,
+    onFolderPathChange: (List<String>) -> Unit,
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
+    onHoldingRightChange: (Boolean) -> Unit,
+    onCreateFolderParentChange: (String?) -> Unit,
+    onNewFolderNameInputChange: (String) -> Unit,
+    onShowCreateFolderDialogChange: (Boolean) -> Unit
+) {
+    // --- 3: フォルダ画面 ---
+    if (isEditingFolder) {
+        DiscWheel(
+            entries = indexEntries,
+            side = DiscSide.LEFT,
+            accentColor = subColor,
+            modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+            state = indexDiscState,
+            iconSizeDp = appDiscIconSize,
+            gesturesEnabled = false,
+            holdExpand = true,
+            holdActive = isHoldingLeft,
+            fadeLabelsOnScroll = false,
+            accentSelectedLabel = true,
+            verticalRestLabel = true,
+            stepAngle = stepAngle,
+            isLoopable = true,
+            discCenterXDp = animatedDisc1CenterX,
+            discCenterYDp = disc1CenterY,
+            textSizeSp = appDiscTextSize,
+            letterSpacingSp = appDiscLetterSpacing,
+            dotMarkers = true,
+            restLabelText = selectedIndexChar,
+            onFocusChange = { onIndexSelectedChange(it) }
+        )
+    } else {
+        // 左側: フォルダ選択ダイヤル
+        DiscWheel(
+            entries = folderEntries,
+            iconSizeDp = appDiscIconSize,
+            side = DiscSide.LEFT,
+            accentColor = accentColor,
+            modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+            state = folderDiscState,
+            gesturesEnabled = false,
+            holdExpand = true,
+            holdActive = isHoldingFolderWheel,
+            focusedLabelOnly = true,
+            fadeLabelsOnScroll = false,
+            accentSelectedLabel = true,
+            verticalRestLabel = true,
+            textSizeSp = appDiscTextSize,
+            letterSpacingSp = appDiscLetterSpacing,
+            stepAngle = appDiscStepAngle,
+            discCenterXDp = animatedDisc1CenterX,
+            discCenterYDp = disc1CenterY,
+            onFocusChange = { onFolderSelectedIndexChange(it) },
+            onEntryLongClick = { idx ->
+                val e = folderEntries.getOrNull(idx)
+                if (e != null && e.id != "NEW_FOLDER" && e.id != "__BACK") {
+                    onFolderOptionTargetChange(e.id)
+                }
+            }
+        )
+    }
+
+    // 右側: 通常時はフォルダ内アプリ、編集時は全アプリ（チェック付き）
+    val folderPackages = remember(selectedFolderId, foldersMap) {
+        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
+            foldersMap[selectedFolderId]?.second ?: emptyList()
+        } else {
+            emptyList()
+        }
+    }
+
+    val discApps = if (isEditingFolder) {
+        allApps
+    } else {
+        allApps.filter { folderPackages.contains(it.packageName) }
+    }
+
+    val editDiscItems = remember(discApps, isEditingFolder, effBadges) { if (isEditingFolder) buildDiscItems(discApps, true, effBadges) else emptyList() }
+    // 通常時の右円: フォーカス中フォルダの子フォルダ＋アプリ＋新規作成
+    val childFoldersOfSelected = remember(folderList, folderParents, selectedFolderId) {
+        if (selectedFolderId != null && selectedFolderId != "NEW_FOLDER" && selectedFolderId != "__BACK") {
+            folderList.filter { folderParents[it.first] == selectedFolderId }
+        } else emptyList()
+    }
+    val sortedChildFolders = remember(childFoldersOfSelected, favoriteFolderIds) {
+        val favs = favoriteFolderIds.mapNotNull { fid -> childFoldersOfSelected.firstOrNull { it.first == fid } }
+        favs + childFoldersOfSelected.filter { it.first !in favoriteFolderIds }
+    }
+    val folderRightEntries = remember(sortedChildFolders, discApps, selectedFolderId, isEditingFolder, folderPath, folderIcons) {
+        if (isEditingFolder || selectedFolderId == null || selectedFolderId == "NEW_FOLDER" || selectedFolderId == "__BACK") emptyList()
+        else sortedChildFolders.map { FolderDiscEntry.Folder(it.first, it.second, folderIcons[it.first] ?: "") } +
+            discApps.map { FolderDiscEntry.App(it) } +
+            listOf(FolderDiscEntry.NewFolder) +
+            (if (folderPath.isNotEmpty()) listOf(FolderDiscEntry.Back) else emptyList())
+    }
+    val rightItemCount = if (isEditingFolder) editDiscItems.size else folderRightEntries.size
+    LaunchedEffect(selectedIndexChar, isEditingFolder) {
+        val char = if (isEditingFolder) selectedIndexChar else null
+        if (!char.isNullOrEmpty() && editDiscItems.isNotEmpty()) {
+            val targetIndex = editDiscItems.indexOfFirst { item ->
+                when (item) {
+                    is DiscItem.IndexEntry -> item.char.equals(char, ignoreCase = true)
+                    is DiscItem.AppEntry -> (item.app.initialJapanese == char) || (item.app.initialEnglish.equals(char, ignoreCase = true))
+                }
+            }
+            if (targetIndex != -1) {
+                val targetAngle = (-targetIndex * appDiscStepAngle).coerceIn(-((editDiscItems.size - 1) * appDiscStepAngle).coerceAtLeast(0f), 0f)
+                snapDiscTo(folderAppDiscState, targetAngle)
+            }
+        }
+    }
+    DiscCarousel(
+        itemCount = rightItemCount,
+        modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+        discCenterXDp = animatedDisc2CenterX,
+        discCenterYDp = disc2CenterY,
+        discRadiusDp = disc2RadiusDp,
+        stepAngle = appDiscStepAngle,
+        isRightDisc = true,
+        isLoopable = false,
+        fadeLabelsOnScroll = false,
+        state = folderAppDiscState,
+        forceSlideOut = folderDiscExiting,
+        contentKey = folderPath.joinToString("/"),
+        onHoldingChanged = { onHoldingRightChange(it) }
+    ) { index, rad, labelAlpha, isSelected ->
+        if (isEditingFolder) {
+            val di = editDiscItems.getOrNull(index)
+            if (di != null) {
+                DiscAppItem(
+                    item = di,
+                    discCenterXDp = animatedDisc2CenterX,
+                    discCenterYDp = disc2CenterY,
+                    discRadiusDp = disc2RadiusDp,
+                    rad = rad,
+                    labelAlpha = labelAlpha,
+                    textSizeSp = appDiscTextSize,
+                    iconSizeDp = appDiscIconSize,
+                    iconCornerPercent = iconCornerPercent,
+                    letterSpacingSp = appDiscLetterSpacing,
+                    accentColor = accentColor,
+                    subColor = subColor,
+                    thirdColor = thirdColor,
+                    monoBgMode = monoBgMode,
+                    monoFgMode = monoFgMode,
+                    selectedPackages = editingSelectedPackages,
+                    iconTilt3d = disc3d,
+                    rainbowGlow = dopagakiMode,
+                    isFocused = isSelected,
+                    onAppClick = { app ->
+                        if (isSelected) {
+                            val updated = editingSelectedPackages.toMutableSet()
+                            if (updated.contains(app.packageName)) {
+                                updated.remove(app.packageName)
+                            } else {
+                                updated.add(app.packageName)
+                            }
+                            onEditingSelectedPackagesChange(updated)
+                        } else {
+                            folderAppDiscState.animateToIndex(index)
+                        }
+                    },
+                    onLongClick = { }
+                )
+            }
+        } else {
+            val fe = folderRightEntries.getOrNull(index)
+            if (fe != null) {
+                DiscFolderItem(
+                    entry = fe,
+                    discCenterXDp = animatedDisc2CenterX,
+                    discCenterYDp = disc2CenterY,
+                    discRadiusDp = disc2RadiusDp,
+                    rad = rad,
+                    labelAlpha = labelAlpha,
+                    textSizeSp = appDiscTextSize,
+                    iconSizeDp = appDiscIconSize,
+                    iconCornerPercent = iconCornerPercent,
+                    letterSpacingSp = appDiscLetterSpacing,
+                    accentColor = accentColor,
+                    subColor = subColor,
+                    thirdColor = thirdColor,
+                    monoBgMode = monoBgMode,
+                    monoFgMode = monoFgMode,
+                    isFocused = isSelected,
+                    iconTilt3d = disc3d,
+                    onFolderClick = { fid ->
+                        if (isSelected) {
+                            val cur = selectedFolderId
+                            if (cur != null && cur != "NEW_FOLDER" && cur != "__BACK") {
+                                navigateFolderAnimated {
+                                    onPendingFocusFolderChange(fid)
+                                    onFolderPathChange(folderPath + cur)
+                                }
+                            }
+                        } else {
+                            folderAppDiscState.animateToIndex(index)
+                        }
+                    },
+                    onAppClick = { app ->
+                        if (isSelected) onAppClick(app.packageName) else folderAppDiscState.animateToIndex(index)
+                    },
+                    onAppLongClick = { app -> onSelectedAppForOptionChange(app) },
+                    isFavorite = (fe as? FolderDiscEntry.Folder)?.folderId?.let { it in favoriteFolderIds } == true,
+                    onBackClick = {
+                        if (isSelected && folderPath.isNotEmpty()) {
+                            navigateFolderAnimated {
+                                onPendingFocusFolderChange(folderPath.lastOrNull())
+                                onFolderPathChange(folderPath.dropLast(1))
+                            }
+                        } else {
+                            folderAppDiscState.animateToIndex(index)
+                        }
+                    },
+                    onFolderLongClick = { fid ->
+                        onFolderOptionTargetChange(fid)
+                    },
+                    onNewFolderClick = {
+                        if (isSelected) {
+                            onCreateFolderParentChange(selectedFolderId)
+                            onNewFolderNameInputChange("")
+                            onShowCreateFolderDialogChange(true)
+                        } else {
+                            folderAppDiscState.animateToIndex(index)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun HomePageSection(
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
