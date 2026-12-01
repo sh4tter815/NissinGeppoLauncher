@@ -1211,119 +1211,177 @@ fun MainLauncherScreen() {
                     .graphicsLayer { alpha = transitionAlpha }
             ) {
                 PagesSection(
-                haptic = haptic,
-                topPaddingDp = topPaddingDp,
-                screenWidthDp = screenWidthDp,
-                repo = repo,
+
                 currentLauncherPage = currentLauncherPage,
+
+                haptic = haptic,
+
+                topPaddingDp = topPaddingDp,
+
+                screenWidthDp = screenWidthDp,
+
+                repo = repo,
+
                 monoBgMode = monoBgMode,
+
                 monoFgMode = monoFgMode,
+
                 disc3d = disc3d,
+
                 discTiltX = discTiltX,
+
                 discTiltY = discTiltY,
+
                 dateDisplayMode = dateDisplayMode,
+
                 music = music,
+
                 paletteArtKey = paletteArtKey,
+
                 lyricsDisplayMode = lyricsDisplayMode,
+
                 lyricsEnabled = lyricsEnabled,
+
                 sleepRemainingMs = sleepRemainingMs,
+
                 clockShowSeconds = clockShowSeconds,
+
                 clockHorizontal = clockHorizontal,
+
                 clock12h = clock12h,
+
                 clockBattery = clockBattery,
+
                 dateWareki = dateWareki,
-                appSortMode = appSortMode,
-                appSortDescending = appSortDescending,
-                indexShowEnglish = indexShowEnglish,
-                indexMode = indexMode,
+
                 labelsWhilePlaying = labelsWhilePlaying,
-                usageStatsMap = usageStatsMap,
+
                 layoutEditMode = layoutEditMode,
+
                 clockOffsetX = clockOffsetX,
+
                 dateOffsetX = dateOffsetX,
+
                 dateOffsetY = dateOffsetY,
+
                 batteryOffsetX = batteryOffsetX,
+
                 batteryOffsetY = batteryOffsetY,
+
                 secondsOffsetX = secondsOffsetX,
+
                 secondsOffsetY = secondsOffsetY,
+
                 clockPartScale = clockPartScale,
+
                 datePartScale = datePartScale,
+
                 batteryPartScale = batteryPartScale,
+
                 secondsPartScale = secondsPartScale,
+
                 lyricsLineOffsetX = lyricsLineOffsetX,
+
                 lyricsLineOffsetY = lyricsLineOffsetY,
+
                 lyricsLinePartScale = lyricsLinePartScale,
+
                 lyricsMultiOffsetX = lyricsMultiOffsetX,
+
                 lyricsMultiOffsetY = lyricsMultiOffsetY,
+
                 lyricsMultiPartScale = lyricsMultiPartScale,
+
                 clockOffsetY = clockOffsetY,
+
                 tonearmScale = tonearmScale,
+
                 dopagakiMode = dopagakiMode,
+
                 isLyricsBrowsing = isLyricsBrowsing,
+
                 pvFullscreen = pvFullscreen,
+
                 translationEnabled = translationEnabled,
+
                 lineSyncWipe = lineSyncWipe,
+
                 vinylRackOpen = vinylRackOpen,
+
                 accentColor = accentColor,
+
                 subColor = subColor,
+
                 thirdColor = thirdColor,
-                searchQuery = searchQuery,
+
                 selectedAppForOption = selectedAppForOption,
-                allApps = allApps,
-                foldersMap = foldersMap,
-                favoriteFolderIds = favoriteFolderIds,
-                folderIcons = folderIcons,
+
                 folderOptionTargetId = folderOptionTargetId,
+
                 favSortList = favSortList,
-                isEditingFolder = isEditingFolder,
-                editingSelectedPackages = editingSelectedPackages,
-                isHideMode = isHideMode,
+
                 folderParents = folderParents,
-                folderPath = folderPath,
-                folderDiscExiting = folderDiscExiting,
+
                 folderList = folderList,
-                isHoldingFolderWheel = isHoldingFolderWheel,
+
                 folderDiscState = folderDiscState,
+
                 folderSelectedIndex = folderSelectedIndex,
-                folderAppDiscState = folderAppDiscState,
-                appListDiscState = appListDiscState,
+
                 homeDiscState = homeDiscState,
-                effBadges = effBadges,
+
                 homeEntries = homeEntries,
+
                 favEditItemCount = favEditItemCount,
+
                 homeDiscCount = homeDiscCount,
-                usageTierOf = usageTierOf,
-                recentLabelOf = recentLabelOf,
-                indexGroupOf = indexGroupOf,
-                indexDiscState = indexDiscState,
-                indexEntries = indexEntries,
+
                 folderItemsWithNew = folderItemsWithNew,
-                folderEntries = folderEntries,
-                selectedFolderId = selectedFolderId,
+
                 isBigDiscLayout = isBigDiscLayout,
+
                 disc1RadiusDp = disc1RadiusDp,
+
                 disc1CenterY = disc1CenterY,
+
                 disc2RadiusDp = disc2RadiusDp,
+
                 disc2CenterY = disc2CenterY,
+
                 lyricsDiscDrop = lyricsDiscDrop,
+
                 lyricsTextAngle = lyricsTextAngle,
-                isHoldingLeft = isHoldingLeft,
+
                 isHoldingRight = isHoldingRight,
+
                 stepAngle = stepAngle,
+
                 animatedDisc1CenterX = animatedDisc1CenterX,
+
                 animatedDisc2CenterX = animatedDisc2CenterX,
-                selectedIndexChar = selectedIndexChar,
+
                 onAppClick = onAppClick,
+
                 appDiscIconSize = appDiscIconSize,
+
                 iconCornerPercent = iconCornerPercent,
+
                 appDiscTextSize = appDiscTextSize,
+
                 appDiscLetterSpacing = appDiscLetterSpacing,
+
                 appDiscStepAngle = appDiscStepAngle,
+
                 lyricsFontFamily = lyricsFontFamily,
+
                 pvFontFamily = pvFontFamily,
+
                 lyricsEnFontArg = lyricsEnFontArg,
+
                 lyricWeight = lyricWeight,
+
                 homeLyricWeight = homeLyricWeight,
+
                 onChanged = {
                     accentHex = repo.prefManager.getAccentColorHex()
 subHex = repo.prefManager.getSubColorHex()
@@ -1398,42 +1456,195 @@ monoFgMode = repo.prefManager.getMonoFgMode()
                     dopagakiMode = repo.prefManager.isDopagakiEnabled()
                     dopaBlackFont = repo.prefManager.isDopaBlackFontEnabled()
                 },
+
                 onBack = {
                     changePageWithTransition(1)
                 },
+
                 onAppsUpdated = {
                     refreshApps()
-                }
-            ,
+                },
+
                 changePageWithTransition = { p -> changePageWithTransition(p) },
+
                 onLayoutEditModeChange = { v -> layoutEditMode = v },
+
                 onClockOffsetChange = { x, y -> clockOffsetX = x; clockOffsetY = y },
+
                 onDateOffsetChange = { x, y -> dateOffsetX = x; dateOffsetY = y },
+
                 onBatteryOffsetChange = { x, y -> batteryOffsetX = x; batteryOffsetY = y },
+
                 onSecondsOffsetChange = { x, y -> secondsOffsetX = x; secondsOffsetY = y },
+
                 onLyricsLineOffsetChange = { x, y -> lyricsLineOffsetX = x; lyricsLineOffsetY = y },
+
                 onLyricsMultiOffsetChange = { x, y -> lyricsMultiOffsetX = x; lyricsMultiOffsetY = y },
+
                 onClockPartScaleChange = { v -> clockPartScale = v },
+
                 onDatePartScaleChange = { v -> datePartScale = v },
+
                 onBatteryPartScaleChange = { v -> batteryPartScale = v },
+
                 onSecondsPartScaleChange = { v -> secondsPartScale = v },
+
                 onLyricsLinePartScaleChange = { v -> lyricsLinePartScale = v },
+
                 onLyricsMultiPartScaleChange = { v -> lyricsMultiPartScale = v },
+
                 onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+
                 onFolderPathChange = { v -> folderPath = v },
+
                 onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+
                 onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
+
                 onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+
                 onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
+
                 onHoldingRightChange = { v -> isHoldingRight = v },
+
                 onVinylRackOpenChange = { v -> vinylRackOpen = v },
+
                 onFavSortListChange = { v -> favSortList = v },
+                )
+                PagesSection2(
+
+                repo = repo,
+
+                currentLauncherPage = currentLauncherPage,
+
+                monoBgMode = monoBgMode,
+
+                monoFgMode = monoFgMode,
+
+                disc3d = disc3d,
+
+                discTiltX = discTiltX,
+
+                discTiltY = discTiltY,
+
+                appSortMode = appSortMode,
+
+                appSortDescending = appSortDescending,
+
+                indexShowEnglish = indexShowEnglish,
+
+                indexMode = indexMode,
+
+                usageStatsMap = usageStatsMap,
+
+                dopagakiMode = dopagakiMode,
+
+                accentColor = accentColor,
+
+                subColor = subColor,
+
+                thirdColor = thirdColor,
+
+                searchQuery = searchQuery,
+
+                allApps = allApps,
+
+                foldersMap = foldersMap,
+
+                favoriteFolderIds = favoriteFolderIds,
+
+                folderIcons = folderIcons,
+
+                isEditingFolder = isEditingFolder,
+
+                editingSelectedPackages = editingSelectedPackages,
+
+                isHideMode = isHideMode,
+
+                folderParents = folderParents,
+
+                folderPath = folderPath,
+
+                folderDiscExiting = folderDiscExiting,
+
+                folderList = folderList,
+
+                isHoldingFolderWheel = isHoldingFolderWheel,
+
+                folderDiscState = folderDiscState,
+
+                folderAppDiscState = folderAppDiscState,
+
+                appListDiscState = appListDiscState,
+
+                effBadges = effBadges,
+
+                usageTierOf = usageTierOf,
+
+                recentLabelOf = recentLabelOf,
+
+                indexGroupOf = indexGroupOf,
+
+                indexDiscState = indexDiscState,
+
+                indexEntries = indexEntries,
+
+                folderEntries = folderEntries,
+
+                selectedFolderId = selectedFolderId,
+
+                disc1CenterY = disc1CenterY,
+
+                disc2RadiusDp = disc2RadiusDp,
+
+                disc2CenterY = disc2CenterY,
+
+                isHoldingLeft = isHoldingLeft,
+
+                stepAngle = stepAngle,
+
+                animatedDisc1CenterX = animatedDisc1CenterX,
+
+                animatedDisc2CenterX = animatedDisc2CenterX,
+
+                selectedIndexChar = selectedIndexChar,
+
+                onAppClick = onAppClick,
+
+                appDiscIconSize = appDiscIconSize,
+
+                iconCornerPercent = iconCornerPercent,
+
+                appDiscTextSize = appDiscTextSize,
+
+                appDiscLetterSpacing = appDiscLetterSpacing,
+
+                appDiscStepAngle = appDiscStepAngle,
+
+                onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+
+                onFolderPathChange = { v -> folderPath = v },
+
+                onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+
+                onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
+
+                onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+
+                onHoldingRightChange = { v -> isHoldingRight = v },
+
                 onIndexSelectedChange = { v -> indexSelected = v },
+
                 snapDiscTo = { st, a -> snapDiscTo(st, a) },
+
                 onEditingSelectedPackagesChange = { v -> editingSelectedPackages = v },
+
                 onCreateFolderParentChange = { v -> createFolderParentId = v },
+
                 onNewFolderNameInputChange = { v -> newFolderNameInput = v },
+
                 onShowCreateFolderDialogChange = { v -> showCreateFolderDialog = v },
+
                 navigateFolderAnimated = { ch -> navigateFolderAnimated(ch) },
                 )
         }
@@ -1930,11 +2141,11 @@ LayoutEditFinishBar(
 
 @Composable
 private fun BoxScope.PagesSection(
+    currentLauncherPage: Int,
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
     topPaddingDp: Dp,
     screenWidthDp: Float,
     repo: AppRepository,
-    currentLauncherPage: Int,
     monoBgMode: String,
     monoFgMode: String,
     disc3d: Boolean,
@@ -1951,12 +2162,7 @@ private fun BoxScope.PagesSection(
     clock12h: Boolean,
     clockBattery: Boolean,
     dateWareki: Boolean,
-    appSortMode: String,
-    appSortDescending: Boolean,
-    indexShowEnglish: Boolean,
-    indexMode: String,
     labelsWhilePlaying: Boolean,
-    usageStatsMap: Map<String, Long>,
     layoutEditMode: Boolean,
     clockOffsetX: Float,
     dateOffsetX: Float,
@@ -1986,39 +2192,18 @@ private fun BoxScope.PagesSection(
     accentColor: Color,
     subColor: Color,
     thirdColor: Color,
-    searchQuery: String,
     selectedAppForOption: AppInfo?,
-    allApps: List<AppInfo>,
-    foldersMap: Map<String, Pair<String, List<String>>>,
-    favoriteFolderIds: List<String>,
-    folderIcons: Map<String, String>,
     folderOptionTargetId: String?,
     favSortList: List<HomeEntry>,
-    isEditingFolder: Boolean,
-    editingSelectedPackages: Set<String>,
-    isHideMode: Boolean,
     folderParents: Map<String, String>,
-    folderPath: List<String>,
-    folderDiscExiting: Boolean,
     folderList: List<Pair<String, String>>,
-    isHoldingFolderWheel: Boolean,
     folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
     folderSelectedIndex: Int,
-    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
     homeDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    effBadges: Map<String, Int>,
     homeEntries: List<HomeEntry>,
     favEditItemCount: Int,
     homeDiscCount: Int,
-    usageTierOf: Map<String, Int>,
-    recentLabelOf: Map<String, String>,
-    indexGroupOf: (AppInfo) -> String,
-    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
-    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
     folderItemsWithNew: List<Pair<String, String>>,
-    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
-    selectedFolderId: String?,
     isBigDiscLayout: Boolean,
     disc1RadiusDp: Float,
     disc1CenterY: Float,
@@ -2026,12 +2211,10 @@ private fun BoxScope.PagesSection(
     disc2CenterY: Float,
     lyricsDiscDrop: Float,
     lyricsTextAngle: Float,
-    isHoldingLeft: Boolean,
     isHoldingRight: Boolean,
     stepAngle: Float,
     animatedDisc1CenterX: Float,
     animatedDisc2CenterX: Float,
-    selectedIndexChar: String?,
     onAppClick: (String) -> Unit,
     appDiscIconSize: Float,
     iconCornerPercent: Int,
@@ -2068,14 +2251,7 @@ private fun BoxScope.PagesSection(
     onShowFavReorderDialogChange: (Boolean) -> Unit,
     onHoldingRightChange: (Boolean) -> Unit,
     onVinylRackOpenChange: (Boolean) -> Unit,
-    onFavSortListChange: (List<HomeEntry>) -> Unit,
-    onIndexSelectedChange: (Int) -> Unit,
-    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
-    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
-    onCreateFolderParentChange: (String?) -> Unit,
-    onNewFolderNameInputChange: (String) -> Unit,
-    onShowCreateFolderDialogChange: (Boolean) -> Unit,
-    navigateFolderAnimated: (() -> Unit) -> Unit
+    onFavSortListChange: (List<HomeEntry>) -> Unit
 ) {
     when (currentLauncherPage) {
         0 -> {
@@ -2201,6 +2377,80 @@ private fun BoxScope.PagesSection(
             onFavSortListChange = onFavSortListChange,
         )
     }
+    }
+}
+
+@Composable
+private fun BoxScope.PagesSection2(
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    monoBgMode: String,
+    monoFgMode: String,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    appSortMode: String,
+    appSortDescending: Boolean,
+    indexShowEnglish: Boolean,
+    indexMode: String,
+    usageStatsMap: Map<String, Long>,
+    dopagakiMode: Boolean,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    searchQuery: String,
+    allApps: List<AppInfo>,
+    foldersMap: Map<String, Pair<String, List<String>>>,
+    favoriteFolderIds: List<String>,
+    folderIcons: Map<String, String>,
+    isEditingFolder: Boolean,
+    editingSelectedPackages: Set<String>,
+    isHideMode: Boolean,
+    folderParents: Map<String, String>,
+    folderPath: List<String>,
+    folderDiscExiting: Boolean,
+    folderList: List<Pair<String, String>>,
+    isHoldingFolderWheel: Boolean,
+    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    folderAppDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    appListDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    effBadges: Map<String, Int>,
+    usageTierOf: Map<String, Int>,
+    recentLabelOf: Map<String, String>,
+    indexGroupOf: (AppInfo) -> String,
+    indexDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    indexEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    folderEntries: List<com.example.nissingeppolauncher.ui.components.DiscEntry>,
+    selectedFolderId: String?,
+    disc1CenterY: Float,
+    disc2RadiusDp: Float,
+    disc2CenterY: Float,
+    isHoldingLeft: Boolean,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    animatedDisc2CenterX: Float,
+    selectedIndexChar: String?,
+    onAppClick: (String) -> Unit,
+    appDiscIconSize: Float,
+    iconCornerPercent: Int,
+    appDiscTextSize: Float,
+    appDiscLetterSpacing: Float,
+    appDiscStepAngle: Float,
+    onFolderOptionTargetChange: (String?) -> Unit,
+    onFolderPathChange: (List<String>) -> Unit,
+    onPendingFocusFolderChange: (String?) -> Unit,
+    onFolderSelectedIndexChange: (Int) -> Unit,
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
+    onHoldingRightChange: (Boolean) -> Unit,
+    onIndexSelectedChange: (Int) -> Unit,
+    snapDiscTo: (com.example.nissingeppolauncher.ui.components.DiscCarouselState, Float) -> Unit,
+    onEditingSelectedPackagesChange: (Set<String>) -> Unit,
+    onCreateFolderParentChange: (String?) -> Unit,
+    onNewFolderNameInputChange: (String) -> Unit,
+    onShowCreateFolderDialogChange: (Boolean) -> Unit,
+    navigateFolderAnimated: (() -> Unit) -> Unit
+) {
+    when (currentLauncherPage) {
     2 -> {
         AppListPageSection(
             repo = repo,
@@ -2307,7 +2557,7 @@ private fun BoxScope.PagesSection(
             navigateFolderAnimated = navigateFolderAnimated,
         )
     }
-}
+    }
 }
 
 @Composable
