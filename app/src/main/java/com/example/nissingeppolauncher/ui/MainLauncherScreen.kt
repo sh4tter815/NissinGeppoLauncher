@@ -1199,6 +1199,9 @@ fun MainLauncherScreen() {
                 onHeaderOffsetYChange = { v -> headerOffsetY = v },
                 onLayoutEditModeChange = { v -> layoutEditMode = v },
                 onShowWidgetPickerChange = { v -> showWidgetPicker = v },
+                onPvFlashColorChange = { v -> pvFlashColor = v },
+                onPvLineIndexChange = { v -> pvLineIndex = v },
+                onWidgetPlacementsChange = { v -> widgetPlacements = v },
                 )
 
             // --- メインコンテンツ描画 (0: 設定, 1: ホーム, 2: アプリ一覧, 3: フォルダ) ---
@@ -1798,7 +1801,10 @@ private fun BoxScope.BackdropSection(
     onTonearmScaleChange: (Float) -> Unit,
     onHeaderOffsetYChange: (Float) -> Unit,
     onLayoutEditModeChange: (Boolean) -> Unit,
-    onShowWidgetPickerChange: (Boolean) -> Unit
+    onShowWidgetPickerChange: (Boolean) -> Unit,
+    onPvFlashColorChange: (Color?) -> Unit,
+    onPvLineIndexChange: (Int) -> Unit,
+    onWidgetPlacementsChange: (List<com.example.nissingeppolauncher.data.WidgetPlacement>) -> Unit
 ) {
     WallpaperBackground(
         liquidSpeed = liquidSpeed,
@@ -1879,10 +1885,10 @@ if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 &&
         enFontFamily = lyricsEnFontArg,
         tiltX = discTiltX,
         tiltY = discTiltY,
-        onAccentFlash = { pvFlashColor = it },
+        onAccentFlash = { onPvFlashColorChange(it) },
         onSeek = { pos -> music.seekTo(pos) },
         onNextTrack = { music.skipToNext() },
-        onLineChange = { pvLineIndex = it }
+        onLineChange = { onPvLineIndexChange(it) }
     )
   }
 }
@@ -1906,7 +1912,7 @@ LayoutEditHandles(
 // 他社製ウィジェット（ホームのみ）
 if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
     HomeWidgetsLayer(
-        placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
+        placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { onWidgetPlacementsChange(it) },
         appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
         layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
         pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
