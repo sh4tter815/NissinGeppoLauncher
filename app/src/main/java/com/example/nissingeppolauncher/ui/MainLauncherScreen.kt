@@ -1122,126 +1122,84 @@ fun MainLauncherScreen() {
                 }
             }
         ) {
-                WallpaperBackground(
-                    liquidSpeed = liquidSpeed,
-                    liquidAlphaMul = liquidAlpha,
-                    wallpaperBlurDp = wallpaperBlur,
-                    customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
-                    updateKey = backgroundUpdateKey,
-                    isHome = (currentLauncherPage == 1),
-                    currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
-                    dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
-                    artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
-                    liquidEnabled = liquidBackground,
-                    liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
-                    liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,
-                    liquidThird = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 240, 360).toFloat(), 0.72f, 1f) else effectiveThird,
-                    staticMode = powerSaveActive || isLyricsBrowsing || pvFullscreen
+                BackdropSection(
+                topPaddingDp = topPaddingDp,
+                screenWidthDp = screenWidthDp,
+                repo = repo,
+                currentLauncherPage = currentLauncherPage,
+                matchArtwork = matchArtwork,
+                matchWallpaper = matchWallpaper,
+                bgMode = bgMode,
+                useArtworkBg = useArtworkBg,
+                liquidBackground = liquidBackground,
+                disc3d = disc3d,
+                discTiltX = discTiltX,
+                discTiltY = discTiltY,
+                music = music,
+                artworkBackground = artworkBackground,
+                wallpaperBackground = wallpaperBackground,
+                lyricsDisplayMode = lyricsDisplayMode,
+                lyricsEnabled = lyricsEnabled,
+                powerSaveActive = powerSaveActive,
+                pvFontScale = pvFontScale,
+                pvTopOffset = pvTopOffset,
+                layoutEditMode = layoutEditMode,
+                discOffsetY = discOffsetY,
+                headerOffsetY = headerOffsetY,
+                headerTopDp = headerTopDp,
+                pvOffsetX = pvOffsetX,
+                pvWidthDp = pvWidthDp,
+                pvHeightDp = pvHeightDp,
+                pvEffWidth = pvEffWidth,
+                pvEffHeight = pvEffHeight,
+                tonearmScale = tonearmScale,
+                pvTextColor = pvTextColor,
+                pvRuby = pvRuby,
+                pvInterludeArt = pvInterludeArt,
+                liquidSpeed = liquidSpeed,
+                liquidAlpha = liquidAlpha,
+                wallpaperBlur = wallpaperBlur,
+                lyricsBold = lyricsBold,
+                lyricsBoldScope = lyricsBoldScope,
+                pvPartsEntry = pvPartsEntry,
+                dopagakiMode = dopagakiMode,
+                pvFlashColor = pvFlashColor,
+                pvLineIndex = pvLineIndex,
+                isLyricsBrowsing = isLyricsBrowsing,
+                pvFullscreen = pvFullscreen,
+                appWidgetManager = appWidgetManager,
+                appWidgetHost = appWidgetHost,
+                widgetPlacements = widgetPlacements,
+                translationEnabled = translationEnabled,
+                vinylRackOpen = vinylRackOpen,
+                autoAccent = autoAccent,
+                accentColor = accentColor,
+                effectiveAccent = effectiveAccent,
+                effectiveSub = effectiveSub,
+                effectiveThird = effectiveThird,
+                customBackgroundPath = customBackgroundPath,
+                nightWallpaperActive = nightWallpaperActive,
+                backgroundUpdateKey = backgroundUpdateKey,
+                hideDimStep = hideDimStep,
+                disc1RadiusDp = disc1RadiusDp,
+                disc1CenterX = disc1CenterX,
+                disc1CenterY = disc1CenterY,
+                disc2CenterX = disc2CenterX,
+                disc2CenterY = disc2CenterY,
+                lyricsDiscDrop = lyricsDiscDrop,
+                animatedDisc1CenterX = animatedDisc1CenterX,
+                pvFontFamily = pvFontFamily,
+                lyricsEnFontArg = lyricsEnFontArg,
+                onPvOffsetXChange = { v -> pvOffsetX = v },
+                onPvTopOffsetChange = { v -> pvTopOffset = v },
+                onPvWidthDpChange = { v -> pvWidthDp = v },
+                onPvHeightDpChange = { v -> pvHeightDp = v },
+                onDiscOffsetYChange = { v -> discOffsetY = v },
+                onTonearmScaleChange = { v -> tonearmScale = v },
+                onHeaderOffsetYChange = { v -> headerOffsetY = v },
+                onLayoutEditModeChange = { v -> layoutEditMode = v },
+                onShowWidgetPickerChange = { v -> showWidgetPicker = v },
                 )
-
-            // 非表示モード中は背景だけを段階的に暗くする（円盤や文字などのUIは暗くしない）
-            if (currentLauncherPage == 2 && hideDimStep > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.15f * hideDimStep))
-                )
-            }
-
-
-            if (dopagakiMode && currentLauncherPage == 1) {
-                // ドパガキ中は画面の縁に虹色の回る枠を出す
-            }
-
-            // ===== 歌詞の読み込み中表示 =====
-            if (music.lyricsLoading && currentLauncherPage == 1) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = topPaddingDp + 185.dp)
-                        .zIndex(58f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CircularProgressIndicator(color = accentColor, modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "取得中…",
-                        color = Color.White.copy(alpha = 0.75f),
-                        fontSize = 12.sp,
-                        style = LocalTextStyle.current.copy(
-                            shadow = Shadow(color = accentColor.copy(alpha = 0.55f), blurRadius = 12f)
-                        )
-                    )
-                }
-            }
-
-            // リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
-            if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
-              Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
-                LyricsPvLayer(
-                    pvTilt3d = disc3d,
-                    lines = music.lyricLines,
-                    positionMs = music.positionMs,
-                    lyricOffsetMs = music.lyricOffsetMs,
-                    bold = lyricsBold && lyricsBoldScope != "pages",
-                    fontFamily = pvFontFamily,
-                    accentColor = effectiveAccent,
-                    screenWidthDp = pvEffWidth,
-                    translationEnabled = translationEnabled,
-                    translations = music.translations,
-                    pvFontScale = pvFontScale * (pvEffHeight / 200f),
-                    pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
-                    pvRuby = pvRuby,
-                    pvInterludeArt = pvInterludeArt,
-                    pvTopDp = topPaddingDp + 165.dp + pvTopOffset.dp,
-                    interludeTopDp = topPaddingDp + 145.dp,
-                    translationTopDp = topPaddingDp + 320.dp,
-                    partsEntry = pvPartsEntry,
-                    dopagaki = dopagakiMode,
-                    enFontFamily = lyricsEnFontArg,
-                    tiltX = discTiltX,
-                    tiltY = discTiltY,
-                    onAccentFlash = { pvFlashColor = it },
-                    onSeek = { pos -> music.seekTo(pos) },
-                    onNextTrack = { music.skipToNext() },
-                    onLineChange = { pvLineIndex = it }
-                )
-              }
-            }
-
-            // レイアウト編集モードの各種ハンドル（別コンポーザブルに分離）
-            LayoutEditHandles(
-                repo = repo, accentColor = accentColor, layoutEditMode = layoutEditMode, currentPage = currentLauncherPage,
-                topPaddingDp = topPaddingDp, headerTopDp = headerTopDp, screenWidthDp = screenWidthDp,
-                pvOffset = rememberUpdatedState(pvOffsetX), onPvOffsetChange = { pvOffsetX = it },
-                pvTop = rememberUpdatedState(pvTopOffset), onPvTopChange = { pvTopOffset = it },
-                pvWidth = rememberUpdatedState(pvWidthDp), onPvWidthChange = { pvWidthDp = it },
-                pvHeight = rememberUpdatedState(pvHeightDp), onPvHeightChange = { pvHeightDp = it },
-                pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight,
-                disc1CenterX = disc1CenterX, disc1CenterY = disc1CenterY, disc2CenterX = disc2CenterX, disc2CenterY = disc2CenterY,
-                discOffsetY = rememberUpdatedState(discOffsetY), onDiscOffsetYChange = { discOffsetY = it },
-                animatedDisc1CenterX = animatedDisc1CenterX, disc1RadiusDp = disc1RadiusDp, lyricsDiscDrop = lyricsDiscDrop,
-                tonearmScale = rememberUpdatedState(tonearmScale), onTonearmScaleChange = { tonearmScale = it },
-                headerOffsetY = rememberUpdatedState(headerOffsetY), onHeaderOffsetYChange = { headerOffsetY = it }
-            )
-
-            // 他社製ウィジェット（ホームのみ）
-            if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
-                HomeWidgetsLayer(
-                    placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
-                    appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
-                    layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
-                    pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
-                    pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
-                    pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
-                )
-            }
-
-            // レイアウト編集モード: 完了ボタンとヒント（全ページ共通）
-            LayoutEditFinishBar(
-                accentColor = accentColor, topPaddingDp = topPaddingDp, currentPage = currentLauncherPage,
-                layoutEditMode = layoutEditMode, onFinish = { layoutEditMode = false }, onAddWidget = { showWidgetPicker = true }
-            )
 
             // --- メインコンテンツ描画 (0: 設定, 1: ホーム, 2: アプリ一覧, 3: フォルダ) ---
             Box(
@@ -1763,6 +1721,207 @@ monoFgMode = repo.prefManager.getMonoFgMode()
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
+@Composable
+private fun BoxScope.BackdropSection(
+    topPaddingDp: Dp,
+    screenWidthDp: Float,
+    repo: AppRepository,
+    currentLauncherPage: Int,
+    matchArtwork: Boolean,
+    matchWallpaper: Boolean,
+    bgMode: String,
+    useArtworkBg: Boolean,
+    liquidBackground: Boolean,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    music: MusicController,
+    artworkBackground: Color?,
+    wallpaperBackground: Color?,
+    lyricsDisplayMode: String,
+    lyricsEnabled: Boolean,
+    powerSaveActive: Boolean,
+    pvFontScale: Float,
+    pvTopOffset: Float,
+    layoutEditMode: Boolean,
+    discOffsetY: Float,
+    headerOffsetY: Float,
+    headerTopDp: Dp,
+    pvOffsetX: Float,
+    pvWidthDp: Float,
+    pvHeightDp: Float,
+    pvEffWidth: Float,
+    pvEffHeight: Float,
+    tonearmScale: Float,
+    pvTextColor: String,
+    pvRuby: Boolean,
+    pvInterludeArt: Boolean,
+    liquidSpeed: Float,
+    liquidAlpha: Float,
+    wallpaperBlur: Float,
+    lyricsBold: Boolean,
+    lyricsBoldScope: String,
+    pvPartsEntry: Boolean,
+    dopagakiMode: Boolean,
+    pvFlashColor: Color?,
+    pvLineIndex: Int,
+    isLyricsBrowsing: Boolean,
+    pvFullscreen: Boolean,
+    appWidgetManager: android.appwidget.AppWidgetManager,
+    appWidgetHost: android.appwidget.AppWidgetHost,
+    widgetPlacements: List<com.example.nissingeppolauncher.data.WidgetPlacement>,
+    translationEnabled: Boolean,
+    vinylRackOpen: Boolean,
+    autoAccent: Boolean,
+    accentColor: Color,
+    effectiveAccent: Color,
+    effectiveSub: Color,
+    effectiveThird: Color,
+    customBackgroundPath: String?,
+    nightWallpaperActive: Boolean,
+    backgroundUpdateKey: Long,
+    hideDimStep: Int,
+    disc1RadiusDp: Float,
+    disc1CenterX: Float,
+    disc1CenterY: Float,
+    disc2CenterX: Float,
+    disc2CenterY: Float,
+    lyricsDiscDrop: Float,
+    animatedDisc1CenterX: Float,
+    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
+    onPvOffsetXChange: (Float) -> Unit,
+    onPvTopOffsetChange: (Float) -> Unit,
+    onPvWidthDpChange: (Float) -> Unit,
+    onPvHeightDpChange: (Float) -> Unit,
+    onDiscOffsetYChange: (Float) -> Unit,
+    onTonearmScaleChange: (Float) -> Unit,
+    onHeaderOffsetYChange: (Float) -> Unit,
+    onLayoutEditModeChange: (Boolean) -> Unit,
+    onShowWidgetPickerChange: (Boolean) -> Unit
+) {
+    WallpaperBackground(
+        liquidSpeed = liquidSpeed,
+        liquidAlphaMul = liquidAlpha,
+        wallpaperBlurDp = wallpaperBlur,
+        customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
+        updateKey = backgroundUpdateKey,
+        isHome = (currentLauncherPage == 1),
+        currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
+        dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
+        artworkBackgroundStyle = if (bgMode == "artwork_blur") "blur" else "solid",
+        liquidEnabled = liquidBackground,
+        liquidAccent = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47, 360).toFloat(), 0.72f, 1f) else effectiveAccent,
+        liquidSub = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 120, 360).toFloat(), 0.72f, 1f) else effectiveSub,
+        liquidThird = if (dopagakiMode) Color.hsv(Math.floorMod(pvLineIndex * 47 + 240, 360).toFloat(), 0.72f, 1f) else effectiveThird,
+        staticMode = powerSaveActive || isLyricsBrowsing || pvFullscreen
+    )
+
+// 非表示モード中は背景だけを段階的に暗くする（円盤や文字などのUIは暗くしない）
+if (currentLauncherPage == 2 && hideDimStep > 0) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.15f * hideDimStep))
+    )
+}
+
+
+if (dopagakiMode && currentLauncherPage == 1) {
+    // ドパガキ中は画面の縁に虹色の回る枠を出す
+}
+
+// ===== 歌詞の読み込み中表示 =====
+if (music.lyricsLoading && currentLauncherPage == 1) {
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = topPaddingDp + 185.dp)
+            .zIndex(58f),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(color = accentColor, modifier = Modifier.size(22.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "取得中…",
+            color = Color.White.copy(alpha = 0.75f),
+            fontSize = 12.sp,
+            style = LocalTextStyle.current.copy(
+                shadow = Shadow(color = accentColor.copy(alpha = 0.55f), blurRadius = 12f)
+            )
+        )
+    }
+}
+
+// リリックビデオ（文字PV）: 再生中セッション（Spotify等も含む）の歌詞を大きく散らして表示する
+if (lyricsEnabled && lyricsDisplayMode == "video" && currentLauncherPage == 1 && !isLyricsBrowsing && !vinylRackOpen && music.lyricLines.isNotEmpty()) {
+  Box(Modifier.fillMaxSize().offset(x = pvOffsetX.dp).zIndex(if (dopagakiMode) 60f else 0f)) {
+    LyricsPvLayer(
+        pvTilt3d = disc3d,
+        lines = music.lyricLines,
+        positionMs = music.positionMs,
+        lyricOffsetMs = music.lyricOffsetMs,
+        bold = lyricsBold && lyricsBoldScope != "pages",
+        fontFamily = pvFontFamily,
+        accentColor = effectiveAccent,
+        screenWidthDp = pvEffWidth,
+        translationEnabled = translationEnabled,
+        translations = music.translations,
+        pvFontScale = pvFontScale * (pvEffHeight / 200f),
+        pvBaseColor = when (pvTextColor) { "accent" -> effectiveAccent; "black" -> Color.Black; else -> Color.White },
+        pvRuby = pvRuby,
+        pvInterludeArt = pvInterludeArt,
+        pvTopDp = topPaddingDp + 165.dp + pvTopOffset.dp,
+        interludeTopDp = topPaddingDp + 145.dp,
+        translationTopDp = topPaddingDp + 320.dp,
+        partsEntry = pvPartsEntry,
+        dopagaki = dopagakiMode,
+        enFontFamily = lyricsEnFontArg,
+        tiltX = discTiltX,
+        tiltY = discTiltY,
+        onAccentFlash = { pvFlashColor = it },
+        onSeek = { pos -> music.seekTo(pos) },
+        onNextTrack = { music.skipToNext() },
+        onLineChange = { pvLineIndex = it }
+    )
+  }
+}
+
+// レイアウト編集モードの各種ハンドル（別コンポーザブルに分離）
+LayoutEditHandles(
+    repo = repo, accentColor = accentColor, layoutEditMode = layoutEditMode, currentPage = currentLauncherPage,
+    topPaddingDp = topPaddingDp, headerTopDp = headerTopDp, screenWidthDp = screenWidthDp,
+    pvOffset = rememberUpdatedState(pvOffsetX), onPvOffsetChange = { onPvOffsetXChange(it) },
+    pvTop = rememberUpdatedState(pvTopOffset), onPvTopChange = { onPvTopOffsetChange(it) },
+    pvWidth = rememberUpdatedState(pvWidthDp), onPvWidthChange = { onPvWidthDpChange(it) },
+    pvHeight = rememberUpdatedState(pvHeightDp), onPvHeightChange = { onPvHeightDpChange(it) },
+    pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight,
+    disc1CenterX = disc1CenterX, disc1CenterY = disc1CenterY, disc2CenterX = disc2CenterX, disc2CenterY = disc2CenterY,
+    discOffsetY = rememberUpdatedState(discOffsetY), onDiscOffsetYChange = { onDiscOffsetYChange(it) },
+    animatedDisc1CenterX = animatedDisc1CenterX, disc1RadiusDp = disc1RadiusDp, lyricsDiscDrop = lyricsDiscDrop,
+    tonearmScale = rememberUpdatedState(tonearmScale), onTonearmScaleChange = { onTonearmScaleChange(it) },
+    headerOffsetY = rememberUpdatedState(headerOffsetY), onHeaderOffsetYChange = { onHeaderOffsetYChange(it) }
+)
+
+// 他社製ウィジェット（ホームのみ）
+if (currentLauncherPage == 1 && !pvFullscreen && !isLyricsBrowsing) {
+    HomeWidgetsLayer(
+        placements = rememberUpdatedState(widgetPlacements), onPlacementsChange = { widgetPlacements = it },
+        appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
+        layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
+        pvActive = lyricsEnabled && lyricsDisplayMode == "video" && !isLyricsBrowsing && music.lyricLines.isNotEmpty(),
+        pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
+        pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
+    )
+}
+
+// レイアウト編集モード: 完了ボタンとヒント（全ページ共通）
+LayoutEditFinishBar(
+    accentColor = accentColor, topPaddingDp = topPaddingDp, currentPage = currentLauncherPage,
+    layoutEditMode = layoutEditMode, onFinish = { onLayoutEditModeChange(false) }, onAddWidget = { onShowWidgetPickerChange(true) }
+)
+}
+
 @Composable
 private fun BoxScope.PagesSection(
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
