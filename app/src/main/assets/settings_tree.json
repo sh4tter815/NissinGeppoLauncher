@@ -1,5 +1,5 @@
 {
- "version": 73,
+ "version": 74,
  "items": {
   "reverse": {
    "label": "スクロール方向の反転",
@@ -2195,6 +2195,12 @@
      "item": "startupPage"
     },
     {
+     "item": "cacheInfo"
+    },
+    {
+     "item": "cacheLimit"
+    },
+    {
      "id": "tools_power",
      "label": "省電力",
      "glyph": "timer",
@@ -2261,12 +2267,6 @@
     },
     {
      "item": "guideReshow"
-    },
-    {
-     "item": "cacheInfo"
-    },
-    {
-     "item": "cacheLimit"
     }
    ],
    "desc": "更新やバックアップなど、その他の設定です"
