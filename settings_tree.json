@@ -1,5 +1,5 @@
 {
- "version": 74,
+ "version": 75,
  "items": {
   "reverse": {
    "label": "スクロール方向の反転",
@@ -565,12 +565,6 @@
    "type": "toggle",
    "bind": "dopaBlackFont"
   },
-  "statusBar": {
-   "label": "ステータスバーに歌詞を表示",
-   "desc": "他のアプリの上にも歌詞を重ねます（1行／PVミニ）※重ねて表示の権限が必要",
-   "glyph": "panel-top",
-   "type": "special"
-  },
   "fxUpdate": {
    "label": "歌詞エフェクト更新",
    "desc": "単語アイコンや色の対応表を最新にします",
@@ -683,17 +677,6 @@
    "glyph": "sparkles",
    "type": "toggle",
    "bind": "pvInterludeArt"
-  },
-  "statusBarWidth": {
-   "label": "ステータスバー歌詞の幅",
-   "desc": "ステータスバー歌詞の窓の横幅（画面幅に対する割合）です",
-   "glyph": "move-horizontal",
-   "type": "slider",
-   "bind": "statusBarWidth",
-   "min": 0.25,
-   "max": 0.5,
-   "steps": 10,
-   "format": "pct"
   },
   "inertia": {
    "label": "慣性の強さ",
@@ -2094,20 +2077,6 @@
         }
        ],
        "desc": "歌詞のフォント・太字・カラオケ風表示などの設定です"
-      },
-      {
-       "id": "ly_status",
-       "label": "ステータスバー",
-       "glyph": "panel-top",
-       "children": [
-        {
-         "item": "statusBar"
-        },
-        {
-         "item": "statusBarWidth"
-        }
-       ],
-       "desc": "ステータスバーに歌詞を重ねて表示する設定です"
       }
      ],
      "desc": "歌詞の取得・表示・演出に関する設定です"
