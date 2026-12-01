@@ -3682,13 +3682,17 @@ fun LyricsBrowseOverlay(
     homeLyricsEnabled: Boolean = true,
     onToggleHomeLyrics: () -> Unit = {},
     karaokeUnderlay: Boolean = true,
-    onToggleKaraokeUnderlay: () -> Unit = {}
+    onToggleKaraokeUnderlay: () -> Unit = {},
+    boldEnabled: Boolean = false,
+    onToggleBold: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val toastCtx = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var follow by remember { mutableStateOf(true) }
     var showOffsetPanel by remember { mutableStateOf(false) }
+    var showBrowseMenu by remember { mutableStateOf(false) }
+    var showFontPanel by remember { mutableStateOf(false) }
     var showLyricEditor by remember { mutableStateOf(false) }
     var editText by remember { mutableStateOf("") }
     var editError by remember { mutableStateOf(false) }
@@ -4053,52 +4057,25 @@ fun LyricsBrowseOverlay(
         } else {
             Spacer(Modifier.weight(1f))
         }
-        // 再検索（タグを指定して検索）
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF263238))
-                .pressScale()
-                .clickable { onOpenSearch() },
-            contentAlignment = Alignment.Center
-        ) {
-            LucideIcon(LucideSearch, size = 21.dp, color = Color.White)
-        }
-        // 編集（歌詞を手で編集）
-        if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF263238))
-                    .pressScale()
-                    .clickable {
-                        editText = buildLrcText(lines)
-                        editError = false
-                        publishPhase = 0
-                        publishMessage = ""
-                        showLyricEditor = true
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucidePencil, size = 21.dp, color = Color.White)
-            }
-        }
     }
-    // 閉じる（従来どおり右上の独立した✕）
-    Box(
+    // 閉じる（従来どおり右上の独立した✕、ラベル付き）
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(top = topPaddingDp + 48.dp, end = 22.dp)
-            .size(44.dp)
             .zIndex(95f)
-            .pressScale()
-            .clickable { onClose() },
-        contentAlignment = Alignment.Center
     ) {
-        LucideIcon(LucideX, size = 26.dp, color = Color.White.copy(alpha = 0.8f))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .pressScale()
+                .clickable { onClose() },
+            contentAlignment = Alignment.Center
+        ) {
+            LucideIcon(LucideX, size = 26.dp, color = Color.White.copy(alpha = 0.8f))
+        }
+        Text("閉じる", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp)
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -4189,72 +4166,145 @@ fun LyricsBrowseOverlay(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
+        if (showFontPanel) {
+            // フォントパネル: カラオケ風／ドパガキ／太字の切り替え
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1B2430).copy(alpha = 0.92f))
+                        .padding(vertical = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.pressScale().clickable { onToggleKaraokeUnderlay() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideMic, size = 19.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("カラオケ風", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (karaokeUnderlay) "ON" else "OFF", color = if (karaokeUnderlay) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable {
+                            if (!dopagaki) Toast.makeText(toastCtx, "ドパガキモード始動", Toast.LENGTH_SHORT).show()
+                            onToggleDopagaki()
+                        }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideSparkles, size = 19.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("ドパガキモード", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (dopagaki) "ON" else "OFF", color = if (dopagaki) Color(0xFFFFB300) else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { onToggleBold() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("B", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Text("太字", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (boldEnabled) "ON" else "OFF", color = if (boldEnabled) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+        if (showBrowseMenu) {
+            // ハンバーガーメニューの中身（文字の項目だけ、ラベルなし）
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF1B2430).copy(alpha = 0.92f))
+                        .padding(vertical = 6.dp)
+                ) {
+                    if (onSaveEditedLyrics != null && lines.isNotEmpty()) {
+                        Text(
+                            "編集",
+                            color = Color.White, fontSize = 14.sp,
+                            modifier = Modifier.pressScale().clickable {
+                                editText = buildLrcText(lines)
+                                editError = false
+                                publishPhase = 0
+                                publishMessage = ""
+                                showLyricEditor = true
+                                showBrowseMenu = false
+                            }.padding(horizontal = 18.dp, vertical = 10.dp)
+                        )
+                    }
+                    Text(
+                        "再検索",
+                        color = Color.White, fontSize = 14.sp,
+                        modifier = Modifier.pressScale().clickable {
+                            showBrowseMenu = false
+                            onOpenSearch()
+                        }.padding(horizontal = 18.dp, vertical = 10.dp)
+                    )
+                    Text(
+                        "タイミング調整",
+                        color = if (showOffsetPanel || lyricOffsetMs != 0L) accentColor else Color.White, fontSize = 14.sp,
+                        modifier = Modifier.pressScale().clickable {
+                            showOffsetPanel = !showOffsetPanel
+                            showBrowseMenu = false
+                        }.padding(horizontal = 18.dp, vertical = 10.dp)
+                    )
+                    Text(
+                        "翻訳",
+                        color = if (translationEnabled) accentColor else Color.White, fontSize = 14.sp,
+                        modifier = Modifier.pressScale().clickable { onToggleTranslation() }.padding(horizontal = 18.dp, vertical = 10.dp)
+                    )
+                    Text(
+                        "ホームに表示",
+                        color = if (homeLyricsEnabled) accentColor else Color.White, fontSize = 14.sp,
+                        modifier = Modifier.pressScale().clickable { onToggleHomeLyrics() }.padding(horizontal = 18.dp, vertical = 10.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            // カラオケ風（白抜き）のON/OFF。OFFで従来のグローの見た目に戻る
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (karaokeUnderlay) accentColor else Color(0xFF263238))
-                    .pressScale()
-                    .clickable { onToggleKaraokeUnderlay() },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideMic, size = 24.dp, color = Color.White)
+            // フォント(Aa): ラベル付き
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (showFontPanel) accentColor else Color(0xFF263238))
+                        .pressScale()
+                        .clickable {
+                            showFontPanel = !showFontPanel
+                            showBrowseMenu = false
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Aa", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text("フォント", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp)
             }
-            // 右: タイミング調整（オフセット）
+            Spacer(modifier = Modifier.weight(1f))
+            // ハンバーガーメニュー（ラベルなし）
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(if (showOffsetPanel || lyricOffsetMs != 0L) accentColor else Color(0xFF263238))
-                    .pressScale()
-                    .clickable { showOffsetPanel = !showOffsetPanel },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideTimer, size = 24.dp, color = Color.White)
-            }
-            // 翻訳ON/OFF（洋楽の対訳をPVの下に出す）
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (translationEnabled) accentColor else Color(0xFF263238))
-                    .pressScale()
-                    .clickable { onToggleTranslation() },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideLanguages, size = 24.dp, color = Color.White)
-            }
-            // ドパガキモードON/OFF
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (dopagaki) Color(0xFFFFB300) else Color(0xFF263238))
+                    .background(if (showBrowseMenu) accentColor else Color(0xFF263238))
                     .pressScale()
                     .clickable {
-                        if (!dopagaki) Toast.makeText(toastCtx, "ドパガキモード始動", Toast.LENGTH_SHORT).show()
-                        onToggleDopagaki()
+                        showBrowseMenu = !showBrowseMenu
+                        showFontPanel = false
                     },
                 contentAlignment = Alignment.Center
             ) {
-                LucideIcon(LucideSparkles, size = 24.dp, color = Color.White)
-            }
-            // ホーム画面の歌詞ON/OFF
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (homeLyricsEnabled) accentColor else Color(0xFF263238))
-                    .pressScale()
-                    .clickable { onToggleHomeLyrics() },
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(LucideCaptions, size = 24.dp, color = Color.White)
+                LucideIcon(LucideMenu, size = 24.dp, color = Color.White)
             }
         }
     }

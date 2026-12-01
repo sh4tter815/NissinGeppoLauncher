@@ -3311,6 +3311,11 @@ fun MainLauncherScreen() {
                     karaokeUnderlay = !karaokeUnderlay
                     repo.prefManager.setKaraokeUnderlayEnabled(karaokeUnderlay)
                 },
+                boldEnabled = lyricsBold,
+                onToggleBold = {
+                    lyricsBold = !lyricsBold
+                    repo.prefManager.setLyricsBold(lyricsBold)
+                },
                 onOpenSearch = { showLyricSearch = true },
                 onCloseBrowse = { isLyricsBrowsing = false }
             )
@@ -3816,6 +3821,8 @@ private fun LyricsBrowseOverlayHost(
     onToggleHomeLyrics: () -> Unit,
     karaokeUnderlay: Boolean,
     onToggleKaraokeUnderlay: () -> Unit,
+    boldEnabled: Boolean,
+    onToggleBold: () -> Unit,
     onOpenSearch: () -> Unit,
     onCloseBrowse: () -> Unit
 ) {
@@ -3875,6 +3882,8 @@ private fun LyricsBrowseOverlayHost(
         onToggleHomeLyrics = onToggleHomeLyrics,
         karaokeUnderlay = karaokeUnderlay,
         onToggleKaraokeUnderlay = onToggleKaraokeUnderlay,
+        boldEnabled = boldEnabled,
+        onToggleBold = onToggleBold,
         onClose = onCloseBrowse
     )
 }
