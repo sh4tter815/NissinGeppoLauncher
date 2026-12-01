@@ -489,17 +489,7 @@ fun MainLauncherScreen() {
     }
 
     // 音楽アプリのPVオーバーレイ向け: ホーム画面（ページ1）が見えている間だけ信号を送り続ける
-    LaunchedEffect(launcherResumed, currentLauncherPage) {
-        if (launcherResumed) {
-            sendMusicHomeSignal(context, currentLauncherPage == 1)
-            if (currentLauncherPage == 1) {
-                while (true) {
-                    delay(10000)
-                    sendMusicHomeSignal(context, true)
-                }
-            }
-        }
-    }
+    MusicHomeSignalReporter(resumed = launcherResumed, currentPage = currentLauncherPage)
 
     // 再生中セッションのアートワークを定期取得する（ホームの音楽ウィジェットと同じ方式）
     SessionArtPoller(
@@ -3376,11 +3366,9 @@ fun MainLauncherScreen() {
 
         // 歌詞フルスクリーン（横画面）: PVモードならPVだけ、1行/複数行モードなら曲名などと一緒に表示
         if (pvFullscreen && currentLauncherPage == 1) {
-            LyricsFullscreenOverlay(
+            LyricsFullscreenOverlayHost(
+                music = music,
                 pvTilt3d = disc3d,
-                lines = music.lyricLines,
-                positionMs = music.positionMs,
-                lyricOffsetMs = music.lyricOffsetMs,
                 displayMode = lyricsDisplayMode,
                 bold = lyricsBold && lyricsBoldScope != "home",
                 fontFamily = pvFontFamily,
@@ -3391,12 +3379,8 @@ fun MainLauncherScreen() {
                 thirdColor = effectiveThird,
                 karaokeUnderlay = karaokeUnderlay,
                 underlayHaloDp = karaokeHalo,
-                artwork = music.art,
                 artworkBackground = artworkBackground,
                 liquidEnabled = liquidBackground,
-                title = music.trackTitle,
-                artist = music.trackArtist,
-                album = music.trackAlbum,
                 partsEntry = pvPartsEntry,
                 dopagaki = dopagakiMode,
                 tiltX = discTiltX,
@@ -3406,10 +3390,8 @@ fun MainLauncherScreen() {
                 pvRuby = pvRuby,
                 pvInterludeArt = pvInterludeArt,
                 liquidSpeed = liquidSpeed,
-                liquidAlphaMul = liquidAlpha,
-                onClose = { pvFullscreen = false },
-                onSeek = { pos -> music.seekTo(pos) },
-                onNextTrack = { music.skipToNext() }
+                liquidAlpha = liquidAlpha,
+                onClose = { pvFullscreen = false }
             )
         }
 
@@ -3846,6 +3828,90 @@ private fun AppOptionDialogHost(
             repo.prefManager.saveFolder(newId, name, listOf(targetApp.packageName))
             onRefresh()
         }
+    )
+}
+
+/** 音楽アプリのPVオーバーレイ向けホーム信号の定期送信（Main本体のメソッドサイズ上限対策で分離） */
+@Composable
+private fun MusicHomeSignalReporter(resumed: Boolean, currentPage: Int) {
+    val context = LocalContext.current
+    LaunchedEffect(resumed, currentPage) {
+        if (resumed) {
+            sendMusicHomeSignal(context, currentPage == 1)
+            if (currentPage == 1) {
+                while (true) {
+                    delay(10000)
+                    sendMusicHomeSignal(context, true)
+                }
+            }
+        }
+    }
+}
+
+
+/** 歌詞フルスクリーン呼び出しの受け口（Main本体のメソッドサイズ上限対策で分離） */
+@Composable
+private fun LyricsFullscreenOverlayHost(
+    music: MusicController,
+    pvTilt3d: Boolean,
+    displayMode: String,
+    bold: Boolean,
+    fontFamily: FontFamily?,
+    enFontFamily: FontFamily?,
+    lyricWeight: FontWeight,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    karaokeUnderlay: Boolean,
+    underlayHaloDp: Float,
+    artworkBackground: Color?,
+    liquidEnabled: Boolean,
+    partsEntry: Boolean,
+    dopagaki: Boolean,
+    tiltX: State<Float>,
+    tiltY: State<Float>,
+    pvFontScale: Float,
+    pvBaseColor: Color,
+    pvRuby: Boolean,
+    pvInterludeArt: Boolean,
+    liquidSpeed: Float,
+    liquidAlpha: Float,
+    onClose: () -> Unit
+) {
+    LyricsFullscreenOverlay(
+        pvTilt3d = pvTilt3d,
+        lines = music.lyricLines,
+        positionMs = music.positionMs,
+        lyricOffsetMs = music.lyricOffsetMs,
+        displayMode = displayMode,
+        bold = bold,
+        fontFamily = fontFamily,
+        enFontFamily = enFontFamily,
+        lyricWeight = lyricWeight,
+        accentColor = accentColor,
+        subColor = subColor,
+        thirdColor = thirdColor,
+        karaokeUnderlay = karaokeUnderlay,
+        underlayHaloDp = underlayHaloDp,
+        artwork = music.art,
+        artworkBackground = artworkBackground,
+        liquidEnabled = liquidEnabled,
+        title = music.trackTitle,
+        artist = music.trackArtist,
+        album = music.trackAlbum,
+        partsEntry = partsEntry,
+        dopagaki = dopagaki,
+        tiltX = tiltX,
+        tiltY = tiltY,
+        pvFontScale = pvFontScale,
+        pvBaseColor = pvBaseColor,
+        pvRuby = pvRuby,
+        pvInterludeArt = pvInterludeArt,
+        liquidSpeed = liquidSpeed,
+        liquidAlphaMul = liquidAlpha,
+        onClose = onClose,
+        onSeek = { pos -> music.seekTo(pos) },
+        onNextTrack = { music.skipToNext() }
     )
 }
 
