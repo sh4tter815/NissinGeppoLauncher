@@ -1341,439 +1341,115 @@ fun MainLauncherScreen() {
                         )
                     }
                 1 -> {
-                    // --- 1: ホーム画面 ---
-                        LayoutClockPart(
-                            offsetX = clockOffsetX,
-                            offsetY = clockOffsetY,
-                            onOffsetChange = { dx, dy -> clockOffsetX += dx; clockOffsetY += dy },
-                            onOffsetSave = { repo.prefManager.setClockOffset(clockOffsetX, clockOffsetY) },
-                            scale = clockPartScale,
-                            onScaleChange = { d -> clockPartScale = (clockPartScale + d).coerceIn(0.5f, 2.5f) },
-                            onScaleSave = { repo.prefManager.setLayoutScale("clock", clockPartScale) },
-                            layoutEditMode = layoutEditMode,
-                            onEnterLayoutEdit = { layoutEditMode = true },
-                            accentColor = accentColor,
-                            topPaddingDp = topPaddingDp
-                        ) {
-                            Column {
-                            ClockWidget(
-                                showDate = false,
-                                showSeconds = false,
-                                horizontal = clockHorizontal,
-                                hour12 = clock12h,
-                                showBattery = false,
-                                wareki = dateWareki,
-                                modifier = Modifier.graphicsLayer {
-                                                                        if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                                lyricsLine = "",
-                                translationText = "",
-                                karaokeLine = null,
-                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
-                                karaokeSungColor = accentColor,
-                                lyricFontFamily = lyricsFontFamily,
-                                lyricEnFontFamily = lyricsEnFontArg,
-                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                                glowColor = accentColor,
-                                rainbowGlow = dopagakiMode
-                            )
-                            if (sleepRemainingMs > 0L) {
-                                val totalSec = sleepRemainingMs / 1000L
-                                val sleepText = if (totalSec >= 3600L) {
-                                    "スリープまで %d:%02d:%02d".format(totalSec / 3600L, (totalSec % 3600L) / 60L, totalSec % 60L)
-                                } else {
-                                    "スリープまで %d:%02d".format(totalSec / 60L, totalSec % 60L)
-                                }
-                                Text(text = sleepText, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
-                            }
-                            }
-                        }
-
-
-                    // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-                    if (lyricsEnabled && lyricsDisplayMode == "line" && !isLyricsBrowsing && (music.currentLineText.isNotBlank() || layoutEditMode)) {
-                        LayoutClockPart(
-                            offsetX = lyricsLineOffsetX,
-                            offsetY = lyricsLineOffsetY,
-                            onOffsetChange = { dx, dy -> lyricsLineOffsetX += dx; lyricsLineOffsetY += dy },
-                            onOffsetSave = { repo.prefManager.setLyricsLineOffset(lyricsLineOffsetX, lyricsLineOffsetY) },
-                            scale = lyricsLinePartScale,
-                            onScaleChange = { d -> lyricsLinePartScale = (lyricsLinePartScale + d).coerceIn(0.5f, 2.5f) },
-                            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_line", lyricsLinePartScale) },
-                            layoutEditMode = layoutEditMode,
-                            onEnterLayoutEdit = { layoutEditMode = true },
-                            accentColor = accentColor,
-                            topPaddingDp = topPaddingDp
-                        ) {
-                            LyricsLineView(
-                                lyricsLine = if (music.currentLineText.isNotBlank()) music.currentLineText else "現在の行のサンプル",
-                                translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
-                                karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
-                                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
-                                karaokeLineEndMs = run {
-                                    val curL = music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs }
-                                    if (curL == null) 0L else (music.lyricLines.firstOrNull { it.timeMs > curL.timeMs }?.timeMs ?: (curL.timeMs + 10000L))
-                                },
-                                lineWipe = lineSyncWipe,
-                                karaokeSungColor = accentColor,
-                                lyricFontFamily = lyricsFontFamily,
-                                lyricEnFontFamily = lyricsEnFontArg,
-                                glowColor = accentColor,
-                                rainbowGlow = dopagakiMode,
-                                dopagaki = dopagakiMode
-                            )
-                        }
-                    }
-
-                    // 日付（時計から分離。レイアウト編集で個別に移動できる）
-                        LayoutClockPart(
-                            offsetX = dateOffsetX,
-                            offsetY = dateOffsetY,
-                            onOffsetChange = { dx, dy -> dateOffsetX += dx; dateOffsetY += dy },
-                            onOffsetSave = { repo.prefManager.setDateOffset(dateOffsetX, dateOffsetY) },
-                            scale = datePartScale,
-                            onScaleChange = { d -> datePartScale = (datePartScale + d).coerceIn(0.5f, 2.5f) },
-                            onScaleSave = { repo.prefManager.setLayoutScale("date", datePartScale) },
-                            layoutEditMode = layoutEditMode,
-                            onEnterLayoutEdit = { layoutEditMode = true },
-                            accentColor = accentColor,
-                            topPaddingDp = topPaddingDp
-                        ) {
-                            ClockWidget(
-                                showTime = false,
-                                showBattery = false,
-                                wareki = dateWareki,
-                                modifier = Modifier.graphicsLayer {
-                                                                        if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                                glowColor = accentColor,
-                                rainbowGlow = dopagakiMode
-                            )
-                        }
-                    // バッテリー（時計から分離。レイアウト編集で個別に移動できる）
-                        if (clockBattery) {
-                            LayoutClockPart(
-                                offsetX = batteryOffsetX,
-                                offsetY = batteryOffsetY,
-                                onOffsetChange = { dx, dy -> batteryOffsetX += dx; batteryOffsetY += dy },
-                                onOffsetSave = { repo.prefManager.setBatteryOffset(batteryOffsetX, batteryOffsetY) },
-                                scale = batteryPartScale,
-                                onScaleChange = { d -> batteryPartScale = (batteryPartScale + d).coerceIn(0.5f, 2.5f) },
-                                onScaleSave = { repo.prefManager.setLayoutScale("battery", batteryPartScale) },
-                                layoutEditMode = layoutEditMode,
-                                onEnterLayoutEdit = { layoutEditMode = true },
-                                accentColor = accentColor,
-                                topPaddingDp = topPaddingDp
-                            ) {
-                            ClockWidget(
-                                showTime = false,
-                                showDate = false,
-                                showBattery = true,
-                                secondsOnly = false,
-                                wareki = dateWareki,
-                                modifier = Modifier.graphicsLayer {
-                                                                        if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                                glowColor = accentColor,
-                                rainbowGlow = dopagakiMode
-                            )
-                            }
-                        }
-
-                    // 秒（時計から分離。レイアウト編集で個別に移動できる）
-                        if (clockShowSeconds) {
-                            LayoutClockPart(
-                                offsetX = secondsOffsetX,
-                                offsetY = secondsOffsetY,
-                                onOffsetChange = { dx, dy -> secondsOffsetX += dx; secondsOffsetY += dy },
-                                onOffsetSave = { repo.prefManager.setSecondsOffset(secondsOffsetX, secondsOffsetY) },
-                                scale = secondsPartScale,
-                                onScaleChange = { d -> secondsPartScale = (secondsPartScale + d).coerceIn(0.5f, 2.5f) },
-                                onScaleSave = { repo.prefManager.setLayoutScale("seconds", secondsPartScale) },
-                                layoutEditMode = layoutEditMode,
-                                onEnterLayoutEdit = { layoutEditMode = true },
-                                accentColor = accentColor,
-                                topPaddingDp = topPaddingDp
-                            ) {
-                            ClockWidget(
-                                showTime = false,
-                                showDate = false,
-                                showBattery = false,
-                                secondsOnly = true,
-                                wareki = dateWareki,
-                                modifier = Modifier.graphicsLayer {
-                                                                        if (disc3d) {
-                                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                        rotationX = 27f + discTiltX.value
-                                        rotationY = discTiltY.value
-                                        cameraDistance = 6.5f * density
-                                    }
-                                },
-                                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
-                                glowColor = accentColor,
-                                rainbowGlow = dopagakiMode
-                            )
-                            }
-                        }
-
-                    // 複数行歌詞（時計から分離。レイアウト編集で個別に移動できる）
-                    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (music.lyricLines.isNotEmpty() || layoutEditMode)) {
-                        LayoutClockPart(
-                            offsetX = lyricsMultiOffsetX,
-                            offsetY = lyricsMultiOffsetY,
-                            onOffsetChange = { dx, dy -> lyricsMultiOffsetX += dx; lyricsMultiOffsetY += dy },
-                            onOffsetSave = { repo.prefManager.setLyricsMultiOffset(lyricsMultiOffsetX, lyricsMultiOffsetY) },
-                            scale = lyricsMultiPartScale,
-                            onScaleChange = { d -> lyricsMultiPartScale = (lyricsMultiPartScale + d).coerceIn(0.5f, 2.5f) },
-                            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_multi", lyricsMultiPartScale) },
-                            layoutEditMode = layoutEditMode,
-                            onEnterLayoutEdit = { layoutEditMode = true },
-                            accentColor = accentColor,
-                            topPaddingDp = topPaddingDp
-                        ) {
-                            LauncherMultiLineLyrics(
-                                lines = if (music.lyricLines.isNotEmpty()) music.lyricLines else listOf(
-                                    LyricLine(timeMs = 0L, text = "前の行のサンプル"),
-                                    LyricLine(timeMs = 1000L, text = "今の行のサンプル"),
-                                    LyricLine(timeMs = 2000L, text = "次の行のサンプル")
-                                ),
-                                positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
-                                lyricOffsetMs = music.lyricOffsetMs,
-                                translationEnabled = translationEnabled,
-                                translations = music.translations,
-                                fontFamily = pvFontFamily,
-                                enFontFamily = lyricsEnFontArg,
-                                lyricWeight = homeLyricWeight,
-                                accentColor = accentColor,
-                                screenWidthDp = screenWidthDp,
-                                topPaddingDp = topPaddingDp,
-                                dopagaki = dopagakiMode,
-                                lineWipe = lineSyncWipe,
-                                inLayoutPart = true
-                            )
-                        }
-                    }
-
-                    if (!vinylRackOpen) {
-                    DiscCarousel(
-                        itemCount = homeDiscCount,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                                                if (disc3d) {
-                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                    rotationX = 27f + discTiltX.value
-                                    rotationY = discTiltY.value
-                                    cameraDistance = 6.5f * density
-                                }
-                            },
-                        discCenterXDp = animatedDisc2CenterX,
-                        discCenterYDp = disc2CenterY + lyricsDiscDrop,
-                        discRadiusDp = disc2RadiusDp,
-                        stepAngle = appDiscStepAngle,
-                        isRightDisc = true,
-                        isLoopable = false,
-                        fadeLabelsOnScroll = false,
-                        state = homeDiscState,
-                        onHoldingChanged = { isHoldingRight = it },
-                        onEmptyTap = { },
-                        onLongPressEmpty = if (!layoutEditMode && !pvFullscreen && !isLyricsBrowsing) {
-                            {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                layoutEditMode = true
-                            }
-                        } else null
-                    ) { index, rad, labelAlpha, isSelected ->
-                        val homeEntry = homeEntries.getOrNull(index)
-                        if (homeEntry is HomeEntry.Folder) {
-                            DiscFolderItem(
-                                entry = homeEntry.folder,
-                                discCenterXDp = animatedDisc2CenterX,
-                                discCenterYDp = disc2CenterY + lyricsDiscDrop,
-                                discRadiusDp = disc2RadiusDp,
-                                rad = rad,
-                                labelAlpha = labelAlpha,
-                                textSizeSp = appDiscTextSize,
-                                iconSizeDp = appDiscIconSize,
-                                iconCornerPercent = iconCornerPercent,
-                                letterSpacingSp = appDiscLetterSpacing,
-                                accentColor = accentColor,
-                                subColor = subColor,
-                                thirdColor = thirdColor,
-                                monoBgMode = monoBgMode,
-                                monoFgMode = monoFgMode,
-                                isFocused = isSelected,
-                                iconTilt3d = disc3d,
-                                onFolderClick = { fid ->
-                                    if (isSelected) {
-                                        val chain = mutableListOf<String>()
-                                        var parent = folderParents[fid]
-                                        while (parent != null) {
-                                            chain.add(0, parent)
-                                            parent = folderParents[parent]
-                                        }
-                                        pendingFocusFolderId = fid
-                                        folderPath = chain
-                                        // 移動先の階層の子フォルダ一覧から対象の位置を求める
-                                        // （この時点の folderItemsWithNew は移動前の階層のものなので使えない）
-                                        val newChildren = folderList.filter { folderParents[it.first] == chain.lastOrNull() }
-                                        val targetIdx = newChildren.indexOfFirst { it.first == fid }
-                                        if (targetIdx >= 0) {
-                                            folderSelectedIndex = targetIdx
-                                            // フォルダページ未表示の間は円盤の項目数が前回表示時のまま残り、
-                                            // animateToIndex の範囲クランプで別のフォルダに合ってしまうため先に同期する
-                                            folderDiscState.itemCount = newChildren.size + 1 + if (chain.isNotEmpty()) 1 else 0
-                                            folderDiscState.animateToIndex(targetIdx)
-                                        }
-                                        changePageWithTransition(3)
-                                    } else {
-                                        homeDiscState.animateToIndex(index)
-                                    }
-                                },
-                                onAppClick = { },
-                                onAppLongClick = { },
-                                onNewFolderClick = { },
-                                onFolderLongClick = { fid -> folderOptionTargetId = fid },
-                                showLabels = labelsWhilePlaying || !isBigDiscLayout,
-                                isFavorite = true
-                            )
-                        }
-                        if (favEditItemCount == 1 && index == homeEntries.size) {
-                            val editOuterR = disc2RadiusDp + 8f
-                            val editInnerR = disc2RadiusDp - 18f
-                            val editLabelX = animatedDisc2CenterX + editOuterR * cos(rad)
-                            val editLabelY = disc2CenterY + lyricsDiscDrop + editOuterR * sin(rad)
-                            val editIconX = animatedDisc2CenterX + editInnerR * cos(rad)
-                            val editIconY = disc2CenterY + lyricsDiscDrop + editInnerR * sin(rad)
-                            val openFavReorder = {
-                                if (isSelected) {
-                                    favSortList = homeEntries
-                                    showFavReorderDialog = true
-                                } else {
-                                    homeDiscState.animateToIndex(index)
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .offset(x = (editIconX - ((appDiscIconSize + 14f) / 2f)).dp, y = (editIconY - ((appDiscIconSize + 14f) / 2f)).dp)
-                                    .size((appDiscIconSize + 14f).dp)
-                                    .pressScale()
-                                    .clickable { openFavReorder() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                WhiteEditIcon(size = 20.dp, color = Color.White)
-                            }
-                            if (!isBigDiscLayout) {
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = (editLabelX - 240f).dp, y = (editLabelY - 22f).dp)
-                                        .width(240.dp)
-                                        .height(44.dp),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.End,
-                                        modifier = Modifier
-                                            .wrapContentSize()
-                                            .clickable { openFavReorder() }
-                                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = "並び替え",
-                                            color = if (isSelected) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
-                                            fontSize = appDiscTextSize.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            letterSpacing = appDiscLetterSpacing.sp,
-                                            textAlign = TextAlign.End,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        if (homeEntry is HomeEntry.App) {
-                            DiscAppItem(
-                                item = homeEntry.item,
-                                discCenterXDp = animatedDisc2CenterX,
-                                discCenterYDp = disc2CenterY + lyricsDiscDrop,
-                                discRadiusDp = disc2RadiusDp,
-                                rad = rad,
-                                labelAlpha = labelAlpha,
-                                textSizeSp = appDiscTextSize,
-                                iconSizeDp = appDiscIconSize,
-                                iconCornerPercent = iconCornerPercent,
-                                letterSpacingSp = appDiscLetterSpacing,
-                                accentColor = accentColor,
-                                subColor = subColor,
-                                thirdColor = thirdColor,
-                                monoBgMode = monoBgMode,
-                                monoFgMode = monoFgMode,
-                                selectedPackages = null,
-                                iconTilt3d = disc3d,
-                                rainbowGlow = dopagakiMode,
-                                showLabels = labelsWhilePlaying || !isBigDiscLayout,
-                                isFocused = isSelected,
-                                onAppClick = { app ->
-                                    if (isSelected) onAppClick(app.packageName) else homeDiscState.animateToIndex(index)
-                                },
-                                onLongClick = { selectedAppForOption = it }
-                            )
-                        }
-                    }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .zIndex(50f)
-                            .graphicsLayer {
-                                                                if (disc3d) {
-                                    transformOrigin = TransformOrigin(0.5f, 0.5f)
-                                    rotationX = 27f + discTiltX.value
-                                    rotationY = discTiltY.value
-                                    cameraDistance = 6.5f * density
-                                }
-                            }
-                    ) {
-                        MusicVinylWidget(
-                            modifier = Modifier.fillMaxSize(),
-                            discCenterXDp = animatedDisc1CenterX,
-                            discCenterYDp = disc1CenterY + lyricsDiscDrop,
-                            discRadiusDp = disc1RadiusDp,
-                            accentColor = accentColor,
-                            subColor = subColor,
-                            thirdColor = thirdColor,
-                            paletteArtKey = paletteArtKey,
-                            rainbowGlow = dopagakiMode,
-                            textStartAngle = lyricsTextAngle,
-                            artworkTilt3d = disc3d,
-                            tonearmScaleOverride = tonearmScale,
-                            spinFrozen = isLyricsBrowsing || pvFullscreen,
-                            onRackVisibilityChanged = { vinylRackOpen = it },
-                            onThemeSettingsRequest = {
-                                repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
-                                changePageWithTransition(0)
-                            }
-                        )
-                    }
+                    HomePageSection(
+                        haptic = haptic,
+                        topPaddingDp = topPaddingDp,
+                        screenWidthDp = screenWidthDp,
+                        repo = repo,
+                        monoBgMode = monoBgMode,
+                        monoFgMode = monoFgMode,
+                        disc3d = disc3d,
+                        discTiltX = discTiltX,
+                        discTiltY = discTiltY,
+                        dateDisplayMode = dateDisplayMode,
+                        music = music,
+                        paletteArtKey = paletteArtKey,
+                        lyricsDisplayMode = lyricsDisplayMode,
+                        lyricsEnabled = lyricsEnabled,
+                        sleepRemainingMs = sleepRemainingMs,
+                        clockShowSeconds = clockShowSeconds,
+                        clockHorizontal = clockHorizontal,
+                        clock12h = clock12h,
+                        clockBattery = clockBattery,
+                        dateWareki = dateWareki,
+                        labelsWhilePlaying = labelsWhilePlaying,
+                        layoutEditMode = layoutEditMode,
+                        clockOffsetX = clockOffsetX,
+                        clockOffsetY = clockOffsetY,
+                        dateOffsetX = dateOffsetX,
+                        dateOffsetY = dateOffsetY,
+                        batteryOffsetX = batteryOffsetX,
+                        batteryOffsetY = batteryOffsetY,
+                        secondsOffsetX = secondsOffsetX,
+                        secondsOffsetY = secondsOffsetY,
+                        clockPartScale = clockPartScale,
+                        datePartScale = datePartScale,
+                        batteryPartScale = batteryPartScale,
+                        secondsPartScale = secondsPartScale,
+                        lyricsLineOffsetX = lyricsLineOffsetX,
+                        lyricsLineOffsetY = lyricsLineOffsetY,
+                        lyricsLinePartScale = lyricsLinePartScale,
+                        lyricsMultiOffsetX = lyricsMultiOffsetX,
+                        lyricsMultiOffsetY = lyricsMultiOffsetY,
+                        lyricsMultiPartScale = lyricsMultiPartScale,
+                        tonearmScale = tonearmScale,
+                        dopagakiMode = dopagakiMode,
+                        isLyricsBrowsing = isLyricsBrowsing,
+                        pvFullscreen = pvFullscreen,
+                        translationEnabled = translationEnabled,
+                        lineSyncWipe = lineSyncWipe,
+                        vinylRackOpen = vinylRackOpen,
+                        accentColor = accentColor,
+                        subColor = subColor,
+                        thirdColor = thirdColor,
+                        selectedAppForOption = selectedAppForOption,
+                        folderOptionTargetId = folderOptionTargetId,
+                        favSortList = favSortList,
+                        folderParents = folderParents,
+                        folderList = folderList,
+                        folderItemsWithNew = folderItemsWithNew,
+                        folderDiscState = folderDiscState,
+                        folderSelectedIndex = folderSelectedIndex,
+                        homeDiscState = homeDiscState,
+                        homeEntries = homeEntries,
+                        favEditItemCount = favEditItemCount,
+                        homeDiscCount = homeDiscCount,
+                        isBigDiscLayout = isBigDiscLayout,
+                        disc1RadiusDp = disc1RadiusDp,
+                        disc1CenterY = disc1CenterY,
+                        disc2RadiusDp = disc2RadiusDp,
+                        disc2CenterY = disc2CenterY,
+                        lyricsDiscDrop = lyricsDiscDrop,
+                        lyricsTextAngle = lyricsTextAngle,
+                        isHoldingRight = isHoldingRight,
+                        stepAngle = stepAngle,
+                        animatedDisc1CenterX = animatedDisc1CenterX,
+                        animatedDisc2CenterX = animatedDisc2CenterX,
+                        onAppClick = onAppClick,
+                        changePageWithTransition = { p -> changePageWithTransition(p) },
+                        appDiscIconSize = appDiscIconSize,
+                        iconCornerPercent = iconCornerPercent,
+                        appDiscTextSize = appDiscTextSize,
+                        appDiscLetterSpacing = appDiscLetterSpacing,
+                        appDiscStepAngle = appDiscStepAngle,
+                        lyricsFontFamily = lyricsFontFamily,
+                        pvFontFamily = pvFontFamily,
+                        lyricsEnFontArg = lyricsEnFontArg,
+                        lyricWeight = lyricWeight,
+                        homeLyricWeight = homeLyricWeight,
+                        onLayoutEditModeChange = { v -> layoutEditMode = v },
+                        onClockOffsetChange = { x, y -> clockOffsetX = x; clockOffsetY = y },
+                        onDateOffsetChange = { x, y -> dateOffsetX = x; dateOffsetY = y },
+                        onBatteryOffsetChange = { x, y -> batteryOffsetX = x; batteryOffsetY = y },
+                        onSecondsOffsetChange = { x, y -> secondsOffsetX = x; secondsOffsetY = y },
+                        onLyricsLineOffsetChange = { x, y -> lyricsLineOffsetX = x; lyricsLineOffsetY = y },
+                        onLyricsMultiOffsetChange = { x, y -> lyricsMultiOffsetX = x; lyricsMultiOffsetY = y },
+                        onClockPartScaleChange = { v -> clockPartScale = v },
+                        onDatePartScaleChange = { v -> datePartScale = v },
+                        onBatteryPartScaleChange = { v -> batteryPartScale = v },
+                        onSecondsPartScaleChange = { v -> secondsPartScale = v },
+                        onLyricsLinePartScaleChange = { v -> lyricsLinePartScale = v },
+                        onLyricsMultiPartScaleChange = { v -> lyricsMultiPartScale = v },
+                        onFolderOptionTargetChange = { v -> folderOptionTargetId = v },
+                        onFolderPathChange = { v -> folderPath = v },
+                        onPendingFocusFolderChange = { v -> pendingFocusFolderId = v },
+                        onFolderSelectedIndexChange = { v -> folderSelectedIndex = v },
+                        onSelectedAppForOptionChange = { v -> selectedAppForOption = v },
+                        onShowFavReorderDialogChange = { v -> showFavReorderDialog = v },
+                        onHoldingRightChange = { v -> isHoldingRight = v },
+                        onVinylRackOpenChange = { v -> vinylRackOpen = v },
+                        onFavSortListChange = { v -> favSortList = v },
+                    )
                 }
                 2 -> {
                     // --- 2: アプリ一覧画面 ---
@@ -3577,6 +3253,551 @@ fun MainLauncherScreen() {
  * 背景は暗い画素の平均色（なければ全体平均を暗く落とす）。
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
+@Composable
+private fun HomePageSection(
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback,
+    topPaddingDp: Dp,
+    screenWidthDp: Float,
+    repo: AppRepository,
+    monoBgMode: String,
+    monoFgMode: String,
+    disc3d: Boolean,
+    discTiltX: State<Float>,
+    discTiltY: State<Float>,
+    dateDisplayMode: String,
+    music: MusicController,
+    paletteArtKey: String,
+    lyricsDisplayMode: String,
+    lyricsEnabled: Boolean,
+    sleepRemainingMs: Long,
+    clockShowSeconds: Boolean,
+    clockHorizontal: Boolean,
+    clock12h: Boolean,
+    clockBattery: Boolean,
+    dateWareki: Boolean,
+    labelsWhilePlaying: Boolean,
+    layoutEditMode: Boolean,
+    clockOffsetX: Float,
+    clockOffsetY: Float,
+    dateOffsetX: Float,
+    dateOffsetY: Float,
+    batteryOffsetX: Float,
+    batteryOffsetY: Float,
+    secondsOffsetX: Float,
+    secondsOffsetY: Float,
+    clockPartScale: Float,
+    datePartScale: Float,
+    batteryPartScale: Float,
+    secondsPartScale: Float,
+    lyricsLineOffsetX: Float,
+    lyricsLineOffsetY: Float,
+    lyricsLinePartScale: Float,
+    lyricsMultiOffsetX: Float,
+    lyricsMultiOffsetY: Float,
+    lyricsMultiPartScale: Float,
+    tonearmScale: Float,
+    dopagakiMode: Boolean,
+    isLyricsBrowsing: Boolean,
+    pvFullscreen: Boolean,
+    translationEnabled: Boolean,
+    lineSyncWipe: Boolean,
+    vinylRackOpen: Boolean,
+    accentColor: Color,
+    subColor: Color,
+    thirdColor: Color,
+    selectedAppForOption: AppInfo?,
+    folderOptionTargetId: String?,
+    favSortList: List<HomeEntry>,
+    folderParents: Map<String, String>,
+    folderList: List<Pair<String, String>>,
+    folderItemsWithNew: List<Pair<String, String>>,
+    folderDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    folderSelectedIndex: Int,
+    homeDiscState: com.example.nissingeppolauncher.ui.components.DiscCarouselState,
+    homeEntries: List<HomeEntry>,
+    favEditItemCount: Int,
+    homeDiscCount: Int,
+    isBigDiscLayout: Boolean,
+    disc1RadiusDp: Float,
+    disc1CenterY: Float,
+    disc2RadiusDp: Float,
+    disc2CenterY: Float,
+    lyricsDiscDrop: Float,
+    lyricsTextAngle: Float,
+    isHoldingRight: Boolean,
+    stepAngle: Float,
+    animatedDisc1CenterX: Float,
+    animatedDisc2CenterX: Float,
+    onAppClick: (String) -> Unit,
+    changePageWithTransition: (Int) -> Unit,
+    appDiscIconSize: Float,
+    iconCornerPercent: Int,
+    appDiscTextSize: Float,
+    appDiscLetterSpacing: Float,
+    appDiscStepAngle: Float,
+    lyricsFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    pvFontFamily: androidx.compose.ui.text.font.FontFamily?,
+    lyricsEnFontArg: androidx.compose.ui.text.font.FontFamily?,
+    lyricWeight: androidx.compose.ui.text.font.FontWeight,
+    homeLyricWeight: androidx.compose.ui.text.font.FontWeight,
+    onLayoutEditModeChange: (Boolean) -> Unit,
+    onClockOffsetChange: (Float, Float) -> Unit,
+    onDateOffsetChange: (Float, Float) -> Unit,
+    onBatteryOffsetChange: (Float, Float) -> Unit,
+    onSecondsOffsetChange: (Float, Float) -> Unit,
+    onLyricsLineOffsetChange: (Float, Float) -> Unit,
+    onLyricsMultiOffsetChange: (Float, Float) -> Unit,
+    onClockPartScaleChange: (Float) -> Unit,
+    onDatePartScaleChange: (Float) -> Unit,
+    onBatteryPartScaleChange: (Float) -> Unit,
+    onSecondsPartScaleChange: (Float) -> Unit,
+    onLyricsLinePartScaleChange: (Float) -> Unit,
+    onLyricsMultiPartScaleChange: (Float) -> Unit,
+    onFolderOptionTargetChange: (String?) -> Unit,
+    onFolderPathChange: (List<String>) -> Unit,
+    onPendingFocusFolderChange: (String?) -> Unit,
+    onFolderSelectedIndexChange: (Int) -> Unit,
+    onSelectedAppForOptionChange: (AppInfo?) -> Unit,
+    onShowFavReorderDialogChange: (Boolean) -> Unit,
+    onHoldingRightChange: (Boolean) -> Unit,
+    onVinylRackOpenChange: (Boolean) -> Unit,
+    onFavSortListChange: (List<HomeEntry>) -> Unit
+) {
+    // --- 1: ホーム画面 ---
+        LayoutClockPart(
+            offsetX = clockOffsetX,
+            offsetY = clockOffsetY,
+            onOffsetChange = { dx, dy -> onClockOffsetChange(clockOffsetX + dx, clockOffsetY + dy) },
+            onOffsetSave = { repo.prefManager.setClockOffset(clockOffsetX, clockOffsetY) },
+            scale = clockPartScale,
+            onScaleChange = { d -> onClockPartScaleChange((clockPartScale + d).coerceIn(0.5f, 2.5f)) },
+            onScaleSave = { repo.prefManager.setLayoutScale("clock", clockPartScale) },
+            layoutEditMode = layoutEditMode,
+            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+            accentColor = accentColor,
+            topPaddingDp = topPaddingDp
+        ) {
+            Column {
+            ClockWidget(
+                showDate = false,
+                showSeconds = false,
+                horizontal = clockHorizontal,
+                hour12 = clock12h,
+                showBattery = false,
+                wareki = dateWareki,
+                modifier = Modifier.graphicsLayer {
+                                                        if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+                lyricsLine = "",
+                translationText = "",
+                karaokeLine = null,
+                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
+                karaokeSungColor = accentColor,
+                lyricFontFamily = lyricsFontFamily,
+                lyricEnFontFamily = lyricsEnFontArg,
+                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                glowColor = accentColor,
+                rainbowGlow = dopagakiMode
+            )
+            if (sleepRemainingMs > 0L) {
+                val totalSec = sleepRemainingMs / 1000L
+                val sleepText = if (totalSec >= 3600L) {
+                    "スリープまで %d:%02d:%02d".format(totalSec / 3600L, (totalSec % 3600L) / 60L, totalSec % 60L)
+                } else {
+                    "スリープまで %d:%02d".format(totalSec / 60L, totalSec % 60L)
+                }
+                Text(text = sleepText, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+            }
+            }
+        }
+
+
+    // 1行歌詞（時計から分離。レイアウト編集で個別に移動できる）
+    if (lyricsEnabled && lyricsDisplayMode == "line" && !isLyricsBrowsing && (music.currentLineText.isNotBlank() || layoutEditMode)) {
+        LayoutClockPart(
+            offsetX = lyricsLineOffsetX,
+            offsetY = lyricsLineOffsetY,
+            onOffsetChange = { dx, dy -> onLyricsLineOffsetChange(lyricsLineOffsetX + dx, lyricsLineOffsetY + dy) },
+            onOffsetSave = { repo.prefManager.setLyricsLineOffset(lyricsLineOffsetX, lyricsLineOffsetY) },
+            scale = lyricsLinePartScale,
+            onScaleChange = { d -> onLyricsLinePartScaleChange((lyricsLinePartScale + d).coerceIn(0.5f, 2.5f)) },
+            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_line", lyricsLinePartScale) },
+            layoutEditMode = layoutEditMode,
+            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+            accentColor = accentColor,
+            topPaddingDp = topPaddingDp
+        ) {
+            LyricsLineView(
+                lyricsLine = if (music.currentLineText.isNotBlank()) music.currentLineText else "現在の行のサンプル",
+                translationText = if (translationEnabled && music.currentLineText.isNotBlank()) music.translations?.getOrNull(music.lyricLines.indexOfLast { it.timeMs <= music.positionMs + music.lyricOffsetMs }) ?: "" else "",
+                karaokeLine = if (music.currentLineText.isNotBlank()) music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs } else null,
+                karaokePositionMs = music.positionMs + music.lyricOffsetMs,
+                karaokeLineEndMs = run {
+                    val curL = music.lyricLines.lastOrNull { it.timeMs <= music.positionMs + music.lyricOffsetMs }
+                    if (curL == null) 0L else (music.lyricLines.firstOrNull { it.timeMs > curL.timeMs }?.timeMs ?: (curL.timeMs + 10000L))
+                },
+                lineWipe = lineSyncWipe,
+                karaokeSungColor = accentColor,
+                lyricFontFamily = lyricsFontFamily,
+                lyricEnFontFamily = lyricsEnFontArg,
+                glowColor = accentColor,
+                rainbowGlow = dopagakiMode,
+                dopagaki = dopagakiMode
+            )
+        }
+    }
+
+    // 日付（時計から分離。レイアウト編集で個別に移動できる）
+        LayoutClockPart(
+            offsetX = dateOffsetX,
+            offsetY = dateOffsetY,
+            onOffsetChange = { dx, dy -> onDateOffsetChange(dateOffsetX + dx, dateOffsetY + dy) },
+            onOffsetSave = { repo.prefManager.setDateOffset(dateOffsetX, dateOffsetY) },
+            scale = datePartScale,
+            onScaleChange = { d -> onDatePartScaleChange((datePartScale + d).coerceIn(0.5f, 2.5f)) },
+            onScaleSave = { repo.prefManager.setLayoutScale("date", datePartScale) },
+            layoutEditMode = layoutEditMode,
+            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+            accentColor = accentColor,
+            topPaddingDp = topPaddingDp
+        ) {
+            ClockWidget(
+                showTime = false,
+                showBattery = false,
+                wareki = dateWareki,
+                modifier = Modifier.graphicsLayer {
+                                                        if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                glowColor = accentColor,
+                rainbowGlow = dopagakiMode
+            )
+        }
+    // バッテリー（時計から分離。レイアウト編集で個別に移動できる）
+        if (clockBattery) {
+            LayoutClockPart(
+                offsetX = batteryOffsetX,
+                offsetY = batteryOffsetY,
+                onOffsetChange = { dx, dy -> onBatteryOffsetChange(batteryOffsetX + dx, batteryOffsetY + dy) },
+                onOffsetSave = { repo.prefManager.setBatteryOffset(batteryOffsetX, batteryOffsetY) },
+                scale = batteryPartScale,
+                onScaleChange = { d -> onBatteryPartScaleChange((batteryPartScale + d).coerceIn(0.5f, 2.5f)) },
+                onScaleSave = { repo.prefManager.setLayoutScale("battery", batteryPartScale) },
+                layoutEditMode = layoutEditMode,
+                onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+                accentColor = accentColor,
+                topPaddingDp = topPaddingDp
+            ) {
+            ClockWidget(
+                showTime = false,
+                showDate = false,
+                showBattery = true,
+                secondsOnly = false,
+                wareki = dateWareki,
+                modifier = Modifier.graphicsLayer {
+                                                        if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                glowColor = accentColor,
+                rainbowGlow = dopagakiMode
+            )
+            }
+        }
+
+    // 秒（時計から分離。レイアウト編集で個別に移動できる）
+        if (clockShowSeconds) {
+            LayoutClockPart(
+                offsetX = secondsOffsetX,
+                offsetY = secondsOffsetY,
+                onOffsetChange = { dx, dy -> onSecondsOffsetChange(secondsOffsetX + dx, secondsOffsetY + dy) },
+                onOffsetSave = { repo.prefManager.setSecondsOffset(secondsOffsetX, secondsOffsetY) },
+                scale = secondsPartScale,
+                onScaleChange = { d -> onSecondsPartScaleChange((secondsPartScale + d).coerceIn(0.5f, 2.5f)) },
+                onScaleSave = { repo.prefManager.setLayoutScale("seconds", secondsPartScale) },
+                layoutEditMode = layoutEditMode,
+                onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+                accentColor = accentColor,
+                topPaddingDp = topPaddingDp
+            ) {
+            ClockWidget(
+                showTime = false,
+                showDate = false,
+                showBattery = false,
+                secondsOnly = true,
+                wareki = dateWareki,
+                modifier = Modifier.graphicsLayer {
+                                                        if (disc3d) {
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        rotationX = 27f + discTiltX.value
+                        rotationY = discTiltY.value
+                        cameraDistance = 6.5f * density
+                    }
+                },
+                dateMode = if (lyricsDisplayMode == "video" && music.lyricLines.isNotEmpty()) "sideways" else dateDisplayMode,
+                glowColor = accentColor,
+                rainbowGlow = dopagakiMode
+            )
+            }
+        }
+
+    // 複数行歌詞（時計から分離。レイアウト編集で個別に移動できる）
+    if (lyricsEnabled && lyricsDisplayMode == "multi" && !isLyricsBrowsing && (music.lyricLines.isNotEmpty() || layoutEditMode)) {
+        LayoutClockPart(
+            offsetX = lyricsMultiOffsetX,
+            offsetY = lyricsMultiOffsetY,
+            onOffsetChange = { dx, dy -> onLyricsMultiOffsetChange(lyricsMultiOffsetX + dx, lyricsMultiOffsetY + dy) },
+            onOffsetSave = { repo.prefManager.setLyricsMultiOffset(lyricsMultiOffsetX, lyricsMultiOffsetY) },
+            scale = lyricsMultiPartScale,
+            onScaleChange = { d -> onLyricsMultiPartScaleChange((lyricsMultiPartScale + d).coerceIn(0.5f, 2.5f)) },
+            onScaleSave = { repo.prefManager.setLayoutScale("lyrics_multi", lyricsMultiPartScale) },
+            layoutEditMode = layoutEditMode,
+            onEnterLayoutEdit = { onLayoutEditModeChange(true) },
+            accentColor = accentColor,
+            topPaddingDp = topPaddingDp
+        ) {
+            LauncherMultiLineLyrics(
+                lines = if (music.lyricLines.isNotEmpty()) music.lyricLines else listOf(
+                    LyricLine(timeMs = 0L, text = "前の行のサンプル"),
+                    LyricLine(timeMs = 1000L, text = "今の行のサンプル"),
+                    LyricLine(timeMs = 2000L, text = "次の行のサンプル")
+                ),
+                positionMs = if (music.lyricLines.isNotEmpty()) music.positionMs else 1000L,
+                lyricOffsetMs = music.lyricOffsetMs,
+                translationEnabled = translationEnabled,
+                translations = music.translations,
+                fontFamily = pvFontFamily,
+                enFontFamily = lyricsEnFontArg,
+                lyricWeight = homeLyricWeight,
+                accentColor = accentColor,
+                screenWidthDp = screenWidthDp,
+                topPaddingDp = topPaddingDp,
+                dopagaki = dopagakiMode,
+                lineWipe = lineSyncWipe,
+                inLayoutPart = true
+            )
+        }
+    }
+
+    if (!vinylRackOpen) {
+    DiscCarousel(
+        itemCount = homeDiscCount,
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                                                if (disc3d) {
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    rotationX = 27f + discTiltX.value
+                    rotationY = discTiltY.value
+                    cameraDistance = 6.5f * density
+                }
+            },
+        discCenterXDp = animatedDisc2CenterX,
+        discCenterYDp = disc2CenterY + lyricsDiscDrop,
+        discRadiusDp = disc2RadiusDp,
+        stepAngle = appDiscStepAngle,
+        isRightDisc = true,
+        isLoopable = false,
+        fadeLabelsOnScroll = false,
+        state = homeDiscState,
+        onHoldingChanged = { onHoldingRightChange(it) },
+        onEmptyTap = { },
+        onLongPressEmpty = if (!layoutEditMode && !pvFullscreen && !isLyricsBrowsing) {
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onLayoutEditModeChange(true)
+            }
+        } else null
+    ) { index, rad, labelAlpha, isSelected ->
+        val homeEntry = homeEntries.getOrNull(index)
+        if (homeEntry is HomeEntry.Folder) {
+            DiscFolderItem(
+                entry = homeEntry.folder,
+                discCenterXDp = animatedDisc2CenterX,
+                discCenterYDp = disc2CenterY + lyricsDiscDrop,
+                discRadiusDp = disc2RadiusDp,
+                rad = rad,
+                labelAlpha = labelAlpha,
+                textSizeSp = appDiscTextSize,
+                iconSizeDp = appDiscIconSize,
+                iconCornerPercent = iconCornerPercent,
+                letterSpacingSp = appDiscLetterSpacing,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                monoBgMode = monoBgMode,
+                monoFgMode = monoFgMode,
+                isFocused = isSelected,
+                iconTilt3d = disc3d,
+                onFolderClick = { fid ->
+                    if (isSelected) {
+                        val chain = mutableListOf<String>()
+                        var parent = folderParents[fid]
+                        while (parent != null) {
+                            chain.add(0, parent)
+                            parent = folderParents[parent]
+                        }
+                        onPendingFocusFolderChange(fid)
+                        onFolderPathChange(chain)
+                        // 移動先の階層の子フォルダ一覧から対象の位置を求める
+                        // （この時点の folderItemsWithNew は移動前の階層のものなので使えない）
+                        val newChildren = folderList.filter { folderParents[it.first] == chain.lastOrNull() }
+                        val targetIdx = newChildren.indexOfFirst { it.first == fid }
+                        if (targetIdx >= 0) {
+                            onFolderSelectedIndexChange(targetIdx)
+                            // フォルダページ未表示の間は円盤の項目数が前回表示時のまま残り、
+                            // animateToIndex の範囲クランプで別のフォルダに合ってしまうため先に同期する
+                            folderDiscState.itemCount = newChildren.size + 1 + if (chain.isNotEmpty()) 1 else 0
+                            folderDiscState.animateToIndex(targetIdx)
+                        }
+                        changePageWithTransition(3)
+                    } else {
+                        homeDiscState.animateToIndex(index)
+                    }
+                },
+                onAppClick = { },
+                onAppLongClick = { },
+                onNewFolderClick = { },
+                onFolderLongClick = { fid -> onFolderOptionTargetChange(fid) },
+                showLabels = labelsWhilePlaying || !isBigDiscLayout,
+                isFavorite = true
+            )
+        }
+        if (favEditItemCount == 1 && index == homeEntries.size) {
+            val editOuterR = disc2RadiusDp + 8f
+            val editInnerR = disc2RadiusDp - 18f
+            val editLabelX = animatedDisc2CenterX + editOuterR * cos(rad)
+            val editLabelY = disc2CenterY + lyricsDiscDrop + editOuterR * sin(rad)
+            val editIconX = animatedDisc2CenterX + editInnerR * cos(rad)
+            val editIconY = disc2CenterY + lyricsDiscDrop + editInnerR * sin(rad)
+            val openFavReorder = {
+                if (isSelected) {
+                    onFavSortListChange(homeEntries)
+                    onShowFavReorderDialogChange(true)
+                } else {
+                    homeDiscState.animateToIndex(index)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .offset(x = (editIconX - ((appDiscIconSize + 14f) / 2f)).dp, y = (editIconY - ((appDiscIconSize + 14f) / 2f)).dp)
+                    .size((appDiscIconSize + 14f).dp)
+                    .pressScale()
+                    .clickable { openFavReorder() },
+                contentAlignment = Alignment.Center
+            ) {
+                WhiteEditIcon(size = 20.dp, color = Color.White)
+            }
+            if (!isBigDiscLayout) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = (editLabelX - 240f).dp, y = (editLabelY - 22f).dp)
+                        .width(240.dp)
+                        .height(44.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End,
+                        modifier = Modifier
+                            .wrapContentSize()
+                            .clickable { openFavReorder() }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "並び替え",
+                            color = if (isSelected) brightTextColor(accentColor).copy(alpha = labelAlpha) else Color.White.copy(alpha = 0.9f * labelAlpha),
+                            fontSize = appDiscTextSize.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            letterSpacing = appDiscLetterSpacing.sp,
+                            textAlign = TextAlign.End,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+        if (homeEntry is HomeEntry.App) {
+            DiscAppItem(
+                item = homeEntry.item,
+                discCenterXDp = animatedDisc2CenterX,
+                discCenterYDp = disc2CenterY + lyricsDiscDrop,
+                discRadiusDp = disc2RadiusDp,
+                rad = rad,
+                labelAlpha = labelAlpha,
+                textSizeSp = appDiscTextSize,
+                iconSizeDp = appDiscIconSize,
+                iconCornerPercent = iconCornerPercent,
+                letterSpacingSp = appDiscLetterSpacing,
+                accentColor = accentColor,
+                subColor = subColor,
+                thirdColor = thirdColor,
+                monoBgMode = monoBgMode,
+                monoFgMode = monoFgMode,
+                selectedPackages = null,
+                iconTilt3d = disc3d,
+                rainbowGlow = dopagakiMode,
+                showLabels = labelsWhilePlaying || !isBigDiscLayout,
+                isFocused = isSelected,
+                onAppClick = { app ->
+                    if (isSelected) onAppClick(app.packageName) else homeDiscState.animateToIndex(index)
+                },
+                onLongClick = { onSelectedAppForOptionChange(it) }
+            )
+        }
+    }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(50f)
+            .graphicsLayer {
+                                                if (disc3d) {
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    rotationX = 27f + discTiltX.value
+                    rotationY = discTiltY.value
+                    cameraDistance = 6.5f * density
+                }
+            }
+    ) {
+        MusicVinylWidget(
+            modifier = Modifier.fillMaxSize(),
+            discCenterXDp = animatedDisc1CenterX,
+            discCenterYDp = disc1CenterY + lyricsDiscDrop,
+            discRadiusDp = disc1RadiusDp,
+            accentColor = accentColor,
+            subColor = subColor,
+            thirdColor = thirdColor,
+            paletteArtKey = paletteArtKey,
+            rainbowGlow = dopagakiMode,
+            textStartAngle = lyricsTextAngle,
+            artworkTilt3d = disc3d,
+            tonearmScaleOverride = tonearmScale,
+            spinFrozen = isLyricsBrowsing || pvFullscreen,
+            onRackVisibilityChanged = { onVinylRackOpenChange(it) },
+            onThemeSettingsRequest = {
+                repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
+                changePageWithTransition(0)
+            }
+        )
+    }
+}
+
 @Composable
 private fun SessionArtPoller(
     onArtLoaded: (Bitmap, String) -> Unit,
