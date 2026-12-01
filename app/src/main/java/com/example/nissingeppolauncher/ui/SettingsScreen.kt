@@ -2136,7 +2136,7 @@ key("disc-choices-${currentItem.id}") {
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                BlurDialogButtonRow(confirmText = "閉じる", onConfirm = { showRandomPoolDialog = false })
+                BlurDialogButtonRow(confirmText = "閉じる", onConfirm = { showRandomPoolDialog = false }, confirmColor = accentColor)
             }
         }
 
