@@ -349,7 +349,7 @@ fun ClockWidget(
                     } else {
                         Text(
                             text = lyricMixedFontText(line, lyricEnFontFamily),
-                            color = Color.White,
+                            color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -515,7 +515,7 @@ fun ClockWidget(
                     } else {
                         Text(
                             text = lyricMixedFontText(line, lyricEnFontFamily),
-                            color = Color.White,
+                            color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -621,7 +621,7 @@ fun LyricsLineView(
                 } else {
                     Text(
                         text = lyricMixedFontText(line, lyricEnFontFamily),
-                        color = Color.White,
+                        color = if (kLine != null && kLine.text == line) karaokeSungColor else Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
