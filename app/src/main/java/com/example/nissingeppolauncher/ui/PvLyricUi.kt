@@ -3686,6 +3686,8 @@ fun LyricsBrowseOverlay(
     onToggleKaraokeUnderlay: () -> Unit = {},
     boldEnabled: Boolean = false,
     onToggleBold: () -> Unit = {},
+    boldScope: String = "both",
+    onBoldScopeChange: (String) -> Unit = {},
     underlayHaloDp: Float = 0.75f
 ) {
     val scope = rememberCoroutineScope()
@@ -4246,6 +4248,16 @@ fun LyricsBrowseOverlay(
                         Text("太字", color = Color.White, fontSize = 14.sp)
                         Spacer(modifier = Modifier.width(28.dp))
                         Text(if (boldEnabled) "ON" else "OFF", color = if (boldEnabled) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
+                        modifier = Modifier.pressScale().clickable { onBoldScopeChange(when (boldScope) { "both" -> "pages"; "pages" -> "home"; else -> "both" }) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Spacer(modifier = Modifier.width(24.dp))
+                        Text("太字の範囲", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(when (boldScope) { "pages" -> "ページのみ"; "home" -> "ホームのみ"; else -> "両方" }, color = accentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
