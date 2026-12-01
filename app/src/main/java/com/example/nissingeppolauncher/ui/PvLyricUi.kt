@@ -4058,25 +4058,19 @@ fun LyricsBrowseOverlay(
             Spacer(Modifier.weight(1f))
         }
     }
-    // 閉じる（従来どおり右上の独立した✕、ラベル付き）
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .padding(top = topPaddingDp + 48.dp, end = 22.dp)
-            .zIndex(95f)
-    ) {
+    // 閉じる（従来どおり右上の独立した✕）
         Box(
             modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = topPaddingDp + 48.dp, end = 22.dp)
                 .size(44.dp)
+                .zIndex(95f)
                 .pressScale()
                 .clickable { onClose() },
             contentAlignment = Alignment.Center
         ) {
             LucideIcon(LucideX, size = 26.dp, color = Color.White.copy(alpha = 0.8f))
         }
-        Text("閉じる", color = Color.White.copy(alpha = 0.75f), fontSize = 9.sp)
-    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
