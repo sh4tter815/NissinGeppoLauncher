@@ -2,6 +2,9 @@ package com.example.nissingeppolauncher.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -801,6 +804,54 @@ class AppPreferenceManager(private val context: Context) {
     // フォント選択 ("default" = デフォルト, "receipt" = レシートフォント, "custom" = カスタムファイル)
     fun getFontChoice(): String = prefs.getString("font_choice", "default") ?: "default"
     fun setFontChoice(choice: String) = prefs.edit().putString("font_choice", choice).apply()
+
+    // 音楽アプリから共有されたアートワークのパレット（ARGB。0=なし）
+    fun setSharedPalette(primary: Int, sub: Int, third: Int, background: Int, track: String) {
+        prefs.edit()
+            .putInt("shared_palette_primary", primary)
+            .putInt("shared_palette_sub", sub)
+            .putInt("shared_palette_third", third)
+            .putInt("shared_palette_background", background)
+            .putString("shared_palette_track", track)
+            .apply()
+        SharedPaletteState.primaryArgb = primary
+        SharedPaletteState.subArgb = sub
+        SharedPaletteState.thirdArgb = third
+        SharedPaletteState.backgroundArgb = background
+        SharedPaletteState.track = track
+    }
+
+    fun clearSharedPalette() {
+        prefs.edit()
+            .remove("shared_palette_primary")
+            .remove("shared_palette_sub")
+            .remove("shared_palette_third")
+            .remove("shared_palette_background")
+            .remove("shared_palette_track")
+            .apply()
+        SharedPaletteState.primaryArgb = 0
+        SharedPaletteState.subArgb = 0
+        SharedPaletteState.thirdArgb = 0
+        SharedPaletteState.backgroundArgb = 0
+        SharedPaletteState.track = ""
+    }
+
+    fun loadSharedPaletteIntoState() {
+        SharedPaletteState.primaryArgb = prefs.getInt("shared_palette_primary", 0)
+        SharedPaletteState.subArgb = prefs.getInt("shared_palette_sub", 0)
+        SharedPaletteState.thirdArgb = prefs.getInt("shared_palette_third", 0)
+        SharedPaletteState.backgroundArgb = prefs.getInt("shared_palette_background", 0)
+        SharedPaletteState.track = prefs.getString("shared_palette_track", "") ?: ""
+    }
+}
+
+/** 音楽アプリから共有されたアートワークのパレットの受け口（サービスが書き、Mainが読む） */
+object SharedPaletteState {
+    var primaryArgb by mutableStateOf(0)
+    var subArgb by mutableStateOf(0)
+    var thirdArgb by mutableStateOf(0)
+    var backgroundArgb by mutableStateOf(0)
+    var track by mutableStateOf("")
 }
 
 data class WidgetPlacement(val id: Int, val x: Float, val y: Float, val w: Float, val h: Float)

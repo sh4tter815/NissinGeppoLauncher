@@ -107,6 +107,7 @@ import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.data.LyricLine
 import com.example.nissingeppolauncher.data.UpdateChecker
 import com.example.nissingeppolauncher.data.LyricsManager
+import com.example.nissingeppolauncher.data.SharedPaletteState
 import com.example.nissingeppolauncher.data.WidgetPlacement
 import com.example.nissingeppolauncher.service.LauncherMediaListenerService
 import com.example.nissingeppolauncher.ui.components.*
@@ -488,22 +489,22 @@ fun MainLauncherScreen() {
         onArtCleared = { music.art = null; music.artKey = "" },
         onArtMissing = { music.art = null }
     )
-    LaunchedEffect(music.art, music.artKey, matchArtwork, useArtworkBg) {
-        val art = music.art
-        val keyForArt = music.artKey
-        if ((matchArtwork || useArtworkBg) && art != null) {
-            val (fg, sub, third, bg) = withContext(Dispatchers.Default) { extractArtworkColors(art) }
-            artworkAccent = fg
-            artworkSub = sub
-            artworkThird = third
-            artworkBackground = bg
-            paletteArtKey = keyForArt
+    // 色は音楽アプリから共有されたパレットを使う（段階①: 色の共有。ランチャーは自前で抽出しない）。
+    // 共有パレットは「いま再生中の曲」と一致するときだけ有効（音楽アプリが動いていないときの残留色は使わない）
+    val sharedTrackKey = music.trackTitle + "|" + music.trackArtist
+    LaunchedEffect(SharedPaletteState.primaryArgb, SharedPaletteState.track, sharedTrackKey, matchArtwork, useArtworkBg) {
+        if ((matchArtwork || useArtworkBg) && SharedPaletteState.primaryArgb != 0 && SharedPaletteState.track == sharedTrackKey) {
+            artworkAccent = Color(SharedPaletteState.primaryArgb)
+            artworkSub = Color(SharedPaletteState.subArgb)
+            artworkThird = Color(SharedPaletteState.thirdArgb)
+            artworkBackground = Color(SharedPaletteState.backgroundArgb)
+            paletteArtKey = SharedPaletteState.track
         } else {
             artworkAccent = null
             artworkSub = null
             artworkThird = null
             artworkBackground = null
-            paletteArtKey = keyForArt
+            paletteArtKey = sharedTrackKey
         }
     }
     // 配色の優先順位: アクセントカラーが「自動」のときは、再生中はアートワーク、普段は壁紙（各設定がオンのとき）。
