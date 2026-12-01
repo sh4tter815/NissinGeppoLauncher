@@ -699,9 +699,11 @@ fun KaraokeLyricText(
     shadow: Shadow? = null,
     sungUnderlay: Boolean = false,
     underlayHaloDp: Float = 0.75f,
+    lineWipe: Boolean = false,
+    lineEndMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
-    if (line.words.isEmpty()) {
+    if (line.words.isEmpty() && !(lineWipe && lineEndMs > line.timeMs)) {
         // 行同期: ワイプはできないので行全体を歌唱色で塗る。カラオケ風（白い下敷き）がONなら白枠も付ける
         Box(modifier = modifier) {
             if (sungUnderlay) {
@@ -740,9 +742,11 @@ fun KaraokeLyricText(
         return
     }
     // 文字ごとの開始・終了時刻（セグメントの中は均等割りで補間する）
-    val timings = remember(line) {
+    // 行同期でもワイプがONのときは、行全体を1単語とみなして次行までの時間で文字ごとに等分する
+    val effWords = if (line.words.isEmpty()) listOf(LyricWord(line.text, line.timeMs, lineEndMs)) else line.words
+    val timings = remember(line, lineEndMs, lineWipe) {
         val list = mutableListOf<Pair<Long, Long>>()
-        for (w in line.words) {
+        for (w in effWords) {
             val n = w.text.length.coerceAtLeast(1)
             val dur = (w.endMs - w.startMs).coerceAtLeast(0L)
             for (i in 0 until n) {
@@ -3713,6 +3717,8 @@ fun LyricsBrowseOverlay(
     onToggleHomeLyrics: () -> Unit = {},
     karaokeUnderlay: Boolean = true,
     onToggleKaraokeUnderlay: () -> Unit = {},
+    lineWipe: Boolean = false,
+    onToggleLineWipe: () -> Unit = {},
     boldEnabled: Boolean = false,
     onToggleBold: () -> Unit = {},
     boldScope: String = "both",
@@ -3970,7 +3976,9 @@ fun LyricsBrowseOverlay(
                         textAlign = TextAlign.Start,
                         shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
                         sungUnderlay = karaokeUnderlay,
-                        underlayHaloDp = underlayHaloDp
+                        underlayHaloDp = underlayHaloDp,
+                        lineWipe = lineWipe,
+                        lineEndMs = lines.getOrNull(idx + 1)?.timeMs ?: (lines[idx].timeMs + 10000L)
                     )
                 } else {
                     Text(
@@ -4262,6 +4270,17 @@ fun LyricsBrowseOverlay(
                         Text(if (karaokeUnderlay) "ON" else "OFF", color = if (karaokeUnderlay) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(
+                        modifier = Modifier.pressScale().clickable { onToggleLineWipe() }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LucideIcon(LucideWaves, size = 18.dp, color = Color.White)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("行同期でもワイプ", color = Color.White, fontSize = 14.sp)
+                        Spacer(modifier = Modifier.width(28.dp))
+                        Text(if (lineWipe) "ON" else "OFF", color = if (lineWipe) accentColor else Color.White.copy(alpha = 0.45f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Row(
                         modifier = Modifier.pressScale().clickable { if (!dopagaki) Toast.makeText(toastCtx, "ドパガキモード始動", Toast.LENGTH_SHORT).show()
                             onToggleDopagaki() }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -4348,6 +4367,7 @@ fun LyricsFullscreenOverlay(
     thirdColor: Color = accentColor,
     karaokeUnderlay: Boolean = true,
     underlayHaloDp: Float = 0.75f,
+    lineWipe: Boolean = false,
     artwork: Bitmap?,
     artworkBackground: Color?,
     liquidEnabled: Boolean,
@@ -4662,6 +4682,8 @@ fun LyricsFullscreenOverlay(
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
                                     sungUnderlay = karaokeUnderlay,
                                     underlayHaloDp = underlayHaloDp,
+                                    lineWipe = lineWipe,
+                                    lineEndMs = fsNextLine?.timeMs ?: (fsCurK.timeMs + 10000L),
                                     modifier = Modifier.padding(start = 28.dp)
                                 )
                             } else {
@@ -4701,7 +4723,9 @@ fun LyricsFullscreenOverlay(
                                     letterSpacing = 2.sp,
                                     shadow = Shadow(color = Color.White.copy(alpha = 0.85f), blurRadius = 18f),
                                     sungUnderlay = karaokeUnderlay,
-                                    underlayHaloDp = underlayHaloDp
+                                    underlayHaloDp = underlayHaloDp,
+                                    lineWipe = lineWipe,
+                                    lineEndMs = fsNextLine?.timeMs ?: (fsCurK2.timeMs + 10000L)
                                 )
                             } else {
                                 Text(
