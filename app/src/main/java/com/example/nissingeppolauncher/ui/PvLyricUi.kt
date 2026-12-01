@@ -702,18 +702,41 @@ fun KaraokeLyricText(
     modifier: Modifier = Modifier
 ) {
     if (line.words.isEmpty()) {
-        Text(
-            text = lyricMixedFontText(line.text, enFontFamily),
-            color = baseColor,
-            fontSize = fontSize,
-            fontWeight = fontWeight,
-            letterSpacing = letterSpacing,
-            textAlign = textAlign,
-            maxLines = maxLines,
-            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-            style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow),
-            modifier = modifier
-        )
+        // 行同期: ワイプはできないので行全体を歌唱色で塗る。カラオケ風（白い下敷き）がONなら白枠も付ける
+        Box(modifier = modifier) {
+            if (sungUnderlay) {
+                val halo = underlayHaloDp.dp
+                val haloOffsets = listOf(
+                    -halo to 0.dp, halo to 0.dp, 0.dp to -halo, 0.dp to halo,
+                    -halo to -halo, halo to -halo, -halo to halo, halo to halo
+                )
+                for ((ox, oy) in haloOffsets) {
+                    Text(
+                        text = lyricMixedFontText(line.text, enFontFamily),
+                        color = Color.White.copy(alpha = 0.95f),
+                        fontSize = fontSize,
+                        fontWeight = fontWeight,
+                        letterSpacing = letterSpacing,
+                        textAlign = textAlign,
+                        maxLines = maxLines,
+                        overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        style = LocalTextStyle.current.copy(fontFamily = fontFamily),
+                        modifier = Modifier.offset(x = ox, y = oy)
+                    )
+                }
+            }
+            Text(
+                text = lyricMixedFontText(line.text, enFontFamily),
+                color = sungColor,
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                letterSpacing = letterSpacing,
+                textAlign = textAlign,
+                maxLines = maxLines,
+                overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
+                style = LocalTextStyle.current.copy(fontFamily = fontFamily, shadow = shadow)
+            )
+        }
         return
     }
     // 文字ごとの開始・終了時刻（セグメントの中は均等割りで補間する）
@@ -3926,7 +3949,7 @@ fun LyricsBrowseOverlay(
                     .fillMaxWidth(if (isFocusedLine) ((browseWidthDp - 118f) / browseWidthDp).coerceIn(0.3f, 0.85f) else 0.85f)
                     .onGloballyPositioned { lineHeightsPx[idx] = it.size.height }
             ) {
-                if (idx == browsePlayingIdx && lines[idx].words.isNotEmpty()) {
+                if (idx == browsePlayingIdx) {
                     // 再生中の行は、フォーカスが外れていてもカラオケ色付けで表示する
                     KaraokeLyricText(
                         line = lines[idx],
@@ -3946,7 +3969,7 @@ fun LyricsBrowseOverlay(
                 } else {
                     Text(
                         text = lyricMixedFontText(lines[idx].text, enFontFamily),
-                        color = if (idx == browsePlayingIdx) sungColorWithFallback(accentColor, subColor, thirdColor).let { sc -> if (isFocusedLine) sc else sc.copy(alpha = 0.92f * fade) } else if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
+                        color = if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
                         fontSize = fitFontSizeSp(lines[idx].text, if (isFocusedLine) 26f else 15f, if (isFocusedLine) browseWidthDp - 118f else browseWidthDp * 0.85f).sp,
                         fontWeight = if (isFocusedLine) lyricWeight else FontWeight.Normal,
                         letterSpacing = 1.0.sp,
@@ -4613,7 +4636,7 @@ fun LyricsFullscreenOverlay(
                         }
                         if (curText.isNotEmpty()) {
                             val fsCurK = fsCurLine
-                            if (!fsInterlude && fsCurK != null && fsCurK.words.isNotEmpty()) {
+                            if (!fsInterlude && fsCurK != null) {
                                 KaraokeLyricText(
                                     line = fsCurK,
                                     positionMs = fsPos,
@@ -4632,7 +4655,7 @@ fun LyricsFullscreenOverlay(
                             } else {
                                 Text(
                                     lyricMixedFontText(curText, enFontFamily),
-                                    color = if (!fsInterlude && fsCurK != null) sungColorWithFallback(accentColor, subColor, thirdColor) else Color.White,
+                                    color = Color.White,
                                     fontSize = fitFontSizeSp(curText, 30f, fsWidth - 108f).sp,
                                     fontWeight = lyricWeight,
                                     letterSpacing = 3.sp,
@@ -4653,7 +4676,7 @@ fun LyricsFullscreenOverlay(
                         val lineText = if (fsIndex < 0) "" else if (fsInterlude) "♪" else (fsCurLine?.text ?: "")
                         if (lineText.isNotEmpty()) {
                             val fsCurK2 = fsCurLine
-                            if (!fsInterlude && fsCurK2 != null && fsCurK2.words.isNotEmpty()) {
+                            if (!fsInterlude && fsCurK2 != null) {
                                 KaraokeLyricText(
                                     line = fsCurK2,
                                     positionMs = fsPos,
@@ -4671,7 +4694,7 @@ fun LyricsFullscreenOverlay(
                             } else {
                                 Text(
                                     lyricMixedFontText(lineText, enFontFamily),
-                                    color = if (!fsInterlude && fsCurK2 != null) sungColorWithFallback(accentColor, subColor, thirdColor) else Color.White,
+                                    color = Color.White,
                                     fontSize = fitFontSizeSp(lineText, 26f, fsWidth - 80f).sp,
                                     fontWeight = lyricWeight,
                                     letterSpacing = 2.sp,

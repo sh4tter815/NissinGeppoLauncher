@@ -140,6 +140,12 @@ data class SettingItem(
     val currentColorHex: String? = null
 )
 
+/** 診断用: 前回キャッシュダイアログを開いた時点のCPU累計と時刻（区間のCPU率を出すため） */
+private object CpuDiagBaseline {
+    var cpuMs: Long = -1L
+    var uptimeMs: Long = 0L
+}
+
 fun parseHexColor(hex: String, fallback: Color = Color(0xFFE53935)): Color {
     return try {
         Color(hex.toColorInt())
@@ -2195,6 +2201,50 @@ key("disc-choices-${currentItem.id}") {
                         val cpuPct = if (cpuSec >= 0 && upSec > 0) cpuSec * 100 / upSec else -1L
                         Text("CPU累計: ${if (cpuSec >= 0) "${cpuSec}秒（起動から平均 ${cpuPct}%）" else "不明"}", color = Color.LightGray, fontSize = 13.sp)
                         Spacer(modifier = Modifier.height(4.dp))
+                        var diagExtra by remember { mutableStateOf("") }
+                        LaunchedEffect(Unit) {
+                            val extra = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                val cpuNow = try {
+                                    val rawStat = java.io.File("/proc/self/stat").readText()
+                                    val f = rawStat.substring(rawStat.lastIndexOf(')') + 2).split(' ')
+                                    (f[11].toLong() + f[12].toLong()) * 10L
+                                } catch (e: Exception) { -1L }
+                                val upNow = android.os.SystemClock.uptimeMillis()
+                                val ratePct = if (CpuDiagBaseline.cpuMs >= 0 && cpuNow >= 0 && upNow > CpuDiagBaseline.uptimeMs) {
+                                    (cpuNow - CpuDiagBaseline.cpuMs).toFloat() / (upNow - CpuDiagBaseline.uptimeMs).toFloat() * 100f
+                                } else -1f
+                                if (cpuNow >= 0) {
+                                    CpuDiagBaseline.cpuMs = cpuNow
+                                    CpuDiagBaseline.uptimeMs = upNow
+                                }
+                                val threads = try {
+                                    val list = mutableListOf<Pair<String, Long>>()
+                                    java.io.File("/proc/self/task").listFiles()?.forEach { tf ->
+                                        try {
+                                            val st = java.io.File(tf, "stat").readText()
+                                            val comm = st.substring(st.indexOf('(') + 1, st.lastIndexOf(')'))
+                                            val ff = st.substring(st.lastIndexOf(')') + 2).split(' ')
+                                            val sec = (ff[11].toLong() + ff[12].toLong()) / 100L
+                                            if (sec > 0) list.add(comm to sec)
+                                        } catch (e: Exception) { }
+                                    }
+                                    list.sortByDescending { it.second }
+                                    list.take(5).joinToString(" / ") { "${it.first} ${it.second}秒" }
+                                } catch (e: Exception) { "" }
+                                buildString {
+                                    if (ratePct >= 0f) append("前回開いてからCPU: ${ratePct.toInt()}%")
+                                    if (threads.isNotEmpty()) {
+                                        if (isNotEmpty()) append("\n")
+                                        append("スレッド別: $threads")
+                                    }
+                                }
+                            }
+                            diagExtra = extra
+                        }
+                        if (diagExtra.isNotEmpty()) {
+                            Text(diagExtra, color = Color.LightGray, fontSize = 13.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
                         Text("アイコン ${AppRepository.iconCacheEntryCount()}件 / ラック色 ${rackCounts.first}件 / 線画 ${rackCounts.second}件 / キュー画像 ${VinylRuntimeStats.queueArtCount}件", color = Color.LightGray, fontSize = 13.sp)
                     }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
