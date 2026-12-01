@@ -104,6 +104,8 @@ fun BlurDialogButtonRow(
     fontFamily: FontFamily? = null,
     fontWeight: FontWeight? = null
 ) {
+    // フォント未指定なら、アプリで指定されたフォント（CompositionLocal）を使う
+    val effectiveFontFamily = fontFamily ?: LocalLauncherFontFamily.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -111,11 +113,11 @@ fun BlurDialogButtonRow(
     ) {
         if (dismissText != null && onDismiss != null) {
             TextButton(onClick = onDismiss, enabled = dismissEnabled) {
-                Text(dismissText, color = dismissColor, fontSize = 15.sp, fontFamily = fontFamily, fontWeight = fontWeight)
+                Text(dismissText, color = dismissColor, fontSize = 15.sp, fontFamily = effectiveFontFamily, fontWeight = fontWeight)
             }
         }
         TextButton(onClick = onConfirm, enabled = confirmEnabled) {
-            Text(confirmText, color = confirmColor, fontSize = 15.sp, fontWeight = fontWeight ?: FontWeight.Bold, fontFamily = fontFamily)
+            Text(confirmText, color = confirmColor, fontSize = 15.sp, fontWeight = fontWeight ?: FontWeight.Bold, fontFamily = effectiveFontFamily)
         }
     }
 }
