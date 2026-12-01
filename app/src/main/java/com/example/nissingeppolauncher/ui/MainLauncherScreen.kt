@@ -483,15 +483,30 @@ fun MainLauncherScreen() {
     // 音楽アプリのPVオーバーレイ向け: ホーム画面（ページ1）が見えている間だけ信号を送り続ける
     MusicHomeSignalReporter(resumed = launcherResumed, currentPage = currentLauncherPage)
 
-    // 再生中セッションのアートワークを定期取得する（ホームの音楽ウィジェットと同じ方式）
-    SessionArtPoller(
-        onArtLoaded = { art, key -> music.art = art; music.artKey = key },
-        onArtCleared = { music.art = null; music.artKey = "" },
-        onArtMissing = { music.art = null }
-    )
+    // 共有パレットの対象曲キー（セッション側の曲と一致するかで有効判定する）
+    val sharedTrackKey = music.trackTitle + "|" + music.trackArtist
+    // アートワークの画像も音楽アプリから受け取る（段階②: 画像の共有。ランチャーはセッションから自前取得しない）
+    LaunchedEffect(SharedPaletteState.artVersion, SharedPaletteState.track, sharedTrackKey) {
+        if (SharedPaletteState.artVersion > 0L && SharedPaletteState.track == sharedTrackKey && sharedTrackKey.isNotBlank()) {
+            val bmp = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openInputStream(android.net.Uri.parse("content://com.example.nissingeppomusic.artwork/current"))?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            if (bmp != null) {
+                music.art = bmp
+                music.artKey = SharedPaletteState.track
+            }
+        } else if (music.artKey != sharedTrackKey) {
+            // 前の曲の画像が残らないように消す
+            music.art = null
+            music.artKey = ""
+        }
+    }
     // 色は音楽アプリから共有されたパレットを使う（段階①: 色の共有。ランチャーは自前で抽出しない）。
     // 共有パレットは「いま再生中の曲」と一致するときだけ有効（音楽アプリが動いていないときの残留色は使わない）
-    val sharedTrackKey = music.trackTitle + "|" + music.trackArtist
     LaunchedEffect(SharedPaletteState.primaryArgb, SharedPaletteState.track, sharedTrackKey, matchArtwork, useArtworkBg) {
         if ((matchArtwork || useArtworkBg) && SharedPaletteState.primaryArgb != 0 && SharedPaletteState.track == sharedTrackKey) {
             artworkAccent = Color(SharedPaletteState.primaryArgb)
@@ -3547,112 +3562,6 @@ fun MainLauncherScreen() {
  */
 /** 相対輝度ベースのコントラスト比（WCAG方式、1.0〜21.0）。音楽アプリと同一実装 */
 @Composable
-private fun SessionArtPoller(
-    onArtLoaded: (Bitmap, String) -> Unit,
-    onArtCleared: () -> Unit,
-    onArtMissing: () -> Unit
-) {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        // 歌詞ヘッダー等の表示にも使うため、背景/アクセント連動がオフでも取得は続ける
-        val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
-        val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
-        var lastArtKey = ""
-        var artMissKey = ""
-        var artMissCount = 0
-        var artPollTick = 0
-        while (true) {
-            try {
-                val controllers = mediaSessionManager?.getActiveSessions(listenerComponent)
-                val activeController = controllers?.firstOrNull {
-                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
-                } ?: controllers?.firstOrNull()
-                val metadata = activeController?.metadata
-                // 曲が変わったときだけアートワークを取り直す。
-                // 毎回Bitmapを読み直すと別インスタンスになって色抽出と背景ぼかしが
-                // 回り続けて重くなるため、タイトル/アーティスト/アルバムで判定する。
-                // ただし画像がまだ届いていない場合は、届くまで再試行する。
-                // プレイヤーは曲名を先に渡して画像を遅れて渡すことがあり、最初の1回で
-                // nullを掴んだまま固定すると、その曲の間ずっと壁紙のままになっていた。
-                val artKey = listOf(
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: "",
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: "",
-                    metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM) ?: ""
-                ).joinToString("|")
-                if (artKey.isBlank()) {
-                    if (lastArtKey.isNotBlank()) {
-                        lastArtKey = ""
-                        onArtCleared()
-                    }
-                    artMissKey = ""
-                    artMissCount = 0
-                } else if (artKey != lastArtKey && (artMissKey != artKey || artMissCount < 10 || artPollTick % 10 == 0)) {
-                    val loaded = withContext(Dispatchers.IO) {
-                        try {
-                            metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
-                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
-                                ?: metadata?.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-                                ?: run {
-                                    val uriStr = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
-                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ART_URI)
-                                        ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)
-                                    val uri = uriStr?.let { Uri.parse(it) }
-                                    when {
-                                        uri == null -> null
-                                        uriStr != null && uriStr.startsWith("spotify:image:") -> try {
-                                            java.net.URL("https://i.scdn.co/image/" + uriStr.removePrefix("spotify:image:")).openStream().use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                        uri.scheme == "http" || uri.scheme == "https" -> try {
-                                            java.net.URL(uriStr).openStream().use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                        else -> try {
-                                            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                                        } catch (e: Exception) {
-                                            null
-                                        }
-                                    }
-                                }
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                    val effectiveLoaded = loaded ?: run {
-                        // セッションから取れなかったときは、メディア通知のジャケットで代用する
-                        val nArt = LauncherMediaListenerService.mediaArtBitmap
-                        val nTitle = LauncherMediaListenerService.mediaArtTitle
-                        val curTitle = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: ""
-                        if (nArt != null && LauncherMediaListenerService.mediaArtPackage == activeController?.packageName &&
-                            (nTitle.isNullOrBlank() || curTitle.isBlank() || nTitle == curTitle)
-                        ) nArt else null
-                    }
-                    if (effectiveLoaded != null) {
-                        lastArtKey = artKey
-                        onArtLoaded(effectiveLoaded, artKey)
-                        artMissKey = ""
-                        artMissCount = 0
-                    } else {
-                        if (artMissKey != artKey) {
-                            // この曲で初めて取りに行って空だった。前の曲の画像は残さない
-                            artMissKey = artKey
-                            artMissCount = 0
-                            onArtMissing()
-                        }
-                        artMissCount++
-                        // 打ち切らずに、間隔を空けて取り続ける（プレイヤーが遅れて画像を渡すことがある）
-                    }
-                }
-            } catch (e: Exception) {
-                // セッションが読めないときは今の表示を維持する
-            }
-            artPollTick++
-            delay(1500)
-        }
-    }
-}
 
 // アプリの並び順用: 使用統計（よく使う順=総使用時間、最近順=最終使用時刻）。
 // 使用状況へのアクセス許可が無い場合は空が返り、名前順のままになる
