@@ -53,7 +53,7 @@
         </service>
         <service
             android:name=".service.LyricsOverlayService"
-            android:exported="false"
+            android:exported="true"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
