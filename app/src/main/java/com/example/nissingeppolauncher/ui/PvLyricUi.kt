@@ -660,10 +660,12 @@ fun lyricMixedFontText(text: String, enFontFamily: FontFamily?): androidx.compos
         if (!runs[k].third || useEn[k]) continue
         useEn[k] = if (k > 0) useEn[k - 1] else (if (runs.size > 1) useEn[k + 1] else false)
     }
-    // 1文字だけのランは、日本語の流れの一部として日本語フォントにする（「電ポルP」の P など）
+    // 1文字だけのランは、日本語を含む行では日本語の流れの一部として日本語フォントにする（「電ポルP」の P など）。
+    // 行全体が半角だけ（英詞のみ）の場合は英字フォントのままにする
+    val hasNonAscii = text.any { it !in ' '..'~' }
     for (k in runs.indices) {
         val (s, e, _) = runs[k]
-        if (e - s == 1) useEn[k] = false
+        if (e - s == 1 && hasNonAscii) useEn[k] = false
     }
     return buildAnnotatedString {
         for (k in runs.indices) {
@@ -753,9 +755,11 @@ fun KaraokeLyricText(
         list
     }
     // 前後が半角でない孤立した1文字の半角は、日本語フォントのままにする
+    // （行全体が半角だけ＝英詞のみの行では、1文字の単語も英字フォントにする）
+    val lineHasNonAscii = line.text.any { it !in ' '..'~' }
     val enCharFlags = BooleanArray(line.text.length) { idx ->
         if (line.text[idx] !in ' '..'~') false
-        else (idx > 0 && line.text[idx - 1] in ' '..'~') || (idx < line.text.length - 1 && line.text[idx + 1] in ' '..'~')
+        else !lineHasNonAscii || (idx > 0 && line.text[idx - 1] in ' '..'~') || (idx < line.text.length - 1 && line.text[idx + 1] in ' '..'~')
     }
     // 位置情報は約0.3秒ごとの更新なので、届いた位置をアンカーにして経過時間で毎フレーム外挿する。
     // 追いかけ方式だと「進む→止まる」の波が出るため、アンカー＋外挿で一定速度に保つ
@@ -1160,7 +1164,7 @@ fun PvLyricLine(
             val u = flat[idx]
             when {
                 u.isEmpty() || u.any { it !in ' '..'~' } -> 0
-                u.length == 1 -> 0 // 1文字だけのユニットは日本語の流れとして日本語フォント
+                u.length == 1 -> if (latinDominant) 1 else 0 // 1文字ユニットは英詞中心の行では英字フォント、日本語中心の行では日本語フォント
                 u.any { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' } -> 1
                 else -> -1
             }
@@ -3965,7 +3969,7 @@ fun LyricsBrowseOverlay(
                         positionMs = positionMs + lyricOffsetMs,
                         sungColor = sungColorWithFallback(accentColor, subColor, thirdColor).let { sc -> if (isFocusedLine) sc else sc.copy(alpha = 0.92f * fade) },
                         baseColor = if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
-                        fontSize = fitFontSizeSp(lines[idx].text, if (isFocusedLine) 26f else 15f, if (isFocusedLine) browseWidthDp - 118f else browseWidthDp * 0.85f).sp,
+                        fontSize = (if (isFocusedLine) 26f else 15f).sp,
                         fontWeight = if (isFocusedLine) lyricWeight else FontWeight.Normal,
                         fontFamily = fontFamily,
                         enFontFamily = enFontFamily,
@@ -3973,17 +3977,17 @@ fun LyricsBrowseOverlay(
                         textAlign = TextAlign.Start,
                         shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f),
                         sungUnderlay = karaokeUnderlay,
-                        underlayHaloDp = underlayHaloDp
+                        underlayHaloDp = underlayHaloDp,
+                        maxLines = Int.MAX_VALUE
                     )
                 } else {
                     Text(
                         text = lyricMixedFontText(lines[idx].text, enFontFamily),
                         color = if (isFocusedLine) Color.White else Color.White.copy(alpha = 0.92f * fade),
-                        fontSize = fitFontSizeSp(lines[idx].text, if (isFocusedLine) 26f else 15f, if (isFocusedLine) browseWidthDp - 118f else browseWidthDp * 0.85f).sp,
+                        fontSize = (if (isFocusedLine) 26f else 15f).sp,
                         fontWeight = if (isFocusedLine) lyricWeight else FontWeight.Normal,
                         letterSpacing = 1.0.sp,
                         textAlign = TextAlign.Start,
-                        maxLines = 1,
                         style = LocalTextStyle.current.copy(
                             fontFamily = fontFamily,
                             shadow = if (accentGlow && isFocusedLine) Shadow(color = accentColor, blurRadius = 14f) else Shadow(color = Color.Black.copy(alpha = 0.75f), blurRadius = 10f)
@@ -4038,8 +4042,6 @@ fun LyricsBrowseOverlay(
                             text = tr,
                             color = Color.White.copy(alpha = if (isFocusedLine) 0.75f else 0.30f + 0.35f * fade),
                             fontSize = if (isFocusedLine) 12.sp else 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             style = LocalTextStyle.current.copy(fontFamily = fontFamily),
                             modifier = Modifier.padding(top = 2.dp)
                         )
