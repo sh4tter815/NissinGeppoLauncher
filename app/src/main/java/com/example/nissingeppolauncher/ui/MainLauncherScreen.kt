@@ -423,17 +423,6 @@ fun MainLauncherScreen() {
         view.keepScreenOn = keepScreenOn && music.isPlaying
     }
 
-    // ステータスバー歌詞オーバーレイ: 設定がONで権限があればサービスを起動しておく
-    LaunchedEffect(Unit) {
-        if (repo.prefManager.isLyricsEnabled() && repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
-            // 自己修復: サービスが死んでいる・応答していないときは、トグルし直さなくても再起動する
-            val svc = com.example.nissingeppolauncher.service.LyricsOverlayService
-            // 再起動は start の呼び直しだけで行う。stop を挟むと前景サービスの開始が競合し、
-            // 制限時間内に前景化できずアプリごと落ちることがあるため、ここでは止めない
-            svc.start(context)
-        }
-    }
-
     // スリープタイマー: 設定した時刻になったら、再生中のセッションを一時停止する
     LaunchedEffect(Unit) {
         while (true) {
@@ -465,15 +454,9 @@ fun MainLauncherScreen() {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 launcherResumed = true
-                com.example.nissingeppolauncher.service.LyricsOverlayService.launcherInForeground = true
-                if (repo.prefManager.isLyricsEnabled() && repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
-                    val svc = com.example.nissingeppolauncher.service.LyricsOverlayService
-                    svc.start(context)
-                }
             } else if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
                 launcherResumed = false
                 sendMusicHomeSignal(context, false)
-                com.example.nissingeppolauncher.service.LyricsOverlayService.launcherInForeground = false
             }
         }
         overlayLifecycleOwner.lifecycle.addObserver(observer)
@@ -1349,11 +1332,6 @@ fun MainLauncherScreen() {
                                 liquidSpeed = repo.prefManager.getLiquidSpeed()
                                 liquidAlpha = repo.prefManager.getLiquidAlpha()
                                 wallpaperBlur = repo.prefManager.getWallpaperBlurDp()
-                                if (!lyricsEnabled) {
-                                    com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-                                } else if (repo.prefManager.isStatusBarLyricsEnabled() && android.provider.Settings.canDrawOverlays(context)) {
-                                    com.example.nissingeppolauncher.service.LyricsOverlayService.start(context)
-                                }
                                 lyricsPvFont = repo.prefManager.getLyricsPvFont()
                                 lyricsEnFont = repo.prefManager.getLyricsEnFont()
                                 lyricsEnCustomPath = repo.prefManager.getLyricsEnCustomFontPath()
@@ -3326,9 +3304,6 @@ fun MainLauncherScreen() {
                 onToggleHomeLyrics = {
                     lyricsEnabled = !lyricsEnabled
                     repo.prefManager.setLyricsEnabled(lyricsEnabled)
-                    if (!lyricsEnabled) {
-                        com.example.nissingeppolauncher.service.LyricsOverlayService.stop(context)
-                    }
                 },
                 karaokeUnderlay = karaokeUnderlay,
                 onToggleKaraokeUnderlay = {
