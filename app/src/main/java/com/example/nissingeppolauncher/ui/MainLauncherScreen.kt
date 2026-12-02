@@ -1102,7 +1102,7 @@ fun MainLauncherScreen() {
                     customPath = if (nightWallpaperActive) repo.prefManager.getNightWallpaperPath() else (repo.prefManager.getPageWallpaperPath(currentLauncherPage) ?: customBackgroundPath),
                     updateKey = backgroundUpdateKey,
                     isHome = (currentLauncherPage == 1),
-                    currentAlbumArt = if (matchArtwork || useArtworkBg) music.art else null,
+                    currentAlbumArt = if (useArtworkBg) music.art else null,
                     dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
                     artworkBackgroundStyle = when (bgMode) { "artwork_blur" -> "blur"; "artwork" -> "raw"; else -> "solid" },
                     liquidEnabled = liquidBackground,
