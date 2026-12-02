@@ -1103,7 +1103,7 @@ fun MainLauncherScreen() {
                     updateKey = backgroundUpdateKey,
                     isHome = (currentLauncherPage == 1),
                     currentAlbumArt = if (useArtworkBg) music.art else null,
-                    dynamicBackground = if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
+                    dynamicBackground = if (bgMode == "artwork_solid") artworkAccent else if (useArtworkBg) artworkBackground else if (autoAccent && matchArtwork) artworkBackground else if (autoAccent && matchWallpaper) wallpaperBackground else null,
                     artworkBackgroundStyle = when (bgMode) { "artwork_blur" -> "blur"; "artwork" -> "raw"; else -> "solid" },
                     liquidEnabled = liquidBackground,
                     liquidAccent = effectiveAccent,
