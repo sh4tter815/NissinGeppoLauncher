@@ -1056,9 +1056,6 @@ fun MainLauncherScreen() {
     // 英字フォント: "same" のときは日本語フォントと同じ（=混合しないので null を渡す）
     val lyricsEnFontFamily = if (lyricsEnFont == "same") lyricsFontFamily else parseFontFamily(lyricsEnFont, if (lyricsEnFont == "custom") lyricsEnCustomPath else null)
     val lyricsEnFontArg = if (lyricsEnFont == "same") null else lyricsEnFontFamily
-    val lyricWeight = if (lyricsBold) FontWeight.Bold else FontWeight.Normal
-    val homeLyricWeight = if (lyricsBold && lyricsBoldScope != "pages") FontWeight.Bold else FontWeight.Normal
-    val pagesLyricWeight = if (lyricsBold && lyricsBoldScope != "home") FontWeight.Bold else FontWeight.Normal
 
     CompositionLocalProvider(
         LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = currentFontFamily),
@@ -1146,8 +1143,8 @@ fun MainLauncherScreen() {
                     appWidgetManager = appWidgetManager, appWidgetHost = appWidgetHost,
                     layoutEditMode = layoutEditMode, accentColor = accentColor, repo = repo,
                     pvActive = false,
-                    pvLeft = 28f + pvOffsetX, pvTop = topPaddingDp.value + 150f + pvTopOffset,
-                    pvEffWidth = pvEffWidth, pvEffHeight = pvEffHeight
+                    pvLeft = 28f, pvTop = topPaddingDp.value + 150f,
+                    pvEffWidth = 0f, pvEffHeight = 0f
                 )
             }
 
