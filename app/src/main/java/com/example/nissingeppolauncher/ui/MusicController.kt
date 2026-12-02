@@ -104,9 +104,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.nissingeppolauncher.data.AppInfo
 import com.example.nissingeppolauncher.data.AppRepository
-import com.example.nissingeppolauncher.data.LyricLine
 import com.example.nissingeppolauncher.data.UpdateChecker
-import com.example.nissingeppolauncher.data.LyricsManager
 import com.example.nissingeppolauncher.data.WidgetPlacement
 import com.example.nissingeppolauncher.service.LauncherMediaListenerService
 import com.example.nissingeppolauncher.ui.components.*
@@ -125,7 +123,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-// 再生中セッションの状態ホルダー。曲情報・再生位置・同期歌詞・対訳・アートワークを保持し、
+// 再生中セッションの状態ホルダー。曲情報・再生位置・アートワークを保持し、
 // 監視と同期は MusicSessionEffects が回す。操作（シーク・スキップ・再生切替）はメソッドで提供する。
 class MusicController(
     val context: android.content.Context,
@@ -137,20 +135,8 @@ class MusicController(
     var durationMs by mutableLongStateOf(0L)
     var isPlaying by mutableStateOf(false)
     var positionMs by mutableLongStateOf(0L)
-    var lyricLines by mutableStateOf<List<LyricLine>>(emptyList())
-    var lyricOffsetMs by mutableLongStateOf(0L)
-    var lyricsSource by mutableStateOf("")
-    var lyricsLoading by mutableStateOf(false)
-    var currentLineText by mutableStateOf("")
-    var translations by mutableStateOf<List<String>?>(null)
-    var translationsHead by mutableStateOf<List<String>?>(null)
     var art by mutableStateOf<Bitmap?>(null)
     var artKey by mutableStateOf("")
-
-    var refreshTick by mutableIntStateOf(0)
-        private set
-
-    fun refreshLyrics() { refreshTick++ }
 
 // 再生中セッションへシークする（対応していないプレイヤーでは何も起きない）
     fun seekTo(posMs: Long) {
@@ -202,7 +188,7 @@ class MusicController(
 }
 
 @Composable
-fun MusicSessionEffects(music: MusicController, translationEnabled: Boolean) {
+fun MusicSessionEffects(music: MusicController) {
     val context = LocalContext.current
 // 再生中セッションの曲情報を定期取得する（歌詞の照合用）
     LaunchedEffect(Unit) {
@@ -235,31 +221,8 @@ fun MusicSessionEffects(music: MusicController, translationEnabled: Boolean) {
         }
     }
 
-// 曲が変わったら同期歌詞を取り直す
-    LaunchedEffect(music.trackTitle, music.trackArtist, music.refreshTick) {
-        // 曲が変わったら前の歌詞を即リセットして、読み込み表示にする（音楽アプリと同じ挙動）
-        music.lyricLines = emptyList()
-        music.lyricsSource = ""
-        music.currentLineText = ""
-        if (music.trackTitle.isBlank()) {
-            music.lyricsLoading = false
-            return@LaunchedEffect
-        }
-        music.lyricsLoading = true
-        delay(600)
-        val lines = LyricsManager.getSyncedLyrics(
-            context, music.trackTitle, music.trackArtist, music.trackAlbum, music.durationMs, null
-        )
-        music.lyricLines = lines ?: emptyList()
-        music.lyricsSource = if (lines != null) LyricsManager.lastFetchSource else ""
-        if (lines == null) music.currentLineText = ""
-        music.lyricOffsetMs = music.prefManager.getLyricOffsetMs(music.trackTitle, music.trackArtist)
-        music.lyricsLoading = false
-    }
-
-// 再生位置に合わせて現在の歌詞行を更新する
-    LaunchedEffect(music.lyricLines) {
-        if (music.lyricLines.isEmpty()) return@LaunchedEffect
+// 再生位置をセッションに同期する
+    LaunchedEffect(Unit) {
         val mediaSessionManager = context.getSystemService(android.content.Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager
         val listenerComponent = android.content.ComponentName(context, com.example.nissingeppolauncher.service.LauncherMediaListenerService::class.java)
         // Spotify などはセッションの再生位置の更新が粗く、位置が止まって見えることがある。
@@ -297,41 +260,11 @@ fun MusicSessionEffects(music: MusicController, translationEnabled: Boolean) {
                         posMs = reportedMs
                     }
                     music.positionMs = posMs
-                    // 間奏（次の行まで間が空いている区間）では歌詞の代わりに音符マークを出す
-                    val curIdx = music.lyricLines.indexOfLast { it.timeMs <= posMs }
-                    val curLine = music.lyricLines.getOrNull(curIdx)
-                    val nextLine = music.lyricLines.getOrNull(curIdx + 1)
-                    val inInterlude = when {
-                        curLine == null -> nextLine != null && (nextLine.timeMs - posMs) > com.example.nissingeppolauncher.ui.lyricInterludeThresholdMs(music.lyricLines)
-                        nextLine == null -> (posMs - curLine.timeMs) > 15000
-                        else -> (nextLine.timeMs - curLine.timeMs) > com.example.nissingeppolauncher.ui.lyricInterludeThresholdMs(music.lyricLines) && (posMs - curLine.timeMs) > 10000
-                    }
-                    music.currentLineText = when {
-                        inInterlude -> "♪"
-                        curLine != null -> curLine.text
-                        else -> ""
-                    }
                 }
             } catch (e: Exception) {
                 // セッションが取れないときは表示を維持する
             }
             delay(300)
-        }
-    }
-
-LaunchedEffect(music.lyricLines, translationEnabled) {
-        music.translations = null
-        music.translationsHead = null
-        if (translationEnabled && music.lyricLines.isNotEmpty()) {
-            // PV・行表示は文のまとまりの全行に同じ訳を出す。全体歌詞は先頭の行だけ
-            music.translations = LyricsManager.translateToJapanese(
-                context, music.trackTitle, music.trackArtist, music.trackAlbum, music.lyricLines,
-                fillChunkLines = true
-            )
-            music.translationsHead = LyricsManager.translateToJapanese(
-                context, music.trackTitle, music.trackArtist, music.trackAlbum, music.lyricLines,
-                placeAtGroupEnd = true
-            )
         }
     }
 }
