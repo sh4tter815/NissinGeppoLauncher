@@ -106,7 +106,6 @@ import com.example.nissingeppolauncher.data.AppInfo
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.data.LyricLine
 import com.example.nissingeppolauncher.data.UpdateChecker
-import com.example.nissingeppolauncher.data.LyricsManager
 import com.example.nissingeppolauncher.data.WidgetPlacement
 import com.example.nissingeppolauncher.service.LauncherMediaListenerService
 import com.example.nissingeppolauncher.ui.components.*
