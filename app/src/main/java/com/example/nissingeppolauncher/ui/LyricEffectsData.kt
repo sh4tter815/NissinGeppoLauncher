@@ -14,6 +14,19 @@ import java.net.URL
 // 正本はランチャーのリポジトリ直下の lyric_effects.json。起動時に取得して端末へキャッシュし、
 // 取得できないときは内蔵デフォルト（このファイルの DEFAULT_*、JSON の v1 と同内容）を使う。
 // 設定の「歌詞エフェクトの更新」から手動でも更新できる。
+object LyricIcon {
+    const val UMBRELLA = 0; const val RAIN = 1; const val SNOW = 2; const val STAR = 3
+    const val MOON = 4; const val SUN = 5; const val CLOUD = 6; const val FLOWER = 7
+    const val WAVES = 8; const val HEART = 9; const val KEY = 10; const val NOTE = 11
+    const val ENVELOPE = 12; const val CLOCK = 13; const val FLAME = 14; const val DROP = 15
+    const val RAINBOW = 16; const val LIGHTNING = 17; const val SMILE = 18; const val FISH = 19
+    const val MOUNTAIN = 20; const val WIND = 21
+    const val LINE = 22; const val CIRCLE = 23
+    const val GLOBE = 24; const val BUBBLE = 25
+    const val COFFIN = 26; const val EYE = 27; const val PLUS = 28
+    const val MINUS = 29; const val MAP = 30; const val BONE = 31; const val CROSS = 32; const val BANDAGE = 33
+}
+
 object LyricEffectsData {
     private const val DATA_URL = "https://raw.githubusercontent.com/sh4tter815/NissinGeppoLauncher/master/lyric_effects.json"
     private const val CACHE_FILE = "lyric_effects.json"
