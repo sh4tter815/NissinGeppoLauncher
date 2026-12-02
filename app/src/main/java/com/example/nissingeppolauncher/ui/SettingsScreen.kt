@@ -723,10 +723,6 @@ fun SettingsScreen(
     val discOffY = repo.prefManager.getDiscOffsetY()
     val headerOffY = repo.prefManager.getHeaderOffsetY()
     // 2026-11-23 一括追加分の状態
-    var lyricsEnabled by remember { mutableStateOf(repo.prefManager.isLyricsEnabled()) }
-    var lyricTranslation by remember { mutableStateOf(repo.prefManager.isLyricTranslationEnabled()) }
-    var pvRuby by remember { mutableStateOf(repo.prefManager.isPvRubyEnabled()) }
-    var pvInterludeArt by remember { mutableStateOf(repo.prefManager.isPvInterludeArtEnabled()) }
     var haptics by remember { mutableStateOf(repo.prefManager.isHapticsEnabled()) }
     var clockSeconds by remember { mutableStateOf(repo.prefManager.isClockShowSeconds()) }
     var clock12h by remember { mutableStateOf(repo.prefManager.isClock12h()) }
@@ -734,13 +730,10 @@ fun SettingsScreen(
     var clockBattery by remember { mutableStateOf(repo.prefManager.isClockShowBattery()) }
     var dateWareki by remember { mutableStateOf(repo.prefManager.isDateWareki()) }
     var keepScreenOn by remember { mutableStateOf(repo.prefManager.isKeepScreenOn()) }
-    var pvTextColor by remember { mutableStateOf(repo.prefManager.getPvTextColor()) }
     var startupPage by remember { mutableStateOf(repo.prefManager.getStartupPage()) }
     var dialVisibility by remember { mutableStateOf(repo.prefManager.getDialVisibility()) }
     var discInertia by remember { mutableFloatStateOf(repo.prefManager.getDiscInertia()) }
-    var pvFontScale by remember { mutableFloatStateOf(repo.prefManager.getPvFontScale()) }
     var iconCornerRatio by remember { mutableFloatStateOf(repo.prefManager.getIconCornerRatio()) }
-    var pvTopOffset by remember { mutableFloatStateOf(repo.prefManager.getPvTopOffsetDp()) }
     var liquidSpeed by remember { mutableFloatStateOf(repo.prefManager.getLiquidSpeed()) }
     var liquidAlpha by remember { mutableFloatStateOf(repo.prefManager.getLiquidAlpha()) }
     var pageTransitionSpeed by remember { mutableFloatStateOf(repo.prefManager.getPageTransitionSpeed()) }
@@ -748,7 +741,6 @@ fun SettingsScreen(
     var pageWallpapers by remember { mutableStateOf((0..3).map { repo.prefManager.getPageWallpaperPath(it) }) }
     var nightWallpaperPath by remember { mutableStateOf(repo.prefManager.getNightWallpaperPath()) }
     var nightWallpaperEnabled by remember { mutableStateOf(repo.prefManager.isNightWallpaperEnabled()) }
-    var lyricsCacheLimitMb by remember { mutableStateOf(repo.prefManager.getLyricsCacheLimitMb()) }
     var pendingWallpaperPage by remember { mutableIntStateOf(-1) }
     var artworkVisible by remember { mutableStateOf(repo.prefManager.isArtworkEnabled()) }
     var artworkOutline by remember { mutableStateOf(repo.prefManager.isArtworkOutlineEnabled()) }
@@ -818,17 +810,10 @@ fun SettingsScreen(
     }
     var usePasscodeForHidden by remember { mutableStateOf(repo.prefManager.isUsePasscodeForHidden()) }
     var currentFontChoice by remember { mutableStateOf(repo.prefManager.getFontChoice()) }
-    var lyricsDisplayMode by remember { mutableStateOf(repo.prefManager.getLyricsDisplayMode()) }
     var fontPickerExpanded by remember { mutableStateOf<String?>(null) }
     var lyricsPvFont by remember { mutableStateOf(repo.prefManager.getLyricsPvFont()) }
     var lyricsEnFont by remember { mutableStateOf(repo.prefManager.getLyricsEnFont()) }
     var lyricsEnCustomPath by remember { mutableStateOf(repo.prefManager.getLyricsEnCustomFontPath()) }
-    var lyricsBold by remember { mutableStateOf(repo.prefManager.isLyricsBold()) }
-    var karaokeHalo by remember { mutableFloatStateOf(repo.prefManager.getKaraokeUnderlayHalo()) }
-    var lyricsBoldScope by remember { mutableStateOf(repo.prefManager.getLyricsBoldScope()) }
-    var pvPartsEntry by remember { mutableStateOf(repo.prefManager.isPvPartsEntryEnabled()) }
-    var dopagakiMode by remember { mutableStateOf(repo.prefManager.isDopagakiEnabled()) }
-    var dopaBlackFont by remember { mutableStateOf(repo.prefManager.isDopaBlackFontEnabled()) }
         var pageSwitchStyle by remember { mutableStateOf(repo.prefManager.getPageSwitchStyle()) }
     var isUpdatingApps by remember { mutableStateOf(false) }
     val settingsScope = rememberCoroutineScope()
@@ -901,8 +886,6 @@ fun SettingsScreen(
     var updateChecking by remember { mutableStateOf(false) }
     var knownBuild by remember { mutableStateOf(com.example.nissingeppolauncher.data.UpdateChecker.lastKnownBuild(context)) }
     var updateInfo by remember { mutableStateOf<com.example.nissingeppolauncher.data.UpdateChecker.LatestRelease?>(null) }
-    var fxChecking by remember { mutableStateOf(false) }
-    var fxVersion by remember { mutableStateOf(LyricEffectsData.appliedVersion) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     if (showUpdateDialog && updateInfo != null) {
         UpdateDialog(
@@ -1178,15 +1161,7 @@ fun SettingsScreen(
             }
         }),
         "matchWallpaper" to Pair({ matchWallpaper }, { v: Boolean -> matchWallpaper = v; repo.prefManager.setMatchWallpaperColor(v); onChanged() }),
-        "lyricsBold" to Pair({ lyricsBold }, { v: Boolean -> lyricsBold = v; repo.prefManager.setLyricsBold(v); onChanged() }),
-        "pvPartsEntry" to Pair({ pvPartsEntry }, { v: Boolean -> pvPartsEntry = v; repo.prefManager.setPvPartsEntryEnabled(v); onChanged() }),
-        "dopagaki" to Pair({ dopagakiMode }, { v: Boolean -> dopagakiMode = v; repo.prefManager.setDopagakiEnabled(v); onChanged() }),
-        "dopaBlackFont" to Pair({ dopaBlackFont }, { v: Boolean -> dopaBlackFont = v; repo.prefManager.setDopaBlackFontEnabled(v); onChanged() }),
         "usePasscodeForHidden" to Pair({ usePasscodeForHidden }, { v: Boolean -> usePasscodeForHidden = v; repo.prefManager.setUsePasscodeForHidden(v); onChanged() }),
-        "lyricsEnabled" to Pair({ lyricsEnabled }, { v: Boolean -> lyricsEnabled = v; repo.prefManager.setLyricsEnabled(v); onChanged() }),
-        "lyricTranslation" to Pair({ lyricTranslation }, { v: Boolean -> lyricTranslation = v; repo.prefManager.setLyricTranslationEnabled(v); onChanged() }),
-        "pvRuby" to Pair({ pvRuby }, { v: Boolean -> pvRuby = v; repo.prefManager.setPvRubyEnabled(v); onChanged() }),
-        "pvInterludeArt" to Pair({ pvInterludeArt }, { v: Boolean -> pvInterludeArt = v; repo.prefManager.setPvInterludeArtEnabled(v); onChanged() }),
         "haptics" to Pair({ haptics }, { v: Boolean -> haptics = v; repo.prefManager.setHapticsEnabled(v); onChanged() }),
         "clockSeconds" to Pair({ clockSeconds }, { v: Boolean -> clockSeconds = v; repo.prefManager.setClockShowSeconds(v); onChanged() }),
         "clock12h" to Pair({ clock12h }, { v: Boolean -> clock12h = v; repo.prefManager.setClock12h(v); onChanged() }),
@@ -1234,7 +1209,6 @@ fun SettingsScreen(
 
     val stringBinds: Map<String, Pair<() -> String, (String) -> Unit>> = mapOf(
         "pageSwitchStyle" to Pair({ pageSwitchStyle }, { v: String -> pageSwitchStyle = v; repo.prefManager.setPageSwitchStyle(v); onChanged() }),
-        "boldScope" to Pair({ lyricsBoldScope }, { v: String -> lyricsBoldScope = v; repo.prefManager.setLyricsBoldScope(v); onChanged() }),
         "homeDiscLayout" to Pair({ homeDiscLayout }, { v: String -> homeDiscLayout = v; repo.prefManager.setHomeDiscLayout(v); onChanged() }),
         "dateDisplayMode" to Pair({ dateDisplayMode }, { v: String -> dateDisplayMode = v; repo.prefManager.setDateDisplayMode(v); onChanged() }),
         "bgMode" to Pair({ bgMode }, { v: String ->
@@ -1263,10 +1237,6 @@ fun SettingsScreen(
         "monoBgMode" to Pair({ monoBgMode }, { v: String -> monoBgMode = v; repo.prefManager.setMonoBgMode(v); onChanged() }),
         "monoFgMode" to Pair({ monoFgMode }, { v: String -> monoFgMode = v; repo.prefManager.setMonoFgMode(v); onChanged() }),
         "fontChoice" to Pair({ currentFontChoice }, { v: String -> currentFontChoice = v; repo.prefManager.setFontChoice(v); useCustomFont = v == "custom"; repo.prefManager.setUseCustomFont(v == "custom"); onChanged() }),
-        "lyricsDisplayMode" to Pair({ lyricsDisplayMode }, { v: String -> lyricsDisplayMode = v; repo.prefManager.setLyricsDisplayMode(v); onChanged() }),
-        "lyricsPvFont" to Pair({ lyricsPvFont }, { v: String -> lyricsPvFont = v; repo.prefManager.setLyricsPvFont(v); onChanged() }),
-        "lyricsEnFont" to Pair({ lyricsEnFont }, { v: String -> lyricsEnFont = v; repo.prefManager.setLyricsEnFont(v); onChanged() }),
-        "pvTextColor" to Pair({ pvTextColor }, { v: String -> pvTextColor = v; repo.prefManager.setPvTextColor(v); onChanged() }),
         "startupPage" to Pair({ startupPage }, { v: String -> startupPage = v; repo.prefManager.setStartupPage(v); onChanged() }),
         "dialVisibility" to Pair({ dialVisibility }, { v: String -> dialVisibility = v; repo.prefManager.setDialVisibility(v); onChanged() }),
         "appSort" to Pair({ appSortMode }, { v: String -> appSortMode = v; repo.prefManager.setAppSortMode(v); onChanged() }),
@@ -1291,18 +1261,14 @@ fun SettingsScreen(
         "letterSpacing" to Pair({ letterSpacing }, { v: Float -> letterSpacing = v; repo.prefManager.setAppDiscLetterSpacingSp(v); onChanged() }),
         "stepAngle" to Pair({ stepAngle }, { v: Float -> stepAngle = v; repo.prefManager.setAppDiscStepAngle(v); onChanged() }),
         "discInertia" to Pair({ discInertia }, { v: Float -> discInertia = v; repo.prefManager.setDiscInertia(v); onChanged() }),
-        "pvFontScale" to Pair({ pvFontScale }, { v: Float -> pvFontScale = v; repo.prefManager.setPvFontScale(v); onChanged() }),
-        "karaokeHalo" to Pair({ karaokeHalo }, { v: Float -> karaokeHalo = v; repo.prefManager.setKaraokeUnderlayHalo(v); onChanged() }),
         "iconCorner" to Pair({ iconCornerRatio }, { v: Float -> iconCornerRatio = v; repo.prefManager.setIconCornerRatio(v); onChanged() }),
         "powerSaveBatteryThreshold" to Pair({ powerSaveBatteryThreshold }, { v: Float -> powerSaveBatteryThreshold = v; repo.prefManager.setPowerSaveBatteryThreshold(v); onChanged() }),
         "powerSaveNightStart" to Pair({ powerSaveNightStart }, { v: Float -> powerSaveNightStart = v; repo.prefManager.setPowerSaveNightStart(v); onChanged() }),
         "powerSaveNightEnd" to Pair({ powerSaveNightEnd }, { v: Float -> powerSaveNightEnd = v; repo.prefManager.setPowerSaveNightEnd(v); onChanged() }),
-        "pvTopOffset" to Pair({ pvTopOffset }, { v: Float -> pvTopOffset = v; repo.prefManager.setPvTopOffsetDp(v); onChanged() }),
         "liquidSpeed" to Pair({ liquidSpeed }, { v: Float -> liquidSpeed = v; repo.prefManager.setLiquidSpeed(v); onChanged() }),
         "liquidAlpha" to Pair({ liquidAlpha }, { v: Float -> liquidAlpha = v; repo.prefManager.setLiquidAlpha(v); onChanged() }),
         "pageTransitionSpeed" to Pair({ pageTransitionSpeed }, { v: Float -> pageTransitionSpeed = v; repo.prefManager.setPageTransitionSpeed(v); onChanged() }),
         "wallpaperBlur" to Pair({ wallpaperBlur }, { v: Float -> wallpaperBlur = v; repo.prefManager.setWallpaperBlurDp(v); onChanged() }),
-        "lyricsCacheLimit" to Pair({ lyricsCacheLimitMb }, { v: Float -> lyricsCacheLimitMb = v; repo.prefManager.setLyricsCacheLimitMb(v); onChanged() })
     )
 
     val sliderFormats: Map<String, (Float) -> String> = mapOf(
@@ -1323,32 +1289,11 @@ fun SettingsScreen(
             { parseFontFamily(currentFontChoice, if (currentFontChoice == "custom") customFontPath else null) },
             { k: String -> parseFontFamily(k, if (k == "custom") customFontPath else null) }
         ),
-        "jpFont" to Pair(
-            { parseFontFamily(lyricsPvFont, if (lyricsPvFont == "custom") customFontPath else null) },
-            { k: String -> parseFontFamily(k, if (k == "custom") customFontPath else null) }
-        ),
-        "enFont" to Pair(
-            {
-                when (lyricsEnFont) {
-                    "same" -> parseFontFamily(lyricsPvFont, if (lyricsPvFont == "custom") customFontPath else null)
-                    "custom" -> parseFontFamily("custom", lyricsEnCustomPath)
-                    else -> parseFontFamily(lyricsEnFont, null)
-                }
-            },
-            { k: String ->
-                when (k) {
-                    "same" -> parseFontFamily(lyricsPvFont, if (lyricsPvFont == "custom") customFontPath else null)
-                    "custom" -> parseFontFamily("custom", lyricsEnCustomPath)
-                    else -> parseFontFamily(k, null)
-                }
-            }
-        )
     )
 
     val choiceEffects: Map<String, (String) -> Unit> = mapOf(
         "pickFont" to { v: String -> if (v == "custom") fontPickerLauncher.launch("*/*") },
         "pickFontIfNone" to { v: String -> if (v == "custom" && customFontPath == null) fontPickerLauncher.launch("*/*") },
-        "pickEnFont" to { v: String -> if (v == "custom") enFontPickerLauncher.launch("*/*") }
     )
 
     val actionBuilders: Map<String, (SettingItemDef) -> SettingItem> = mapOf(
@@ -1536,27 +1481,6 @@ fun SettingsScreen(
                             android.widget.Toast.makeText(context, "設定データを更新しました（v${newer.version}）", android.widget.Toast.LENGTH_SHORT).show()
                         } else {
                             android.widget.Toast.makeText(context, "設定データは最新です", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            )
-        },
-        "fxUpdate" to { def: SettingItemDef ->
-            SettingItem(
-                def.id, def.label, def.desc, def.glyph,
-                valueText = "v$fxVersion",
-                onAction = {
-                    if (!fxChecking) {
-                        fxChecking = true
-                        settingsScope.launch {
-                            val result = LyricEffectsData.refresh(context)
-                            fxChecking = false
-                            fxVersion = LyricEffectsData.appliedVersion
-                            when (result) {
-                                0 -> android.widget.Toast.makeText(context, "最新のデータです（データ v${LyricEffectsData.appliedVersion}）", android.widget.Toast.LENGTH_SHORT).show()
-                                1 -> android.widget.Toast.makeText(context, "歌詞データを更新しました（v${LyricEffectsData.appliedVersion}）", android.widget.Toast.LENGTH_SHORT).show()
-                                else -> android.widget.Toast.makeText(context, "確認に失敗しました" + (LyricEffectsData.lastRefreshError?.let { "（$it）" } ?: ""), android.widget.Toast.LENGTH_SHORT).show()
-                            }
                         }
                     }
                 }
