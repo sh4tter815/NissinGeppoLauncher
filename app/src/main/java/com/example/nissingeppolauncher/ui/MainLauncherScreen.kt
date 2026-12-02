@@ -979,6 +979,29 @@ fun MainLauncherScreen() {
         }
     }
 
+    // 音楽アプリのPVオーバーレイが表示中かどうか（音楽アプリからのブロードキャストで受け取る。段階③の先行配線）
+    var remotePvShowing by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val pvReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(receiverContext: android.content.Context?, intent: android.content.Intent?) {
+                remotePvShowing = intent?.getBooleanExtra("pv_showing", false) ?: false
+            }
+        }
+        val pvFilter = android.content.IntentFilter("com.example.nissingeppomusic.action.PV_STATE")
+        androidx.core.content.ContextCompat.registerReceiver(
+            context,
+            pvReceiver,
+            pvFilter,
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
+        onDispose {
+            try {
+                context.unregisterReceiver(pvReceiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     // --- 左右の円の固定絶対座標配置 ---
     // ホーム画面では設定により「アートワーク側（左円）を大きく」レイアウトを選べる
     // 大きめレイアウトの寸法は音楽プレーヤーのホーム画面に合わせる（左円: 半径165・中心X=15）
@@ -992,14 +1015,19 @@ fun MainLauncherScreen() {
     val disc2CenterX = screenWidthDp + 80f + discOffsetX
     val disc2CenterY = screenHeightDp * 0.50f + discOffsetY
 
-    // 歌詞のPV／複数行モードでは、音楽アプリと同じように円を下へ逃がす
+    // 歌詞のPV／複数行モードでは、音楽アプリと同じように円を下へ逃がす。
+    // 音楽アプリのオーバーレイPVが見えているときは、ランチャー側に歌詞が無くても信号で下げる
     val lyricsDiscDrop by animateFloatAsState(
-        targetValue = if (discDropOnPv && currentLauncherPage == 1 && lyricsEnabled && !isLyricsBrowsing && music.lyricLines.isNotEmpty()) {
-            when (lyricsDisplayMode) {
-                "video" -> 80f
-                "multi" -> 120f
-                else -> 0f
-            }
+        targetValue = if (currentLauncherPage == 1 && !isLyricsBrowsing) {
+            val localDrop = if (discDropOnPv && lyricsEnabled && music.lyricLines.isNotEmpty()) {
+                when (lyricsDisplayMode) {
+                    "video" -> 80f
+                    "multi" -> 120f
+                    else -> 0f
+                }
+            } else 0f
+            val remoteDrop = if (discDropOnPv && remotePvShowing && music.isPlaying) 80f else 0f
+            maxOf(localDrop, remoteDrop)
         } else 0f,
         animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
         label = "LyricsDiscDrop"
@@ -3123,51 +3151,6 @@ fun MainLauncherScreen() {
             layoutEditMode = false
         }
 
-        // 歌詞ボタン: 時計と同じ高さ、画面右側。タップで歌詞全文表示（歌詞が無いときはタグ検索）、長押しで歌詞を再取得
-        if (currentLauncherPage == 1 && !isLyricsBrowsing && music.trackTitle.isNotBlank()) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = topPaddingDp + 48.dp, end = 22.dp)
-                    .size(44.dp)
-                    .zIndex(95f)
-                    .combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            if (music.lyricLines.isEmpty()) {
-                                // 歌詞が取得できていないときは、タグを指定して手動検索できるようにする
-                                showLyricSearch = true
-                            } else {
-                                lyricsBrowseStartIndex = music.lyricLines.indexOfLast {
-                                    it.timeMs <= music.positionMs + music.lyricOffsetMs
-                                }.coerceAtLeast(0)
-                                isLyricsBrowsing = true
-                            }
-                        },
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            LyricsManager.invalidateCache(context, music.trackTitle, music.trackArtist, music.trackAlbum)
-                            music.lyricLines = emptyList()
-                            music.currentLineText = ""
-                            music.refreshLyrics()
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                LucideIcon(
-                    icon = LucideListMusic,
-                    size = 24.dp,
-                    color = accentColor,
-                    modifier = Modifier.blur(6.dp)
-                )
-                LucideIcon(
-                    icon = LucideListMusic,
-                    size = 24.dp,
-                    color = accentColor
-                )
-            }
-        }
 
         // タグ指定で歌詞を検索するダイアログ
         if (showLyricSearch) {
