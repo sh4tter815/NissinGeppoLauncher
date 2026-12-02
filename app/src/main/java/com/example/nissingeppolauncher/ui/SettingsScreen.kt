@@ -64,7 +64,6 @@ import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.ui.components.DiscEntry
 import com.example.nissingeppolauncher.ui.components.pressScale
 import com.example.nissingeppolauncher.data.IconPackManager
-import com.example.nissingeppolauncher.data.LyricsManager
 import com.example.nissingeppolauncher.data.SettingsTreeData
 import com.example.nissingeppolauncher.data.SettingItemDef
 import com.example.nissingeppolauncher.data.SettingNodeDef
@@ -836,7 +835,7 @@ fun SettingsScreen(
     fun refreshCacheSizes() {
         settingsScope.launch {
             val sizes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val lyrics = LyricsManager.lyricsCacheSizeBytes(context)
+                val lyrics = 0L
                 val tmp = if (context.cacheDir.exists()) context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } else 0L
                 Pair(lyrics, tmp)
             }
@@ -2181,8 +2180,6 @@ key("disc-choices-${currentItem.id}") {
                 Spacer(modifier = Modifier.height(10.dp))
                 Column {
                         val cs = cacheSizes
-                        Text("歌詞キャッシュ: ${cs?.let { formatBytes(it.first) } ?: "…"}", color = Color.LightGray, fontSize = 14.sp)
-                        Spacer(modifier = Modifier.height(6.dp))
                         Text("一時キャッシュ: ${cs?.let { formatBytes(it.second) } ?: "…"}", color = Color.LightGray, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text("合計: ${cs?.let { formatBytes(it.first + it.second) } ?: "…"}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -2270,15 +2267,6 @@ key("disc-choices-${currentItem.id}") {
                         Text("アイコン ${AppRepository.iconCacheEntryCount()}件 / ラック色 ${rackCounts.first}件 / 線画 ${rackCounts.second}件 / キュー画像 ${VinylRuntimeStats.queueArtCount}件", color = Color.LightGray, fontSize = 13.sp)
                     }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
-                        settingsScope.launch {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { LyricsManager.clearLyricsCache(context) }
-                            refreshCacheSizes()
-                            android.widget.Toast.makeText(context, "歌詞キャッシュを消去しました", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    }) {
-                        Text("歌詞キャッシュを消去", color = Color(0xFFEF5350))
-                    }
                     TextButton(onClick = { showCacheDialog = false }) {
                         Text("閉じる", color = currentAccentColor, fontWeight = FontWeight.Bold)
                     }
