@@ -112,7 +112,7 @@ fun WallpaperBackground(
                     .background((dynamicBackground ?: Color(0xFF0B101D)).copy(alpha = if (liquidEnabled) 0.68f else 0.55f))
             )
             if (liquidEnabled) {
-                LiquidGradientBackground(baseColor = liquidAccent ?: dynamicBackground ?: accentBase, alphaBoost = 1.6f, speedFactor = liquidSpeed, alphaMul = liquidAlphaMul, staticMode = staticMode, subColor = liquidSub, thirdColor = liquidThird)
+                LiquidGradientBackground(baseColor = liquidAccent ?: dynamicBackground ?: accentBase, onBlack = false, alphaBoost = 1.6f, speedFactor = liquidSpeed, alphaMul = liquidAlphaMul, staticMode = staticMode, subColor = liquidSub, thirdColor = liquidThird)
             }
         } else if (currentAlbumArt != null && artworkBackgroundStyle == "blur" && blurredArtImage != null) {
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
