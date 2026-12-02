@@ -106,7 +106,6 @@ import com.example.nissingeppolauncher.data.AppInfo
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.data.LyricLine
 import com.example.nissingeppolauncher.data.UpdateChecker
-import com.example.nissingeppolauncher.data.LyricsManager
 import com.example.nissingeppolauncher.data.WidgetPlacement
 import com.example.nissingeppolauncher.service.LauncherMediaListenerService
 import com.example.nissingeppolauncher.ui.components.*
@@ -268,98 +267,12 @@ fun MoveHandle(modifier: Modifier = Modifier, color: Color) {
 fun LayoutEditHandles(
     repo: AppRepository, accentColor: Color, layoutEditMode: Boolean, currentPage: Int,
     topPaddingDp: Dp, headerTopDp: Dp, screenWidthDp: Float,
-    pvOffset: State<Float>, onPvOffsetChange: (Float) -> Unit,
-    pvTop: State<Float>, onPvTopChange: (Float) -> Unit,
-    pvWidth: State<Float>, onPvWidthChange: (Float) -> Unit,
-    pvHeight: State<Float>, onPvHeightChange: (Float) -> Unit,
-    pvEffWidth: Float, pvEffHeight: Float,
     disc1CenterX: Float, disc1CenterY: Float, disc2CenterX: Float, disc2CenterY: Float,
     discOffsetY: State<Float>, onDiscOffsetYChange: (Float) -> Unit,
     animatedDisc1CenterX: Float, disc1RadiusDp: Float, lyricsDiscDrop: Float,
     tonearmScale: State<Float>, onTonearmScaleChange: (Float) -> Unit,
     headerOffsetY: State<Float>, onHeaderOffsetYChange: (Float) -> Unit
 ) {
-    // レイアウト編集モード: PVの表示範囲を大きな四角で囲む（ホームのみ）
-    if (layoutEditMode && currentPage == 1) {
-        Box(
-            modifier = Modifier
-                .padding(start = (28f + pvOffset.value).coerceAtLeast(0f).dp, top = (topPaddingDp.value + 150f + pvTop.value).coerceAtLeast(0f).dp, end = 28.dp)
-                .width(pvEffWidth.dp)
-                .height(pvEffHeight.dp)
-                .zIndex(190f)
-                .drawBehind {
-                    drawRoundRect(color = Color.Black.copy(alpha = 0.06f), cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()))
-                    drawRoundRect(
-                        color = accentColor.copy(alpha = 0.6f),
-                        cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
-                        style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f), 0f))
-                    )
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = {
-                            repo.prefManager.setPvOffsetX(pvOffset.value)
-                            repo.prefManager.setPvTopOffsetDp(pvTop.value)
-                        },
-                        onDrag = { change, drag ->
-                            change.consume()
-                            onPvOffsetChange((pvOffset.value + drag.x / density).coerceAtLeast(-28f))
-                            onPvTopChange((pvTop.value + drag.y / density).coerceAtLeast(-(topPaddingDp.value + 150f)))
-                        }
-                    )
-                }
-        ) {
-            Text(
-                text = "PV",
-                color = Color.White.copy(alpha = 0.8f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 30.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)
-            )
-            MoveHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = -6.dp, y = -6.dp)
-                    .zIndex(5f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                repo.prefManager.setPvOffsetX(pvOffset.value)
-                                repo.prefManager.setPvTopOffsetDp(pvTop.value)
-                            },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                onPvOffsetChange((pvOffset.value + drag.x / density).coerceAtLeast(-28f))
-                                onPvTopChange((pvTop.value + drag.y / density).coerceAtLeast(-(topPaddingDp.value + 150f)))
-                            }
-                        )
-                    }
-            )
-            ResizeHandle(
-                color = accentColor,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 6.dp, y = 6.dp)
-                    .zIndex(5f)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                repo.prefManager.setPvWidth(pvWidth.value)
-                                repo.prefManager.setPvHeight(pvHeight.value)
-                            },
-                            onDrag = { change, drag ->
-                                change.consume()
-                                val curW = if (pvWidth.value.isNaN()) screenWidthDp - 56f else pvWidth.value
-                                val curH = if (pvHeight.value.isNaN()) 200f else pvHeight.value
-                                onPvWidthChange((curW + drag.x / density).coerceIn(120f, 800f))
-                                onPvHeightChange((curH + drag.y / density).coerceIn(80f, 800f))
-                            }
-                        )
-                    }
-            )
-        }
-    }
 
     // レイアウト編集モード: 円盤の位置ハンドル（ホームは左円=アートワークのみ、他ページは左右）
     if (layoutEditMode) {
@@ -599,7 +512,7 @@ fun LayoutEditFinishBar(accentColor: Color, topPaddingDp: Dp, currentPage: Int, 
             contentAlignment = Alignment.BottomCenter
         ) {
             Text(
-                text = if (currentPage == 1) "時計・日付・秒・バッテリー・PV・円盤の枠をドラッグで移動、左上の矢印で移動、右下の矢印で大きさ変更（＋でウィジェット追加）" else "円盤とヘッダーの枠をドラッグで移動できます",
+                text = if (currentPage == 1) "時計・日付・秒・バッテリー・円盤の枠をドラッグで移動、左上の矢印で移動、右下の矢印で大きさ変更（＋でウィジェット追加）" else "円盤とヘッダーの枠をドラッグで移動できます",
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 12.sp
             )
