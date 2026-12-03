@@ -125,6 +125,7 @@ object LauncherDiscSignalState {
     @Volatile var topPx: Int = -1
     @Volatile var sizePx: Int = 0
     @Volatile var rackOpen: Boolean = false
+    @Volatile var lastSentMs: Long = 0L
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -1041,14 +1042,7 @@ fun MainLauncherScreen() {
         label = "Disc1CenterX"
     )
 
-    // オーバーレイ円盤用: 円盤の位置・大きさ（px）を共有状態へ書き、変わったらホーム信号で即知らせる
-    LaunchedEffect(animatedDisc1CenterX, disc1CenterY, lyricsDiscDrop, disc1RadiusDp) {
-        val d = context.resources.displayMetrics.density
-        LauncherDiscSignalState.leftPx = ((animatedDisc1CenterX - disc1RadiusDp) * d).toInt()
-        LauncherDiscSignalState.topPx = ((disc1CenterY + lyricsDiscDrop - disc1RadiusDp) * d).toInt()
-        LauncherDiscSignalState.sizePx = (disc1RadiusDp * 2f * d).toInt()
-        if (currentLauncherPage == 1) sendMusicHomeSignal(context, true)
-    }
+    // オーバーレイ円盤の位置は、円盤ウィジェットの実測（onDiscRectChanged）で共有状態へ書く
     LaunchedEffect(vinylRackOpen) {
         LauncherDiscSignalState.rackOpen = vinylRackOpen
         if (currentLauncherPage == 1) sendMusicHomeSignal(context, true)
@@ -1652,6 +1646,18 @@ fun MainLauncherScreen() {
                             spinFrozen = false,
                             artworkSuppressed = remoteDiscShowing,
                             rackOpenSignal = com.example.nissingeppolauncher.service.RackOpenRequestState.signal.value,
+                            onDiscRectChanged = { l, t, s ->
+                                if (l != LauncherDiscSignalState.leftPx || t != LauncherDiscSignalState.topPx || s != LauncherDiscSignalState.sizePx) {
+                                    LauncherDiscSignalState.leftPx = l
+                                    LauncherDiscSignalState.topPx = t
+                                    LauncherDiscSignalState.sizePx = s
+                                    val nowMs = System.currentTimeMillis()
+                                    if (nowMs - LauncherDiscSignalState.lastSentMs >= 80L) {
+                                        LauncherDiscSignalState.lastSentMs = nowMs
+                                        sendMusicHomeSignal(context, true)
+                                    }
+                                }
+                            },
                             onRackVisibilityChanged = { vinylRackOpen = it },
                             onThemeSettingsRequest = {
                                 repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")
