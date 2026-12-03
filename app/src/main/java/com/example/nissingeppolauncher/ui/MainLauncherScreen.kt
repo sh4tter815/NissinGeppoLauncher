@@ -1328,7 +1328,6 @@ fun MainLauncherScreen() {
                                 lyricEnFontFamily = lyricsEnFontArg,
                                 dateMode = if (remotePvShowing && music.isPlaying) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
-                                rainbowGlow = false
                             )
                             if (sleepRemainingMs > 0L) {
                                 val totalSec = sleepRemainingMs / 1000L
@@ -1372,7 +1371,6 @@ fun MainLauncherScreen() {
                                 },
                                 dateMode = if (remotePvShowing && music.isPlaying) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
-                                rainbowGlow = false
                             )
                         }
                     // バッテリー（時計から分離。レイアウト編集で個別に移動できる）
@@ -1406,7 +1404,6 @@ fun MainLauncherScreen() {
                                 },
                                 dateMode = if (remotePvShowing && music.isPlaying) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
-                                rainbowGlow = false
                             )
                             }
                         }
@@ -1442,7 +1439,6 @@ fun MainLauncherScreen() {
                                 },
                                 dateMode = if (remotePvShowing && music.isPlaying) "sideways" else dateDisplayMode,
                                 glowColor = accentColor,
-                                rainbowGlow = false
                             )
                             }
                         }
@@ -1605,7 +1601,6 @@ fun MainLauncherScreen() {
                                 monoFgMode = monoFgMode,
                                 selectedPackages = null,
                                 iconTilt3d = disc3d,
-                                rainbowGlow = false,
                                 showLabels = labelsWhilePlaying || !isBigDiscLayout,
                                 isFocused = isSelected,
                                 onAppClick = { app ->
@@ -1639,7 +1634,6 @@ fun MainLauncherScreen() {
                             subColor = subColor,
                             thirdColor = thirdColor,
                             paletteArtKey = paletteArtKey,
-                            rainbowGlow = false,
                             textStartAngle = lyricsTextAngle,
                             artworkTilt3d = disc3d,
                             tonearmScaleOverride = tonearmScale,
@@ -1815,7 +1809,6 @@ fun MainLauncherScreen() {
                                 monoFgMode = monoFgMode,
                                 selectedPackages = null,
                                 iconTilt3d = disc3d,
-                                rainbowGlow = false,
                                 isFocused = isSelected,
                                 onAppClick = { app ->
                                     if (isSelected) onAppClick(app.packageName) else appListDiscState.animateToIndex(index)
@@ -1991,7 +1984,6 @@ fun MainLauncherScreen() {
                                     monoFgMode = monoFgMode,
                                     selectedPackages = editingSelectedPackages,
                                     iconTilt3d = disc3d,
-                                    rainbowGlow = false,
                                     isFocused = isSelected,
                                     onAppClick = { app ->
                                         if (isSelected) {
@@ -2105,7 +2097,6 @@ fun MainLauncherScreen() {
                     changePageWithTransition(targetPage)
                 },
                 accentColor = accentColor,
-                rainbowGlow = false,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = bottomPaddingDp + 4.dp)
@@ -2138,7 +2129,6 @@ fun MainLauncherScreen() {
                     changePageWithTransition(targetPage)
                 },
                 accentColor = accentColor,
-                rainbowGlow = false,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = bottomPaddingDp + 4.dp)
