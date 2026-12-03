@@ -119,6 +119,14 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.*
 
+/** オーバーレイ円盤へ渡す円盤の位置・大きさ（px）とラック状態（Main が書き、ホーム信号の送信が読む） */
+object LauncherDiscSignalState {
+    @Volatile var leftPx: Int = -1
+    @Volatile var topPx: Int = -1
+    @Volatile var sizePx: Int = 0
+    @Volatile var rackOpen: Boolean = false
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 /** 音楽アプリのオーバーレイへ「このランチャーのホーム画面が見えているか」を知らせる（PVオーバーレイの表示判定用） */
 fun sendMusicHomeSignal(context: android.content.Context, homeVisible: Boolean) {
@@ -128,6 +136,12 @@ fun sendMusicHomeSignal(context: android.content.Context, homeVisible: Boolean) 
         intent.action = "com.example.nissingeppomusic.action.HOME_VISIBILITY"
         intent.putExtra("pkg", context.packageName)
         intent.putExtra("home_visible", homeVisible)
+        if (LauncherDiscSignalState.sizePx > 0) {
+            intent.putExtra("disc_left", LauncherDiscSignalState.leftPx)
+            intent.putExtra("disc_top", LauncherDiscSignalState.topPx)
+            intent.putExtra("disc_size", LauncherDiscSignalState.sizePx)
+            intent.putExtra("rack_open", LauncherDiscSignalState.rackOpen)
+        }
         if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
     } catch (e: Exception) {
         // 音楽アプリが無い・起動できない場合は何もしない
@@ -948,6 +962,41 @@ fun MainLauncherScreen() {
         }
     }
 
+    // 音楽アプリのオーバーレイ円盤が表示中かどうか（音楽アプリからのブロードキャストで受け取る）
+    var remoteDiscShowing by remember { mutableStateOf(false) }
+    var remoteDiscLastMs by remember { mutableStateOf(0L) }
+    DisposableEffect(Unit) {
+        val discReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(receiverContext: android.content.Context?, intent: android.content.Intent?) {
+                val showing = intent?.getBooleanExtra("disc_showing", false) ?: false
+                remoteDiscShowing = showing
+                if (showing) remoteDiscLastMs = System.currentTimeMillis()
+            }
+        }
+        val discFilter = android.content.IntentFilter("com.example.nissingeppomusic.action.DISC_STATE")
+        androidx.core.content.ContextCompat.registerReceiver(
+            context,
+            discReceiver,
+            discFilter,
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+        )
+        onDispose {
+            try {
+                context.unregisterReceiver(discReceiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+    // 表示中信号が途絶えたら（音楽アプリ停止など）ネイティブ表示へ戻す
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5000)
+            if (remoteDiscShowing && System.currentTimeMillis() - remoteDiscLastMs > 25000L) {
+                remoteDiscShowing = false
+            }
+        }
+    }
+
     // --- 左右の円の固定絶対座標配置 ---
     // ホーム画面では設定により「アートワーク側（左円）を大きく」レイアウトを選べる
     // 大きめレイアウトの寸法は音楽プレーヤーのホーム画面に合わせる（左円: 半径165・中心X=15）
@@ -991,6 +1040,19 @@ fun MainLauncherScreen() {
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "Disc1CenterX"
     )
+
+    // オーバーレイ円盤用: 円盤の位置・大きさ（px）を共有状態へ書き、変わったらホーム信号で即知らせる
+    LaunchedEffect(animatedDisc1CenterX, disc1CenterY, lyricsDiscDrop, disc1RadiusDp) {
+        val d = context.resources.displayMetrics.density
+        LauncherDiscSignalState.leftPx = ((animatedDisc1CenterX - disc1RadiusDp) * d).toInt()
+        LauncherDiscSignalState.topPx = ((disc1CenterY + lyricsDiscDrop - disc1RadiusDp) * d).toInt()
+        LauncherDiscSignalState.sizePx = (disc1RadiusDp * 2f * d).toInt()
+        if (currentLauncherPage == 1) sendMusicHomeSignal(context, true)
+    }
+    LaunchedEffect(vinylRackOpen) {
+        LauncherDiscSignalState.rackOpen = vinylRackOpen
+        if (currentLauncherPage == 1) sendMusicHomeSignal(context, true)
+    }
 
     val animatedDisc2CenterX by animateFloatAsState(
         targetValue = when {
@@ -1588,6 +1650,8 @@ fun MainLauncherScreen() {
                             artworkTilt3d = disc3d,
                             tonearmScaleOverride = tonearmScale,
                             spinFrozen = false,
+                            artworkSuppressed = remoteDiscShowing,
+                            rackOpenSignal = com.example.nissingeppolauncher.service.RackOpenRequestState.signal.value,
                             onRackVisibilityChanged = { vinylRackOpen = it },
                             onThemeSettingsRequest = {
                                 repo.prefManager.requestSettingsPath("lyrics,music_art,music_theme")

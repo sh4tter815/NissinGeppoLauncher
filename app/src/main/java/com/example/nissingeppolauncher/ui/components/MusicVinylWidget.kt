@@ -96,7 +96,9 @@ fun MusicVinylWidget(
     rainbowGlow: Boolean = false,
     tonearmScaleOverride: Float? = null,
     spinFrozen: Boolean = false,
-    paletteArtKey: String = ""
+    paletteArtKey: String = "",
+    artworkSuppressed: Boolean = false,
+    rackOpenSignal: Int = 0
 ) {
     val context = LocalContext.current
     val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 13) else accentColor
@@ -223,6 +225,10 @@ fun MusicVinylWidget(
         } else {
             rackShow = false
         }
+    }
+    // オーバーレイ円盤からの「ラックを開いて」要求
+    LaunchedEffect(rackOpenSignal) {
+        if (rackOpenSignal > 0) rackOpen = true
     }
 
     val mediaSessionManager = remember { context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager }
@@ -863,7 +869,7 @@ fun MusicVinylWidget(
         ) {
             val discStyleNow = discStyleResolved
             // 薄い立体感: アートワークの下に暗い円を少しずらして敷き、盤の厚みとして見せる（ケース表示時は背景にしない）
-            if (artworkTilt3d && artworkEnabled && albumArtBitmap != null && discStyleNow != "md" && !isCassetteStyle(discStyleNow) && discStyleNow != "clear" && discStyleNow != "reel" && discStyleNow != "floppy" && discStyleNow != "dat" && discStyleNow != "eighttrack" && discStyleNow != "umd") {
+            if (artworkTilt3d && artworkEnabled && !artworkSuppressed && albumArtBitmap != null && discStyleNow != "md" && !isCassetteStyle(discStyleNow) && discStyleNow != "clear" && discStyleNow != "reel" && discStyleNow != "floppy" && discStyleNow != "dat" && discStyleNow != "eighttrack" && discStyleNow != "umd") {
                 Box(
                     modifier = Modifier
                         .size((discRadiusDp * 2f * 0.92f).dp)
@@ -874,7 +880,7 @@ fun MusicVinylWidget(
 
             // 大サイズ（円サイズの92%）の回転するアートワーク / レーベル部分
             if (discStyleNow == "md" || isCassetteStyle(discStyleNow) || discStyleNow == "reel" || discStyleNow == "floppy" || discStyleNow == "dat" || discStyleNow == "eighttrack" || discStyleNow == "umd") {
-                val caseBitmap = if (artworkEnabled) albumArtBitmap else null
+                val caseBitmap = if (artworkEnabled && !artworkSuppressed) albumArtBitmap else null
                 val caseBitmapImage = remember(caseBitmap) { caseBitmap?.asImageBitmap() }
                 val lineArtImage = remember(caseBitmap) { extractLineArtBitmap(caseBitmap)?.asImageBitmap() }
                 Box(
@@ -908,7 +914,7 @@ fun MusicVinylWidget(
                     .clip(CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                val bitmap = if (artworkEnabled) albumArtBitmap else null
+                val bitmap = if (artworkEnabled && !artworkSuppressed) albumArtBitmap else null
                 val bitmapImage = remember(bitmap) { bitmap?.asImageBitmap() }
                 when (discStyleNow) {
                     "vinyl" -> {
