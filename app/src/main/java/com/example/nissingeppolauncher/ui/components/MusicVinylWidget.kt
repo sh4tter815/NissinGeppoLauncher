@@ -41,12 +41,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nissingeppolauncher.data.AppPreferenceManager
@@ -98,9 +101,11 @@ fun MusicVinylWidget(
     spinFrozen: Boolean = false,
     paletteArtKey: String = "",
     artworkSuppressed: Boolean = false,
-    rackOpenSignal: Int = 0
+    rackOpenSignal: Int = 0,
+    onDiscRectChanged: ((leftPx: Int, topPx: Int, sizePx: Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val composeView = LocalView.current
     val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 13) else accentColor
     val effSub = if (rainbowGlow) dopaRainbowColor(seed = 29) else subColor
     val effThird = if (rainbowGlow) dopaRainbowColor(seed = 47) else thirdColor
@@ -679,6 +684,15 @@ fun MusicVinylWidget(
             modifier = Modifier
                 .offset(x = (discCenterXDp - discRadiusDp).dp, y = (discCenterYDp - discRadiusDp).dp)
                 .size((discRadiusDp * 2f).dp)
+                .onGloballyPositioned { coords ->
+                    val cb = onDiscRectChanged
+                    if (cb != null && coords.size.width > 0) {
+                        val pos = coords.positionInWindow()
+                        val loc = IntArray(2)
+                        composeView.getLocationOnScreen(loc)
+                        cb(loc[0] + pos.x.roundToInt(), loc[1] + pos.y.roundToInt(), coords.size.width)
+                    }
+                }
                 .then(if (prefManager.isCaseCircleClipEnabled() || !isCaseStyle(effectiveDiscStyle(prefManager))) Modifier.clip(CircleShape) else Modifier)
                 .pointerInput(sessionController != null) {
                     awaitPointerEventScope {
