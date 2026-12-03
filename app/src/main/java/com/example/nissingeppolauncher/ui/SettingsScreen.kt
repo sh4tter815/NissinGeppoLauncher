@@ -245,7 +245,6 @@ fun FontSelectionSection(
         "receipt" to "レシートフォント (Receipt Font)",
         "denkichip" to "でんきチップ (DenkiChip)",
         "tsukuhou" to "築豊明朝 (Tsukuhou Mincho)",
-        "kaibunsho" to "怪聞書フォント (Kaibunsho)",
         "zenkaku" to "Zen Kaku Gothic New (Medium)",
         "custom" to "カスタムフォント (.ttf/.otf)"
     )

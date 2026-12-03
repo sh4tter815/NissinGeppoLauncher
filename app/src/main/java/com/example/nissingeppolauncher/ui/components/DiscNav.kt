@@ -1424,17 +1424,13 @@ fun DiscAppItem(
     monoFgMode: String = "white",
     selectedPackages: Set<String>?,
     iconTilt3d: Boolean,
-    rainbowGlow: Boolean = false,
     showLabels: Boolean = true,
     isFocused: Boolean = false,
     onAppClick: (AppInfo) -> Unit,
     onLongClick: (AppInfo) -> Unit
 ) {
-    val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 9) else accentColor
-    val effSub = if (rainbowGlow) dopaRainbowColor(seed = 23) else subColor
-    val effThird = if (rainbowGlow) dopaRainbowColor(seed = 47) else thirdColor
-    val monoBg = when (monoBgMode) { "primary" -> effAccent; "sub" -> effSub; "third" -> effThird; "white" -> Color.White; "black" -> Color.Black; else -> parseHexColor(monoBgMode, effAccent) }
-    val monoFg = when (monoFgMode) { "primary" -> effAccent; "sub" -> effSub; "third" -> effThird; "white" -> Color.White; "black" -> Color.Black; else -> parseHexColor(monoFgMode, Color.White) }
+    val monoBg = when (monoBgMode) { "primary" -> accentColor; "sub" -> subColor; "third" -> thirdColor; "white" -> Color.White; "black" -> Color.Black; else -> parseHexColor(monoBgMode, accentColor) }
+    val monoFg = when (monoFgMode) { "primary" -> accentColor; "sub" -> subColor; "third" -> thirdColor; "white" -> Color.White; "black" -> Color.Black; else -> parseHexColor(monoFgMode, Color.White) }
     val outerAppRadiusDp = discRadiusDp + 8f
     val innerIconRadiusDp = discRadiusDp - 18f
     when (item) {
@@ -1450,7 +1446,7 @@ fun DiscAppItem(
             ) {
                 Text(
                     text = item.char,
-                    color = brightTextColor(effSub).copy(alpha = labelAlpha),
+                    color = brightTextColor(subColor).copy(alpha = labelAlpha),
                     fontSize = textSizeSp.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = letterSpacingSp.sp,
@@ -1520,7 +1516,7 @@ fun DiscAppItem(
                                 .align(Alignment.TopEnd)
                                 .width(if (item.badge > 9) 17.dp else 12.5.dp)
                                 .height(12.5.dp)
-                                .background(effAccent, RoundedCornerShape(6.25.dp)),
+                                .background(accentColor, RoundedCornerShape(6.25.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -1537,8 +1533,8 @@ fun DiscAppItem(
             val isChecked = selectedPackages?.contains(app.packageName) == true
             val displayText = if (isChecked) "${app.label}  ✓" else app.label
             val textColor = when {
-                isChecked -> brightTextColor(effAccent)
-                isFocused -> brightTextColor(effAccent).copy(alpha = labelAlpha)
+                isChecked -> brightTextColor(accentColor)
+                isFocused -> brightTextColor(accentColor).copy(alpha = labelAlpha)
                 else -> Color.White.copy(alpha = 0.9f * labelAlpha)
             }
             val textWeight = if (isChecked || isFocused) FontWeight.Bold else FontWeight.Medium

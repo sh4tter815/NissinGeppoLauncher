@@ -58,11 +58,8 @@ fun PeekPageDial(
     onPageSelected: (Int) -> Unit,
     accentColor: Color = Color(0xFFE53935),
     modifier: Modifier = Modifier,
-    dopagaki: Boolean = false,
-    rainbowGlow: Boolean = false
 ) {
     val view = LocalView.current
-    val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 7) else accentColor
     // すべてのスクロールに共通の反転オプション（リスト円盤と同じ設定を読む）
     val context = LocalContext.current
     val prefManager = remember { com.example.nissingeppolauncher.data.AppPreferenceManager(context) }
@@ -224,7 +221,7 @@ fun PeekPageDial(
                         .coerceIn(0f, 1f)
                     val isSelected = index == selectedIndex
                     val iconColor = if (isSelected) {
-                        effAccent.copy(alpha = edgeFade)
+                        accentColor.copy(alpha = edgeFade)
                     } else {
                         Color.White.copy(alpha = 0.6f * edgeFade)
                     }
@@ -263,18 +260,14 @@ fun PeekPageDial(
             // 現在のページ名を円の外側に小さく表示。
             // 押して円が拡大したときも内側に入らないよう、円の大きさに合わせて位置も一緒に動かす
             val labelOffsetYDp = (discCenterYDp - discRadiusDp * expandScale) - 18f
-            if (dopagaki) {
-                DopaFlashText(text = pageLabels[targetPage], fontSize = 11.sp, modifier = Modifier.align(Alignment.TopCenter).offset(y = labelOffsetYDp.dp))
-            } else {
-                Text(
-                    text = pageLabels[targetPage],
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 11.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .offset(y = labelOffsetYDp.dp)
-                )
-            }
+            Text(
+                text = pageLabels[targetPage],
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = labelOffsetYDp.dp)
+            )
         }
     }
 }

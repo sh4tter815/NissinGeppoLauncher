@@ -95,8 +95,6 @@ fun MusicVinylWidget(
     artworkTilt3d: Boolean = false,
     onRackVisibilityChanged: (Boolean) -> Unit = {},
     onThemeSettingsRequest: () -> Unit = {},
-    dopagaki: Boolean = false,
-    rainbowGlow: Boolean = false,
     tonearmScaleOverride: Float? = null,
     spinFrozen: Boolean = false,
     paletteArtKey: String = "",
@@ -106,9 +104,6 @@ fun MusicVinylWidget(
 ) {
     val context = LocalContext.current
     val composeView = LocalView.current
-    val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 13) else accentColor
-    val effSub = if (rainbowGlow) dopaRainbowColor(seed = 29) else subColor
-    val effThird = if (rainbowGlow) dopaRainbowColor(seed = 47) else thirdColor
     val prefManager = remember { AppPreferenceManager(context) }
     var isPlaying by remember { mutableStateOf(false) }
     var albumArtBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -907,13 +902,13 @@ fun MusicVinylWidget(
                     contentAlignment = Alignment.Center
                 ) {
                     when {
-                        discStyleNow == "md" -> MdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, bitmapImage = caseBitmapImage, lineArtImage = lineArtImage, title = shownTrackTitle, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
-                        discStyleNow == "reel" -> ReelCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle)
-                        discStyleNow == "floppy" -> FloppyCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
-                        discStyleNow == "dat" -> DatCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle, subColor = effSub, thirdColor = effThird)
-                        discStyleNow == "eighttrack" -> EightTrackCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird)
-                        discStyleNow == "umd" -> UmdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, subColor = effSub, thirdColor = effThird, rotationState = spinState, bitmapImage = caseBitmapImage, title = shownTrackTitle, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
-                        else -> CassetteCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = effAccent, rotationState = spinState, title = shownTrackTitle, artist = shownTrackArtist, shellStyle = cassetteShellOf(discStyleNow), lineArtImage = lineArtImage, subColor = effSub, thirdColor = effThird, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
+                        discStyleNow == "md" -> MdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, rotationState = spinState, bitmapImage = caseBitmapImage, lineArtImage = lineArtImage, title = shownTrackTitle, subColor = subColor, thirdColor = thirdColor, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
+                        discStyleNow == "reel" -> ReelCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, rotationState = spinState, title = shownTrackTitle)
+                        discStyleNow == "floppy" -> FloppyCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = subColor, thirdColor = thirdColor)
+                        discStyleNow == "dat" -> DatCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, rotationState = spinState, title = shownTrackTitle, subColor = subColor, thirdColor = thirdColor)
+                        discStyleNow == "eighttrack" -> EightTrackCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, title = shownTrackTitle, lineArtImage = lineArtImage, subColor = subColor, thirdColor = thirdColor)
+                        discStyleNow == "umd" -> UmdCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, subColor = subColor, thirdColor = thirdColor, rotationState = spinState, bitmapImage = caseBitmapImage, title = shownTrackTitle, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
+                        else -> CassetteCase(boxSizeDp = discRadiusDp * 2f * 0.92f, accentColor = accentColor, rotationState = spinState, title = shownTrackTitle, artist = shownTrackArtist, shellStyle = cassetteShellOf(discStyleNow), lineArtImage = lineArtImage, subColor = subColor, thirdColor = thirdColor, grabRotX = grabRotX, grabRotY = grabRotY, titleAlpha = titleAlpha.value)
                     }
                 }
             } else {
@@ -957,7 +952,7 @@ fun MusicVinylWidget(
                         // クリアレコード: 半透明の盤面（アクセント色の色味）に溝、中央レーベルがアートワーク
                         Canvas(Modifier.fillMaxSize()) {
                             val rMax = size.minDimension / 2f
-                            drawCircle(vividColorOf(effSub).copy(alpha = 0.36f))
+                            drawCircle(vividColorOf(subColor).copy(alpha = 0.36f))
                             drawCircle(Color.Black.copy(alpha = 0.10f))
                             for (i in 1..9) {
                                 drawCircle(
@@ -1070,7 +1065,7 @@ fun MusicVinylWidget(
             discCenterXDp = discCenterXDp,
             discCenterYDp = discCenterYDp,
             discRadiusDp = discRadiusDp,
-            effAccent = effAccent,
+            accentColor = accentColor,
             discStyle = effectiveDiscStyle(prefManager),
             randomPool = prefManager.getDiscRandomPool(),
             rackTiltXState = rackTiltXState,
@@ -1146,24 +1141,6 @@ fun MusicVinylWidget(
                 letterSpacing = 0.15f
                 textAlign = android.graphics.Paint.Align.LEFT
                 setShadowLayer(4f, 0f, 0f, android.graphics.Color.BLACK)
-                if (dopagaki) {
-                    // ドパガキモード: 円周テキストも虹色グラデ＋金のグローにする
-                    shader = android.graphics.LinearGradient(
-                        0f, 0f, size.width, size.height,
-                        intArrayOf(
-                            android.graphics.Color.rgb(255, 93, 162),
-                            android.graphics.Color.rgb(214, 51, 255),
-                            android.graphics.Color.rgb(122, 92, 255),
-                            android.graphics.Color.rgb(51, 181, 255),
-                            android.graphics.Color.rgb(63, 224, 197),
-                            android.graphics.Color.rgb(255, 217, 59),
-                            android.graphics.Color.rgb(255, 138, 59)
-                        ),
-                        null,
-                        android.graphics.Shader.TileMode.CLAMP
-                    )
-                    setShadowLayer(6f, 0f, 0f, android.graphics.Color.rgb(255, 196, 0))
-                }
                 if (customTypeface != null) {
                     typeface = customTypeface
                 }
@@ -1273,7 +1250,7 @@ private fun RackDiscLayer(
     discCenterXDp: Float,
     discCenterYDp: Float,
     discRadiusDp: Float,
-    effAccent: Color,
+    accentColor: Color,
     discStyle: String,
     randomPool: Set<String> = emptySet(),
     rackTiltXState: State<Float>,
@@ -1322,7 +1299,7 @@ private fun RackDiscLayer(
         ) {
             val art = artAt(targetIdx)
             val artImage = remember(art) { art?.asImageBitmap() }
-            val itemAccent = art?.let { synchronized(rackAccentCache) { rackAccentCache.getOrPut(it) { rackAccentOf(it) } } } ?: effAccent
+            val itemAccent = art?.let { synchronized(rackAccentCache) { rackAccentCache.getOrPut(it) { rackAccentOf(it) } } } ?: accentColor
             val itemLineArt = art?.let { synchronized(rackLineArtCache) { rackLineArtCache.getOrPut(it) { extractLineArtBitmap(it)?.asImageBitmap() } } }
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val center = Offset(size.width / 2f, size.height / 2f)

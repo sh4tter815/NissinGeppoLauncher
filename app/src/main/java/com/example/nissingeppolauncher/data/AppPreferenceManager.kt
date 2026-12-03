@@ -311,10 +311,6 @@ class AppPreferenceManager(private val context: Context) {
     fun isLyricsBoldPages(): Boolean = isLyricsBold() && getLyricsBoldScope() != "home"
     fun isPvPartsEntryEnabled(): Boolean = prefs.getBoolean("pv_parts_entry", false)
     fun setPvPartsEntryEnabled(value: Boolean) { prefs.edit().putBoolean("pv_parts_entry", value).apply() }
-    fun isDopagakiEnabled(): Boolean = prefs.getBoolean("dopagaki_mode", false)
-    fun setDopagakiEnabled(value: Boolean) { prefs.edit().putBoolean("dopagaki_mode", value).apply() }
-    fun isDopaBlackFontEnabled(): Boolean = prefs.getBoolean("dopagaki_black_font", true)
-    fun setDopaBlackFontEnabled(value: Boolean) { prefs.edit().putBoolean("dopagaki_black_font", value).apply() }
     // スリープタイマー: 終了時刻（epoch ms、0=無効）と選択中の分数
     fun getSleepTimerEndMs(): Long = prefs.getLong("sleep_timer_end_ms", 0L)
     fun setSleepTimerEndMs(value: Long) { prefs.edit().putLong("sleep_timer_end_ms", value).apply() }
