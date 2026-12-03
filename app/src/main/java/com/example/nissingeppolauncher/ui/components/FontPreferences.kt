@@ -36,16 +36,8 @@ val FreeLicenseFontFamily = FontFamily(Font(R.font.free_license))
 
 val MontserratBoldItalicFontFamily = FontFamily(Font(R.font.montserrat_bold_italic))
 
-val KaibunshoFontFamily = FontFamily(Font(R.font.kaibunsyo_font))
-
-/** ドパガキモード専用フォント: 玉ねぎ楷書「激」。収録されていない文字はシステムフォント（ゴシック）へ自動でフォールバックする */
-val DopagakiFontFamily = FontFamily(Font(R.font.dopagaki_font))
-
 /** Zen Kaku Gothic New Medium: 通常のUI・歌詞フォント一覧用 */
 val ZenKakuMediumFontFamily = FontFamily(Font(R.font.zenkaku_medium))
-
-/** Zen Kaku Gothic New Black（極太）: ドパガキモードの歌詞用 */
-val ZenKakuBlackFontFamily = FontFamily(Font(R.font.zenkaku_black))
 
 fun parseFontFamily(fontChoice: String, customPath: String?): FontFamily {
     return when (fontChoice) {
@@ -54,7 +46,6 @@ fun parseFontFamily(fontChoice: String, customPath: String?): FontFamily {
         "tsukuhou" -> TsukuhouFontFamily
         "freelicense" -> FreeLicenseFontFamily
         "montserratbi" -> MontserratBoldItalicFontFamily
-        "kaibunsho" -> KaibunshoFontFamily
         "zenkaku" -> ZenKakuMediumFontFamily
         "custom" -> loadCustomFontFamily(customPath) ?: FontFamily.Default
         else -> {
