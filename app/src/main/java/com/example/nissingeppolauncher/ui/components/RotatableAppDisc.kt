@@ -69,13 +69,10 @@ fun RotatableAppDisc(
     onHoldingChanged: (Boolean) -> Unit = {},
     iconTilt3d: Boolean = false,
     onEmptyTap: (() -> Unit)? = null,
-    dopagaki: Boolean = false,
-    rainbowGlow: Boolean = false
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefManager = remember { com.example.nissingeppolauncher.data.AppPreferenceManager(context) }
     val isReverseScroll = prefManager.isReverseScroll()
-    val effAccent = if (rainbowGlow) dopaRainbowColor(seed = 9) else accentColor
 
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -348,13 +345,12 @@ fun RotatableAppDisc(
                             textSizeSp = textSizeSp,
                             iconSizeDp = iconSizeDp,
                             letterSpacingSp = letterSpacingSp,
-                            accentColor = effAccent,
+                            accentColor = accentColor,
                             selectedPackages = selectedPackages,
                             onAppClick = onAppClick,
                             onLongClick = onLongClick,
                             showLabels = showLabels,
                             iconTilt3d = iconTilt3d,
-                            dopagaki = dopagaki
                         )
                     }
                 }
@@ -383,13 +379,12 @@ fun RotatableAppDisc(
                             textSizeSp = textSizeSp,
                             iconSizeDp = iconSizeDp,
                             letterSpacingSp = letterSpacingSp,
-                            accentColor = effAccent,
+                            accentColor = accentColor,
                             selectedPackages = selectedPackages,
                             onAppClick = onAppClick,
                             onLongClick = onLongClick,
                             showLabels = showLabels,
                             iconTilt3d = iconTilt3d,
-                            dopagaki = dopagaki
                         )
                     }
                 }
@@ -418,7 +413,6 @@ private fun RenderDiscItem(
     onLongClick: (AppInfo) -> Unit,
     showLabels: Boolean = true,
     iconTilt3d: Boolean = false,
-    dopagaki: Boolean = false
 ) {
     when (discItem) {
         is DiscItem.IndexEntry -> {
@@ -431,18 +425,14 @@ private fun RenderDiscItem(
                     .height(44.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                if (dopagaki) {
-                    DopaFlashText(text = discItem.char, fontSize = textSizeSp.sp, letterSpacing = letterSpacingSp.sp, textAlign = TextAlign.End, modifier = Modifier.graphicsLayer { alpha = textAlpha })
-                } else {
-                    Text(
-                        text = discItem.char,
-                        color = accentColor.copy(alpha = textAlpha),
-                        fontSize = textSizeSp.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = letterSpacingSp.sp,
-                        textAlign = TextAlign.End
-                    )
-                }
+                Text(
+                    text = discItem.char,
+                    color = accentColor.copy(alpha = textAlpha),
+                    fontSize = textSizeSp.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = letterSpacingSp.sp,
+                    textAlign = TextAlign.End
+                )
             }
         }
         is DiscItem.AppEntry -> {
@@ -512,21 +502,17 @@ private fun RenderDiscItem(
                             )
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        if (dopagaki) {
-                            DopaFlashText(text = displayText, fontSize = textSizeSp.sp, letterSpacing = letterSpacingSp.sp, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp).graphicsLayer { alpha = textAlpha })
-                        } else {
-                            Text(
-                                text = displayText,
-                                modifier = Modifier.widthIn(max = 140.dp),
-                                color = textColor,
-                                fontSize = textSizeSp.sp,
-                                fontWeight = textWeight,
-                                letterSpacing = letterSpacingSp.sp,
-                                textAlign = TextAlign.End,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = displayText,
+                            modifier = Modifier.widthIn(max = 140.dp),
+                            color = textColor,
+                            fontSize = textSizeSp.sp,
+                            fontWeight = textWeight,
+                            letterSpacing = letterSpacingSp.sp,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             } else if (showLabels) {
@@ -550,20 +536,16 @@ private fun RenderDiscItem(
                             )
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
-                        if (dopagaki) {
-                            DopaFlashText(text = displayText, fontSize = textSizeSp.sp, letterSpacing = letterSpacingSp.sp, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp).graphicsLayer { alpha = textAlpha })
-                        } else {
-                            Text(
-                                text = displayText,
-                                color = textColor,
-                                fontSize = textSizeSp.sp,
-                                fontWeight = textWeight,
-                                letterSpacing = letterSpacingSp.sp,
-                                textAlign = TextAlign.Start,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            text = displayText,
+                            color = textColor,
+                            fontSize = textSizeSp.sp,
+                            fontWeight = textWeight,
+                            letterSpacing = letterSpacingSp.sp,
+                            textAlign = TextAlign.Start,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
