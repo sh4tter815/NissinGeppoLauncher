@@ -16,6 +16,9 @@ class LyricsOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "com.example.nissingeppolauncher.action.OPEN_RACK") {
+            RackOpenRequestState.signal.value += 1
+        }
         if (intent?.action == "com.example.nissingeppolauncher.action.PALETTE") {
             try {
                 val apm = AppPreferenceManager(this)
@@ -39,3 +42,8 @@ class LyricsOverlayService : Service() {
         return START_NOT_STICKY
     }
 }
+
+    /** 音楽アプリのオーバーレイ円盤からの「ラックを開いて」要求カウンタ（Main が観察する） */
+    object RackOpenRequestState {
+        val signal = androidx.compose.runtime.mutableStateOf(0)
+    }
