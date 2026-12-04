@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.ui.components.DiscEntry
+import com.example.nissingeppolauncher.ui.components.FontDownloader
 import com.example.nissingeppolauncher.ui.components.pressScale
 import com.example.nissingeppolauncher.data.IconPackManager
 import com.example.nissingeppolauncher.data.SettingsTreeData
@@ -1206,6 +1207,18 @@ fun SettingsScreen(
         "rackReverse" to Pair({ rackReverse }, { v: Boolean -> rackReverse = v; repo.prefManager.setRackReverseScroll(v); onChanged() })
     )
 
+    // フォントのダウンロード式化（L468）: 未ダウンロードのフォントが選ばれたら取得する
+    fun ensureFontDownload(key: String) {
+        if (!FontDownloader.isDownloadable(key)) return
+        if (FontDownloader.isDownloaded(context, key)) return
+        settingsScope.launch {
+            Toast.makeText(context, "フォントをダウンロードしています…", Toast.LENGTH_SHORT).show()
+            val ok = FontDownloader.download(context, key)
+            Toast.makeText(context, if (ok) "フォントをダウンロードしました" else "フォントのダウンロードに失敗しました", Toast.LENGTH_SHORT).show()
+            if (ok) onChanged()
+        }
+    }
+
     val stringBinds: Map<String, Pair<() -> String, (String) -> Unit>> = mapOf(
         "pageSwitchStyle" to Pair({ pageSwitchStyle }, { v: String -> pageSwitchStyle = v; repo.prefManager.setPageSwitchStyle(v); onChanged() }),
         "homeDiscLayout" to Pair({ homeDiscLayout }, { v: String -> homeDiscLayout = v; repo.prefManager.setHomeDiscLayout(v); onChanged() }),
@@ -1235,7 +1248,7 @@ fun SettingsScreen(
         }),
         "monoBgMode" to Pair({ monoBgMode }, { v: String -> monoBgMode = v; repo.prefManager.setMonoBgMode(v); onChanged() }),
         "monoFgMode" to Pair({ monoFgMode }, { v: String -> monoFgMode = v; repo.prefManager.setMonoFgMode(v); onChanged() }),
-        "fontChoice" to Pair({ currentFontChoice }, { v: String -> currentFontChoice = v; repo.prefManager.setFontChoice(v); useCustomFont = v == "custom"; repo.prefManager.setUseCustomFont(v == "custom"); onChanged() }),
+        "fontChoice" to Pair({ currentFontChoice }, { v: String -> currentFontChoice = v; repo.prefManager.setFontChoice(v); useCustomFont = v == "custom"; repo.prefManager.setUseCustomFont(v == "custom"); onChanged(); ensureFontDownload(v) }),
         "startupPage" to Pair({ startupPage }, { v: String -> startupPage = v; repo.prefManager.setStartupPage(v); onChanged() }),
         "dialVisibility" to Pair({ dialVisibility }, { v: String -> dialVisibility = v; repo.prefManager.setDialVisibility(v); onChanged() }),
         "appSort" to Pair({ appSortMode }, { v: String -> appSortMode = v; repo.prefManager.setAppSortMode(v); onChanged() }),
