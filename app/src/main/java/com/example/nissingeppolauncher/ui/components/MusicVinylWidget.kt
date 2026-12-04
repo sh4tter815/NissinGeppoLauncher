@@ -1096,10 +1096,10 @@ fun MusicVinylWidget(
     val customTypeface = remember(customFontPath, fontChoice) {
         try {
             when (fontChoice) {
-                "receipt" -> androidx.core.content.res.ResourcesCompat.getFont(
-                    context,
-                    com.example.nissingeppolauncher.R.font.receipt_font
-                )
+                "receipt" -> DownloadedFontStore.pathFor("receipt")?.let { p ->
+                    val f = java.io.File(p)
+                    if (f.exists()) android.graphics.Typeface.createFromFile(f) else null
+                }
                 "denkichip" -> androidx.core.content.res.ResourcesCompat.getFont(
                     context,
                     com.example.nissingeppolauncher.R.font.denkichip_font
