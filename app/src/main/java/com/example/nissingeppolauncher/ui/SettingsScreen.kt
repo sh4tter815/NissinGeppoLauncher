@@ -1209,7 +1209,7 @@ fun SettingsScreen(
 
     // フォントのダウンロード式化（L468）: 未ダウンロードのフォントが選ばれたら取得する
     fun ensureFontDownload(key: String) {
-        if (!FontDownloader.isDownloadable(key)) return
+        if (!FontDownloadSpec.isDownloadable(key)) return
         if (FontDownloader.isDownloaded(context, key)) return
         settingsScope.launch {
             Toast.makeText(context, "フォントをダウンロードしています…", Toast.LENGTH_SHORT).show()
