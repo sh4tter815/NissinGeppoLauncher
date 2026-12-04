@@ -26,27 +26,16 @@ fun loadCustomFontFamily(path: String?): FontFamily? {
     }
 }
 
-val ReceiptFontFamily = FontFamily(Font(R.font.receipt_font))
-
 val DenkiChipFontFamily = FontFamily(Font(R.font.denkichip_font))
 
-val TsukuhouFontFamily = FontFamily(Font(R.font.tsukuhou_font))
-
-val FreeLicenseFontFamily = FontFamily(Font(R.font.free_license))
-
-val MontserratBoldItalicFontFamily = FontFamily(Font(R.font.montserrat_bold_italic))
-
-/** Zen Kaku Gothic New Medium: 通常のUI・歌詞フォント一覧用 */
-val ZenKakuMediumFontFamily = FontFamily(Font(R.font.zenkaku_medium))
+// 電気チップ以外の同梱フォントはダウンロード式化（L468）で res/font から外した。
+// 選択時は FontDownloader が filesDir/downloaded_fonts へ取得し、ここではそのファイルを引く
 
 fun parseFontFamily(fontChoice: String, customPath: String?): FontFamily {
     return when (fontChoice) {
-        "receipt" -> ReceiptFontFamily
         "denkichip" -> DenkiChipFontFamily
-        "tsukuhou" -> TsukuhouFontFamily
-        "freelicense" -> FreeLicenseFontFamily
-        "montserratbi" -> MontserratBoldItalicFontFamily
-        "zenkaku" -> ZenKakuMediumFontFamily
+        "receipt", "tsukuhou", "freelicense", "montserratbi", "zenkaku" ->
+            DownloadedFontStore.pathFor(fontChoice)?.let { loadCustomFontFamily(it) } ?: FontFamily.Default
         "custom" -> loadCustomFontFamily(customPath) ?: FontFamily.Default
         else -> {
             if (!customPath.isNullOrBlank()) {
