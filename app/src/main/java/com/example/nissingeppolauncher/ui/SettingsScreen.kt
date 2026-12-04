@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.ui.components.DiscEntry
+import com.example.nissingeppolauncher.ui.components.FontDownloadSpec
 import com.example.nissingeppolauncher.ui.components.FontDownloader
 import com.example.nissingeppolauncher.ui.components.pressScale
 import com.example.nissingeppolauncher.data.IconPackManager
