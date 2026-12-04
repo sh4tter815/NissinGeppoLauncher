@@ -1104,7 +1104,20 @@ fun MainLauncherScreen() {
     var customFontPath by remember { mutableStateOf(repo.prefManager.getCustomFontPath()) }
     var useCustomFont by remember { mutableStateOf(repo.prefManager.isUseCustomFont()) }
 
-    val currentFontFamily = remember(fontChoice, customFontPath, useCustomFont) {
+    // フォントのダウンロード式化（L468）: 選択中のフォントが未ダウンロードなら裏で取得する
+    var fontDlTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        val keys = listOf(fontChoice, lyricsPvFont, lyricsEnFont).distinct()
+        var changed = false
+        for (k in keys) {
+            if (FontDownloader.isDownloadable(k) && !FontDownloader.isDownloaded(context, k)) {
+                if (FontDownloader.download(context, k)) changed = true
+            }
+        }
+        if (changed) fontDlTick++
+    }
+
+    val currentFontFamily = remember(fontChoice, customFontPath, useCustomFont, fontDlTick) {
         parseFontFamily(fontChoice, if (useCustomFont) customFontPath else null)
     }
 
