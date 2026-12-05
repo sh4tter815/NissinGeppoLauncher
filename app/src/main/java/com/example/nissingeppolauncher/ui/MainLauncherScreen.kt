@@ -569,6 +569,20 @@ fun MainLauncherScreen() {
 
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
+    // 検索の行き先パネル（L475）: 閉じたかどうかと、ページをまたぐクエリの引き継ぎ
+    var searchPanelDismissed by remember { mutableStateOf(false) }
+    var pendingSettingsSearch by remember { mutableStateOf<String?>(null) }
+    var pendingAppSearch by remember { mutableStateOf<String?>(null) }
+    // 設定検索の「アプリを検索」: ページ遷移が終わってからクエリを反映する（遷移時に searchQuery が消されるため）
+    LaunchedEffect(isTransitioning) {
+        if (!isTransitioning) {
+            val q = pendingAppSearch
+            if (q != null) {
+                pendingAppSearch = null
+                searchQuery = q
+            }
+        }
+    }
 
     // ページ切り替え時の一時的引っ込みアニメーション用状態
     var isTransitioning by remember { mutableStateOf(false) }
@@ -1071,6 +1085,36 @@ fun MainLauncherScreen() {
         }
     }
 
+    // 外部サービスで検索する（L475: 音楽アプリの openExternalSearchForQuery を移植）
+    fun openExternalSearchForQuery(kind: String, rawQuery: String) {
+        val enc = Uri.encode(rawQuery.trim())
+        if (kind == "spotify") {
+            val url = "https://open.spotify.com/search/$enc"
+            try {
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)).setPackage("com.spotify.music"))
+            } catch (e: Exception) {
+                try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (e2: Exception) { }
+            }
+            return
+        }
+        val uri = when (kind) {
+            "ytmusic" -> "https://music.youtube.com/search?q=$enc"
+            "youtube" -> "https://www.youtube.com/results?search_query=$enc"
+            "apple" -> "https://music.apple.com/jp/search?term=$enc"
+            "soundcloud" -> "https://soundcloud.com/search?q=$enc"
+            "niconico" -> "https://www.nicovideo.jp/search/$enc"
+            "amazon" -> "https://music.amazon.co.jp/search/$enc"
+            "linemusic" -> "https://music.line.me/webapp/search?query=$enc"
+            "awa" -> "https://s.awa.fm/search?q=$enc"
+            else -> null
+        } ?: return
+        try {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(uri)))
+        } catch (e: Exception) { }
+    }
+
     fun changePageWithTransition(targetPage: Int) {
         if (currentLauncherPage == targetPage || isTransitioning) return
         coroutineScope.launch {
@@ -1234,6 +1278,13 @@ fun MainLauncherScreen() {
                         // --- 0: 設定画面 ---
                         SettingsScreen(
                             repo = repo,
+                            pendingSettingsSearch = pendingSettingsSearch,
+                            onPendingSettingsSearchConsumed = { pendingSettingsSearch = null },
+                            onSearchInApps = { q ->
+                                pendingAppSearch = q
+                                changePageWithTransition(2)
+                            },
+                            onExternalSearchForQuery = { k, q -> openExternalSearchForQuery(k, q) },
                             onBack = {
                                 changePageWithTransition(1)
                             },
@@ -1303,6 +1354,20 @@ fun MainLauncherScreen() {
                     }
                 1 -> {
                     // --- 1: ホーム画面 ---
+                    // 検索アイコン（L475: 右上に常駐。タップでアプリ一覧の検索へ）
+                    if (!layoutEditMode) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = topPaddingDp + 48.dp, end = 20.dp)
+                                .size(44.dp)
+                                .pressScale()
+                                .clickable { changePageWithTransition(2) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            LucideIcon(LucideSearch, 24.dp, Color.White.copy(alpha = 0.85f))
+                        }
+                    }
                         LayoutClockPart(
                             offsetX = clockOffsetX,
                             offsetY = clockOffsetY,
@@ -2456,7 +2521,7 @@ fun MainLauncherScreen() {
                         Spacer(modifier = Modifier.width(8.dp))
                         BasicTextField(
                             value = searchQuery,
-                            onValueChange = { searchQuery = it },
+                            onValueChange = { searchQuery = it; searchPanelDismissed = false },
                             singleLine = true,
                             textStyle = androidx.compose.ui.text.TextStyle(
                                 color = Color.White,
@@ -2497,6 +2562,36 @@ fun MainLauncherScreen() {
             }
         }
 
+
+        // --- 検索の行き先パネル（L475: 音楽アプリの共通部品を移植） ---
+        if (currentLauncherPage == 2 && searchQuery.isNotEmpty() && !isHideMode && !searchPanelDismissed) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = topPaddingDp + 112.dp)
+                    .zIndex(240f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                SearchDestinationPanel(
+                    accentColor = accentColor,
+                    destinations = listOf(
+                        SearchDestination("local", "このデバイス内で検索"),
+                        SearchDestination("settings", "設定を検索")
+                    ) + SEARCH_EXTERNAL_DESTINATIONS,
+                    onSelect = { kind ->
+                        searchPanelDismissed = true
+                        when (kind) {
+                            "settings" -> {
+                                pendingSettingsSearch = searchQuery
+                                changePageWithTransition(0)
+                            }
+                            "local" -> {}
+                            else -> openExternalSearchForQuery(kind, searchQuery)
+                        }
+                    }
+                )
+            }
+        }
 
         // --- 画面上部 ソートバー (アプリ一覧(2)用、フォルダ画面の編集バーと同じ形式) ---
         if (currentLauncherPage == 2 && !isHideMode) {
