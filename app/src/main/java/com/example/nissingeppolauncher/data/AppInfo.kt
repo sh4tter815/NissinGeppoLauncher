@@ -98,6 +98,16 @@ class AppRepository(private val context: Context) {
         result
     }
 
+    /** 設定の「ライブラリを再スキャン」用: 保存済みレコードを使わず、最初からスキャンし直す */
+    suspend fun rescanApps(): List<AppInfo> = withContext(Dispatchers.IO) {
+        val records = fullScan()
+        cachedRecords = records
+        needsDiffCheck = false
+        val result = buildAppInfoList(records)
+        cachedApps = result
+        result
+    }
+
     // ---------------- スキャン / 差分更新 ----------------
 
     /** ランチャー対象アプリのパッケージ名 → 最終更新日時の軽量マップ */
