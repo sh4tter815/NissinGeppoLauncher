@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.ui.components.DiscEntry
 import com.example.nissingeppolauncher.ui.components.FontDownloadSpec
@@ -686,6 +687,11 @@ fun FontPickerCard(
 @Composable
 fun SettingsScreen(
     repo: AppRepository,
+    // アプリ検索から引き継ぐクエリ（L475）と、設定検索からの行き先ジャンプ
+    pendingSettingsSearch: String? = null,
+    onPendingSettingsSearchConsumed: () -> Unit = {},
+    onSearchInApps: (String) -> Unit = {},
+    onExternalSearchForQuery: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     onChanged: () -> Unit = {},
     onAppsUpdated: () -> Unit = {},
@@ -846,6 +852,16 @@ fun SettingsScreen(
     }
     var focusId by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    // アプリ検索の「設定を検索」から渡されたクエリを検索欄へ反映する（L475）
+    LaunchedEffect(pendingSettingsSearch) {
+        val q = pendingSettingsSearch
+        if (q != null) {
+            searchQuery = q
+            onPendingSettingsSearchConsumed()
+        }
+    }
+    // 行き先パネルを閉じたかどうか（クエリが変わったら再表示する）
+    var destPanelDismissed by remember { mutableStateOf(false) }
     var leftDiscState by remember { mutableStateOf<DiscCarouselState?>(null) }
     var leftHeld by remember { mutableStateOf(false) }
     var backFocused by remember { mutableStateOf(false) }
@@ -1908,6 +1924,7 @@ key("disc-choices-${currentItem.id}") {
                     value = searchQuery,
                     onValueChange = {
                         searchQuery = it
+                        destPanelDismissed = false
                         focusId = null
                     },
                     singleLine = true,
@@ -1965,6 +1982,33 @@ key("disc-choices-${currentItem.id}") {
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(330.dp)
+                )
+            }
+        }
+
+        // --- 検索の行き先パネル（L475: 共通部品。設定内／アプリ／外部から選べる） ---
+        if (searchQuery.isNotEmpty() && !destPanelDismissed) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = statusTopDp + 66.dp + headerOffY.dp)
+                    .zIndex(240f),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                SearchDestinationPanel(
+                    accentColor = currentAccentColor,
+                    destinations = listOf(
+                        SearchDestination("local", "この設定内で検索"),
+                        SearchDestination("apps", "アプリを検索")
+                    ) + SEARCH_EXTERNAL_DESTINATIONS,
+                    onSelect = { kind ->
+                        destPanelDismissed = true
+                        when (kind) {
+                            "apps" -> onSearchInApps(searchQuery)
+                            "local" -> {}
+                            else -> onExternalSearchForQuery(kind, searchQuery)
+                        }
+                    }
                 )
             }
         }
