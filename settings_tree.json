@@ -1,5 +1,5 @@
 {
- "version": 79,
+ "version": 80,
  "items": {
   "reverse": {
    "label": "スクロール方向の反転",
@@ -20,6 +20,13 @@
    "glyph": "layout-grid",
    "type": "action",
    "action": "updateApps"
+  },
+  "rescanApps": {
+   "label": "ライブラリを再スキャン",
+   "desc": "保存済みのアプリ情報を使わず、最初からスキャンし直します。差分更新で直らない表示の不具合があるときに使います",
+   "glyph": "refresh-ccw",
+   "type": "action",
+   "action": "rescanApps"
   },
   "pageSwitch": {
    "label": "ページ切替方法",
@@ -1769,6 +1776,9 @@
    "children": [
     {
      "item": "updateApps"
+    },
+    {
+     "item": "rescanApps"
     },
     {
      "id": "library_sort",

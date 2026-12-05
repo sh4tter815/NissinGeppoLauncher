@@ -1394,6 +1394,23 @@ fun SettingsScreen(
                 }
             )
         },
+        "rescanApps" to { def: SettingItemDef ->
+            SettingItem(
+                def.id, def.label, def.desc, def.glyph,
+                valueText = "フルスキャン",
+                onAction = {
+                    if (!isUpdatingApps) {
+                        isUpdatingApps = true
+                        settingsScope.launch {
+                            val apps = repo.rescanApps()
+                            isUpdatingApps = false
+                            android.widget.Toast.makeText(context, "アプリ一覧を再スキャンしました（全 ${apps.size} 件）", android.widget.Toast.LENGTH_SHORT).show()
+                            onAppsUpdated()
+                        }
+                    }
+                }
+            )
+        },
         "iconPack" to { def: SettingItemDef ->
             val selectPack: (String?) -> Unit = { pkg ->
                 iconPackPkg = pkg

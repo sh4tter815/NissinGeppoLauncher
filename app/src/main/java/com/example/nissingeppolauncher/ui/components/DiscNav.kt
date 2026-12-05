@@ -765,6 +765,16 @@ fun DiscGlyph(kind: String, accentColor: Color, sizeDp: Float = 36f) {
                 tri.close()
                 drawPath(path = tri, color = ink)
             }
+            "refresh-ccw" -> {
+                // 「update」の円弧を左右反転させた、反時計回りの矢印（再スキャン用）
+                drawArc(color = ink, startAngle = 240f, sweepAngle = -260f, useCenter = false, topLeft = Offset(w * 0.14f, h * 0.14f), size = Size(w * 0.72f, h * 0.72f), style = Stroke(width = w * 0.06f, cap = StrokeCap.Round))
+                val tri = Path()
+                tri.moveTo(w * 0.14f, h * 0.10f)
+                tri.lineTo(w * 0.14f, h * 0.34f)
+                tri.lineTo(w * 0.36f, h * 0.22f)
+                tri.close()
+                drawPath(path = tri, color = ink)
+            }
             "guide" -> {
                 drawCircle(color = ink, radius = w * 0.36f, center = Offset(w * 0.50f, h * 0.50f), style = thin)
                 val q = Path()

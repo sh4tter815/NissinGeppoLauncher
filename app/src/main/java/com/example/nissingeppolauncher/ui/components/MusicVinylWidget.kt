@@ -570,6 +570,10 @@ fun MusicVinylWidget(
                             if (!activePkg.isNullOrBlank() && activePkg != context.packageName) {
                                 val launchIntent = context.packageManager.getLaunchIntentForPackage(activePkg)
                                 if (launchIntent != null) {
+                                    // 日進月歩ミュージックを開くときは「再生中画面で開く」合図も渡す（L473）
+                                    if (activePkg == "com.example.nissingeppomusic") {
+                                        launchIntent.putExtra("com.example.nissingeppomusic.OPEN_NOW_PLAYING", true)
+                                    }
                                     launched = launchTaskIntent(launchIntent)
                                 }
                             }
@@ -638,10 +642,12 @@ fun MusicVinylWidget(
 
     // 日進月歩ミュージックを直接開く（L472）: 外部ソース再生中でも「再生中のアプリ」ではなく
     // 音楽アプリを開くための専用アクション。通知アクセス許可は不要なので確認も挟まない
+    // L473: 音楽アプリ側で「再生中画面で開く」ための合図（extra）も一緒に渡す
     fun openMusicApp() {
         try {
             val intent = context.packageManager.getLaunchIntentForPackage("com.example.nissingeppomusic")
             if (intent != null) {
+                intent.putExtra("com.example.nissingeppomusic.OPEN_NOW_PLAYING", true)
                 intent.addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 )
