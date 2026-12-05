@@ -573,6 +573,10 @@ fun MainLauncherScreen() {
     var searchPanelDismissed by remember { mutableStateOf(false) }
     var pendingSettingsSearch by remember { mutableStateOf<String?>(null) }
     var pendingAppSearch by remember { mutableStateOf<String?>(null) }
+
+    // ページ切り替え時の一時的引っ込みアニメーション用状態
+    var isTransitioning by remember { mutableStateOf(false) }
+
     // 設定検索の「アプリを検索」: ページ遷移が終わってからクエリを反映する（遷移時に searchQuery が消されるため）
     LaunchedEffect(isTransitioning) {
         if (!isTransitioning) {
@@ -583,9 +587,6 @@ fun MainLauncherScreen() {
             }
         }
     }
-
-    // ページ切り替え時の一時的引っ込みアニメーション用状態
-    var isTransitioning by remember { mutableStateOf(false) }
 
     var customBackgroundPath by remember { mutableStateOf(repo.prefManager.getCustomBackgroundPath()) }
     var nightWallpaperActive by remember { mutableStateOf(repo.prefManager.isNightWallpaperEnabled() && repo.prefManager.getNightWallpaperPath() != null && repo.prefManager.isNightTimeNow()) }
