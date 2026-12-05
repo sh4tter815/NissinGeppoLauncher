@@ -31,7 +31,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.FontWeight
 import com.example.nissingeppolauncher.ui.lyricMixedFontText
 import androidx.compose.ui.text.style.TextOverflow
@@ -168,7 +171,7 @@ fun ClockWidget(
 
     Column(modifier = modifier) {
         if (secondsOnly) {
-            Text(
+            MonoDigitText(
                 text = ":$secondText",
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 22.sp,
@@ -194,7 +197,7 @@ fun ClockWidget(
                 ) {
                     if (horizontal) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                                                        Text(
+                                                        MonoDigitText(
                                 text = "$hourText:$minuteText",
                                 color = Color.White,
                                 fontSize = 54.sp,
@@ -212,7 +215,7 @@ fun ClockWidget(
                                 )
                             }
                             if (showSeconds) {
-                                Text(
+                                MonoDigitText(
                                     text = ":$secondText",
                                     color = Color.White.copy(alpha = 0.7f),
                                     fontSize = 22.sp,
@@ -223,7 +226,7 @@ fun ClockWidget(
                         }
                     } else {
                     Row(verticalAlignment = Alignment.Bottom) {
-                                                Text(
+                                                MonoDigitText(
                             text = hourText,
                             color = Color.White,
                             fontSize = 54.sp,
@@ -242,7 +245,7 @@ fun ClockWidget(
                         }
                     }
                     Row(verticalAlignment = Alignment.Bottom) {
-                                                Text(
+                                                MonoDigitText(
                             text = minuteText,
                             color = Color.White,
                             fontSize = 54.sp,
@@ -251,7 +254,7 @@ fun ClockWidget(
                         )
                     
                         if (showSeconds) {
-                            Text(
+                            MonoDigitText(
                                 text = ":$secondText",
                                 color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 22.sp,
@@ -363,7 +366,7 @@ fun ClockWidget(
             ) {
                 if (horizontal) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                                                Text(
+                                                MonoDigitText(
                             text = "$hourText:$minuteText",
                             color = Color.White,
                             fontSize = 54.sp,
@@ -381,7 +384,7 @@ fun ClockWidget(
                             )
                         }
                         if (showSeconds) {
-                            Text(
+                            MonoDigitText(
                                 text = ":$secondText",
                                 color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 22.sp,
@@ -392,7 +395,7 @@ fun ClockWidget(
                     }
                 } else {
                 Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
+                                    MonoDigitText(
                     text = hourText,
                     color = Color.White,
                     fontSize = 54.sp,
@@ -411,7 +414,7 @@ fun ClockWidget(
                     }
                 }
                 Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(
+                                    MonoDigitText(
                     text = minuteText,
                     color = Color.White,
                     fontSize = 54.sp,
@@ -420,7 +423,7 @@ fun ClockWidget(
                 )
                 
                     if (showSeconds) {
-                    Text(
+                    MonoDigitText(
                         text = ":$secondText",
                         color = Color.White.copy(alpha = 0.7f),
                         fontSize = 22.sp,
@@ -512,6 +515,50 @@ fun ClockWidget(
 }
 
 /** Lucide「battery」の輪郭に、残量ぶんだけ中身を塗った電池アイコン */
+// 数字を等幅セルで描くテキスト（L474）: 選んだフォントがプロポーショナルでも「1」だけ細くて
+// 時計のレイアウトが崩れないよう、数字1文字ごとに、そのフォントで最も幅の広い数字と
+// 同じ幅のセルへ中央寄せで描く。コロンは実測幅のセルに入れる
+@Composable
+private fun MonoDigitText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    fontWeight: FontWeight? = null,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    modifier: Modifier = Modifier
+) {
+    val measurer = rememberTextMeasurer()
+    val measureStyle = LocalTextStyle.current.copy(fontSize = fontSize, fontWeight = fontWeight, lineHeight = lineHeight)
+    val digitCellPx = remember(measurer, measureStyle) {
+        (0..9).maxOf { d -> measurer.measure(d.toString(), measureStyle).size.width }
+    }
+    val colonCellPx = remember(measurer, measureStyle) {
+        measurer.measure(":", measureStyle).size.width
+    }
+    val density = LocalDensity.current
+    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+        text.forEach { c ->
+            val cellPx = when {
+                c.isDigit() -> digitCellPx
+                c == ':' -> colonCellPx
+                else -> measurer.measure(c.toString(), measureStyle).size.width
+            }
+            Box(
+                modifier = Modifier.width(with(density) { cellPx.toDp() }),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Text(
+                    text = c.toString(),
+                    color = color,
+                    fontSize = fontSize,
+                    fontWeight = fontWeight,
+                    lineHeight = lineHeight
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun BatteryLevelIcon(pct: Int, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(width = 27.dp, height = 15.dp)) {
