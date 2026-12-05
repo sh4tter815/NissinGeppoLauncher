@@ -636,6 +636,22 @@ fun MusicVinylWidget(
                     }
     }
 
+    // 日進月歩ミュージックを直接開く（L472）: 外部ソース再生中でも「再生中のアプリ」ではなく
+    // 音楽アプリを開くための専用アクション。通知アクセス許可は不要なので確認も挟まない
+    fun openMusicApp() {
+        try {
+            val intent = context.packageManager.getLaunchIntentForPackage("com.example.nissingeppomusic")
+            if (intent != null) {
+                intent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+                context.applicationContext.startActivity(intent)
+            }
+        } catch (e: Exception) {
+            // 音楽アプリが入っていない場合は何もしない
+        }
+    }
+
     // 左円タップ系アクションの実行（"app" / "toggle" / "next" / "prev" / それ以外は無動作）
     fun runWidgetAction(action: String) {
         try {
@@ -645,6 +661,7 @@ fun MusicVinylWidget(
                 "next" -> tc?.skipToNext()
                 "prev" -> tc?.skipToPrevious()
                 "app" -> openPlayerApp()
+                "music" -> openMusicApp()
                 "theme" -> onThemeSettingsRequest()
             }
         } catch (e: Exception) {
