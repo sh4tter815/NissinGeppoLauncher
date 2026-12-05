@@ -1,9 +1,7 @@
 # 🌅 日進月歩ランチャー (Nisshin Geppo Launcher)
 
 <p align="center">
-  <img src="images/screenshot_1.jpg" width="200" alt="ホーム画面">
-  <img src="images/screenshot_2.jpg" width="200" alt="アプリ一覧・検索">
-  <img src="images/screenshot_3.jpg" width="200" alt="フォルダ・編集画面">
+  <img src="images/top.jpg" width="100%">
 </p>
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0%2B-blue.svg)](https://kotlinlang.org)
