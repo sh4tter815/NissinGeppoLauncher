@@ -102,8 +102,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import com.example.nissingeppolauncher.data.AppInfo
 import com.example.nissingeppolauncher.data.AppRepository
 import com.example.nissingeppolauncher.data.LyricLine
@@ -571,16 +569,12 @@ fun MainLauncherScreen() {
 
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
-    val searchFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(isSearchActive, currentLauncherPage) {
-        if (isSearchActive && currentLauncherPage == 2) {
-            try { searchFocusRequester.requestFocus() } catch (e: Exception) { }
-        }
-    }
     // 検索の行き先パネル（L475）: 閉じたかどうかと、ページをまたぐクエリの引き継ぎ
     var searchPanelDismissed by remember { mutableStateOf(false) }
     var pendingSettingsSearch by remember { mutableStateOf<String?>(null) }
     var pendingAppSearch by remember { mutableStateOf<String?>(null) }
+    // ホームの検索ボタンから直接検索を開く予約（L477。遷移で isSearchActive が消されるため完了後に立てる）
+    var pendingSearchOpen by remember { mutableStateOf(false) }
 
     // ページ切り替え時の一時的引っ込みアニメーション用状態
     var isTransitioning by remember { mutableStateOf(false) }
@@ -592,6 +586,11 @@ fun MainLauncherScreen() {
             if (q != null) {
                 pendingAppSearch = null
                 searchQuery = q
+                if (currentLauncherPage == 2) isSearchActive = true
+            }
+            if (pendingSearchOpen) {
+                pendingSearchOpen = false
+                if (currentLauncherPage == 2) isSearchActive = true
             }
         }
     }
@@ -1372,7 +1371,7 @@ fun MainLauncherScreen() {
                                 .padding(top = topPaddingDp + 48.dp, end = 20.dp)
                                 .size(44.dp)
                                 .pressScale()
-                                .clickable { changePageWithTransition(2) },
+                                .clickable { pendingSearchOpen = true; changePageWithTransition(2) },
                             contentAlignment = Alignment.Center
                         ) {
                             LucideIcon(LucideSearch, 24.dp, Color.White.copy(alpha = 0.85f))
@@ -2518,55 +2517,6 @@ fun MainLauncherScreen() {
                             textAlign = TextAlign.Center
                         )
                     }
-                } else if (isSearchActive) {
-                    Row(
-                        modifier = Modifier
-                            .width(320.dp)
-                            .height(48.dp)
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        WhiteSearchIcon(size = 18.dp, color = Color.White.copy(alpha = 0.85f))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        BasicTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it; searchPanelDismissed = false },
-                            singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                textAlign = TextAlign.Center
-                            ),
-                            cursorBrush = SolidColor(accentColor),
-                            modifier = Modifier.weight(1f).focusRequester(searchFocusRequester)
-                        ) { innerTextField ->
-                            Box(contentAlignment = Alignment.Center) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "アプリを検索…",
-                                        color = Color.White.copy(alpha = 0.85f),
-                                        fontSize = 14.sp,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
-
-                        if (searchQuery.isNotEmpty()) {
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = "✕",
-                                color = Color.White.copy(alpha = 0.9f),
-                                fontSize = 15.sp,
-                                modifier = Modifier
-                                    .pressScale()
-                                    .clickable { searchQuery = "" }
-                                    .padding(4.dp)
-                            )
-                        }
-                    }
                 }
                 }
             }
@@ -2587,6 +2537,23 @@ fun MainLauncherScreen() {
             ) {
                 LucideIcon(LucideSearch, 24.dp, Color.White.copy(alpha = 0.85f))
             }
+        }
+
+        // --- アプリ一覧の検索欄（L477: 音楽アプリと同じ出現式の SearchFieldHeader） ---
+        if (currentLauncherPage == 2 && isSearchActive && !isHideMode) {
+            SearchFieldHeader(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it; searchPanelDismissed = false },
+                accentColor = accentColor,
+                onClose = {
+                    isSearchActive = false
+                    searchQuery = ""
+                    keyboardController?.hide()
+                },
+                modifier = Modifier
+                    .zIndex(300f)
+                    .padding(start = 28.dp, top = topPaddingDp + 48.dp, end = 20.dp)
+            )
         }
 
         // --- 検索の行き先パネル（L475: 音楽アプリの共通部品を移植） ---
@@ -2619,8 +2586,8 @@ fun MainLauncherScreen() {
             }
         }
 
-        // --- 画面上部 ソートバー (アプリ一覧(2)用、フォルダ画面の編集バーと同じ形式) ---
-        if (currentLauncherPage == 2 && !isHideMode) {
+        // --- 画面上部 ソートバー (アプリ一覧(2)用、フォルダ画面の編集バーと同じ形式。検索中は検索欄に場所を譲る) ---
+        if (currentLauncherPage == 2 && !isHideMode && !isSearchActive) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
