@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # 1. Java（JDK）のセットアップ
       - name: Set up JDK 17
@@ -38,19 +40,24 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # [release] push のときだけバージョンを自動で上げる
+      # ビルドのたびにバージョンを自動で上げる（versionName の末尾の数字と versionCode が +1 される）
       - name: Bump version for release
-        if: github.event_name == 'push'
         run: |
           python3 - <<'PY'
-          import re
+          import re, subprocess
           p = "app/build.gradle.kts"
           s = open(p).read()
           code = int(re.search(r"versionCode = (\d+)", s).group(1))
           name = re.search(r'versionName = "([0-9.]+)"', s).group(1)
-          parts = name.split(".")
-          parts[-1] = str(int(parts[-1]) + 1)
-          new_name = ".".join(parts)
+          log = subprocess.run(["git", "log", "--format=%s", "-n", "300"], capture_output=True, text=True).stdout
+          m = re.search(r"Bump version to ([0-9.]+) \(auto\)", log)
+          last_auto = m.group(1) if m else None
+          if last_auto is not None and name == last_auto:
+              parts = name.split(".")
+              parts[-1] = str(int(parts[-1]) + 1)
+              new_name = ".".join(parts)
+          else:
+              new_name = name
           s = re.sub(r"versionCode = \d+", "versionCode = %d" % (code + 1), s, count=1)
           s = re.sub(r'versionName = "[0-9.]+"', 'versionName = "%s"' % new_name, s, count=1)
           open(p, "w").write(s)
@@ -60,6 +67,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add app/build.gradle.kts
           NEW_NAME=$(grep -oP 'versionName = "\K[0-9.]+' app/build.gradle.kts)
+          echo "NEW_NAME=$NEW_NAME" >> "$GITHUB_ENV"
           git commit -m "Bump version to $NEW_NAME (auto)"
           git push origin HEAD:master
 
@@ -75,8 +83,8 @@ jobs:
       - name: Release Debug APK to GitHub
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: debug-build-${{ github.run_number }}
-          name: Debug Build #${{ github.run_number }}
+          tag_name: v${{ env.NEW_NAME }}
+          name: v${{ env.NEW_NAME }}
           files: app/build/outputs/apk/debug/app-debug.apk
           draft: false
           prerelease: true
