@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # 1. Java（JDK）のセットアップ
       - name: Set up JDK 17
@@ -42,14 +44,20 @@ jobs:
       - name: Bump version for release
         run: |
           python3 - <<'PY'
-          import re
+          import re, subprocess
           p = "app/build.gradle.kts"
           s = open(p).read()
           code = int(re.search(r"versionCode = (\d+)", s).group(1))
           name = re.search(r'versionName = "([0-9.]+)"', s).group(1)
-          parts = name.split(".")
-          parts[-1] = str(int(parts[-1]) + 1)
-          new_name = ".".join(parts)
+          log = subprocess.run(["git", "log", "--format=%s", "-n", "300"], capture_output=True, text=True).stdout
+          m = re.search(r"Bump version to ([0-9.]+) \(auto\)", log)
+          last_auto = m.group(1) if m else None
+          if last_auto is not None and name == last_auto:
+              parts = name.split(".")
+              parts[-1] = str(int(parts[-1]) + 1)
+              new_name = ".".join(parts)
+          else:
+              new_name = name
           s = re.sub(r"versionCode = \d+", "versionCode = %d" % (code + 1), s, count=1)
           s = re.sub(r'versionName = "[0-9.]+"', 'versionName = "%s"' % new_name, s, count=1)
           open(p, "w").write(s)
