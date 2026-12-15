@@ -3,8 +3,12 @@ package com.example.nissingeppolauncher
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import com.example.nissingeppolauncher.ui.MainLauncherScreen
+import com.example.nissingeppolauncher.ui.components.BlackNavigationBarScrim
 import com.example.nissingeppolauncher.ui.components.DownloadedFontStore
 
 class MainActivity : ComponentActivity() {
@@ -22,7 +26,11 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MainLauncherScreen()
+            Box(Modifier.fillMaxSize()) {
+                MainLauncherScreen()
+                // ナビゲーションバーの下地を黒に固定する（L478）
+                BlackNavigationBarScrim()
+            }
         }
     }
 }
