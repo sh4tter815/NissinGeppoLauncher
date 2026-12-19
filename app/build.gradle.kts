@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.nissingeppolauncher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1005
-        versionName = "0.1.4"
+        versionCode = 1006
+        versionName = "0.1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
