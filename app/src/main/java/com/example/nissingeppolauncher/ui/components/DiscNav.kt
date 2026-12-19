@@ -71,7 +71,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -360,7 +364,15 @@ fun DiscWheel(
                 contentAlignment = if (side == DiscSide.LEFT) Alignment.CenterStart else Alignment.CenterEnd
             ) {
                 Row(
-                    modifier = Modifier.combinedClickable(
+                    modifier = Modifier.discPill(
+                        focused = isSelected,
+                        accentColor = accentColor,
+                        alpha = labelAlpha,
+                        circleCenterXDp = centerX - ax,
+                        circleCenterYDp = centerY - ay,
+                        radiusDp = 165f,
+                        alignEnd = side == DiscSide.RIGHT
+                    ).padding(horizontal = 12.dp, vertical = 6.dp).combinedClickable(
                         onClick = {
                         carouselState.pulseTap(index)
                         when {
@@ -1548,6 +1560,8 @@ fun DiscAppItem(
                 else -> Color.White.copy(alpha = 0.9f * labelAlpha)
             }
             val textWeight = if (isChecked || isFocused) FontWeight.Bold else FontWeight.Medium
+            val pillLabelXDp = if (hideIcons) iconXDp else appXDp
+            val pillLabelYDp = if (hideIcons) iconYDp else appYDp
             if (showLabels) Box(
                 modifier = Modifier
                     .offset(x = ((if (hideIcons) iconXDp else appXDp) - 240f).dp, y = ((if (hideIcons) iconYDp else appYDp) - 22f).dp)
@@ -1566,7 +1580,15 @@ fun DiscAppItem(
                             onClick = { onAppClick(app) },
                             onLongClick = { onLongClick(app) }
                         )
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .discPill(
+                            focused = isFocused,
+                            accentColor = accentColor,
+                            alpha = labelAlpha,
+                            circleCenterXDp = discCenterXDp - pillLabelXDp,
+                            circleCenterYDp = discCenterYDp - pillLabelYDp,
+                            radiusDp = discRadiusDp
+                        )
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = displayText,
@@ -1747,7 +1769,15 @@ fun DiscFolderItem(
                     }
                 }
                 )
-                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .discPill(
+                    focused = isFocused,
+                    accentColor = accentColor,
+                    alpha = labelAlpha,
+                    circleCenterXDp = discCenterXDp - (if (entry is FolderDiscEntry.App && hideIconsF) iconXDp else appXDp),
+                    circleCenterYDp = discCenterYDp - (if (entry is FolderDiscEntry.App && hideIconsF) iconYDp else appYDp),
+                    radiusDp = discRadiusDp
+                )
+                .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Text(
                 text = label,
@@ -1761,5 +1791,39 @@ fun DiscFolderItem(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+/**
+ * 半透明ピル（音楽アプリM547/M548の移植）: 選択中はアクセント色、他は極薄。
+ * 円盤の円の内側に入らないよう、ピルから円を差し引いて描く。
+ * circleCenterXDp/YDp はラベル左端からの円中心位置（dp）、radiusDp は円盤半径。
+ */
+private fun Modifier.discPill(
+    focused: Boolean,
+    accentColor: Color,
+    alpha: Float,
+    circleCenterXDp: Float,
+    circleCenterYDp: Float,
+    radiusDp: Float,
+    alignEnd: Boolean = true
+): Modifier = this.drawBehind {
+    val rectPath = Path().apply {
+        addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height / 2f)))
+    }
+    val circlePath = Path().apply {
+        addOval(
+            Rect(
+                center = Offset(circleCenterXDp.dp.toPx() + if (alignEnd) size.width else 0f, circleCenterYDp.dp.toPx() + size.height / 2f),
+                radius = radiusDp.dp.toPx()
+            )
+        )
+    }
+    val clipped = Path.combine(PathOperation.Difference, rectPath, circlePath)
+    if (focused) {
+        drawPath(clipped, accentColor.copy(alpha = 0.28f * alpha))
+        drawPath(clipped, accentColor.copy(alpha = 0.55f * alpha), style = Stroke(width = 1.5f))
+    } else {
+        drawPath(clipped, Color.White.copy(alpha = 0.06f * alpha))
     }
 }
