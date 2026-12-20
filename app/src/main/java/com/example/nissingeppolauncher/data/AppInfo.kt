@@ -485,7 +485,8 @@ class AppRepository(private val context: Context) {
             val searchAliases = aliasesMap[rec.packageName] ?: emptyList()
             val isLatinLabel = rec.label.firstOrNull()?.let { it.code < 128 && it.isLetter() } == true
             val dictYomi = dictYomiMap[rec.packageName] ?: ""
-            val customYomi = manualYomiMap[rec.packageName] ?: if (isLatinLabel) "" else dictYomi
+            val customYomi = manualYomiMap[rec.packageName]
+                ?: if (isLatinLabel) "" else dictYomi.ifBlank { YomiEstimator.estimateYomi(rec.label) ?: "" }
             val customYomiKana = manualKanaMap[rec.packageName] ?: if (isLatinLabel) dictYomi else ""
             // 実効読み: 漢字の読みが基本優先。カタカナ読みはスペル順モードでは無効
             val effectiveYomi = when {
