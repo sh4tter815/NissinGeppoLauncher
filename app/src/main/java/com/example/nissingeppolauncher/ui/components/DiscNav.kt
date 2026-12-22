@@ -1824,6 +1824,6 @@ private fun Modifier.discPill(
         drawPath(clipped, accentColor.copy(alpha = 0.28f * alpha))
         drawPath(clipped, accentColor.copy(alpha = 0.55f * alpha), style = Stroke(width = 1.5f))
     } else {
-        drawPath(clipped, Color.White.copy(alpha = 0.06f * alpha))
+        // ハイライトだけ背景
     }
 }
